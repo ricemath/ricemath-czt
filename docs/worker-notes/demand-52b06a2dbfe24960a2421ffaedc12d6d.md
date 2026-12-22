@@ -4,3 +4,4 @@ Use the existing Rust functions through a small Wasm boundary.
 Replay generated fixtures under Node and run the project gate.
 Started with the package example and error test. It fails because the module is absent. Next: implement the scalar Wasm boundary.
 The scalar boundary passes Clippy. Added the module, type declarations and build script; checking the first Node example and TypeScript now.
+- 2026-12-22T20:34:38Z launcher: no commit for 60 s; 210 s elapsed. Files changed so far: Cargo.lock, Cargo.toml, docs/worker-notes/demand-52b06a2dbfe24960a2421ffaedc12d6d.md, wasm/Cargo.toml, wasm/build.sh, wasm/js/LICENSE-APACHE, wasm/js/LICENSE-MIT, wasm/js/index.d.ts, wasm/js/index.js, wasm/js/package.json, wasm/js/ricemath_czt.wasm, wasm/src/lib.rs.
