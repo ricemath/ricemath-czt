@@ -86,3 +86,52 @@ for (const precision of [32, 64]) {
 }
 assert.equal(comparisons, references.size);
 console.log(`WASM fixtures PASS (${comparisons} native comparisons, f32 and f64)`);
+
+// Given all error routes, when a call ends, then all Rust-owned buffers are released.
+const instantiate = WebAssembly.instantiate;
+let protocol;
+WebAssembly.instantiate = async (...args) => {
+  const result = await instantiate(...args);
+  protocol = (result instanceof WebAssembly.Instance ? result : result.instance).exports;
+  return result;
+};
+let checked;
+try { checked = await createCzt(bytes); } finally { WebAssembly.instantiate = instantiate; }
+const rejects = (call, kind, argument, reason) => {
+  assert.throws(call, error => error instanceof CztError && error.kind === kind
+    && error.argument === argument && error.reason.includes(reason)
+    && error.message.includes(argument) && error.message.includes(reason));
+  assert.equal(protocol.retained(), 0, 'error buffers were not released');
+};
+rejects(() => checked.cztDirect([], 0, 0, 1), 'Length', 'x', 'length');
+rejects(() => checked.czt([Infinity, 0], 0, 0, 1), 'InvalidInput', 'x', 'finite');
+rejects(() => checked.cztDirect([1, 0], NaN, 0, 1), 'InvalidInput', 'start', 'cycles');
+rejects(() => checked.czt([1, 0], 0, 2, 1), 'InvalidInput', 'step', 'cycles');
+rejects(() => checked.cztSpiral([1, 0], [0, 0], [1, 0], 1), 'InvalidInput', 'a', 'nonzero');
+rejects(() => checked.cztSpiral([1, 0], [1, 0], [0, 0], 1), 'InvalidInput', 'w', 'nonzero');
+rejects(() => checked.bandFrequencies(-1, 1, true, 3), 'InvalidInput', 'low', 'nonnegative');
+rejects(() => checked.bandFrequencies(1, 1, false, 3), 'InvalidInput', 'high', 'greater');
+rejects(() => checked.zoomFft([1], 0, 1, 0, false, 3), 'InvalidInput', 'rate', 'positive');
+rejects(() => checked.zoomFft([NaN], 0, 1, 2, false, 3), 'InvalidInput', 'x', 'finite');
+rejects(() => checked.czt([1], 0, 0, 2), 'Length', 'x', 'pairs');
+rejects(() => checked.cztSpiral([1, 0], [], [1, 0], 1), 'Length', 'a', 'two');
+rejects(() => checked.czt([1, 0], 0, 0, 2 ** 53), 'InvalidInput', 'm', 'safe integer');
+rejects(() => checked.czt([1, 0], 0, 0, 1n << 60n), 'Overflow', 'm', 'Wasm32');
+rejects(() => checked.cztScratchLen(-1, 2), 'InvalidInput', 'n', 'nonnegative');
+assert.equal(checked.cztScratchLen(1n << 60n, 2n), null);
+assert.equal(checked.cztScratchLen(0xffffffffn, 2n), null);
+assert.equal(checked.cztScratchLen(2n, 3n), 8n);
+assert.equal(checked.cztScratchLen(2n, 0n), 0n);
+for (let i = 0; i < 100; i++) {
+  assert.deepEqual(Array.from(checked.czt(new Float64Array([1, 0]), 0, 0, 1)), [1, 0]);
+  assert.equal(protocol.retained(), 0);
+  rejects(() => checked.czt([NaN, 0], 0, 0, 2), 'InvalidInput', 'x', 'finite');
+}
+assert.deepEqual(Array.from(checked.cztDirect([1, 0], 0, 0, 0)), []);
+assert.equal(protocol.retained(), 0);
+const compiled = await WebAssembly.compile(bytes);
+const separate = await createCzt(compiled, 32);
+assert.deepEqual(Array.from(separate.complex(1.1, -2.2)), [Math.fround(1.1), Math.fround(-2.2)]);
+assert.deepEqual(Array.from(separate.cztDirect([1, 0], 0, 0, 1)), [1, 0]);
+assert.equal(protocol.retained(), 0);
+console.log('WASM errors, bigint counts, instance isolation and memory release PASS');

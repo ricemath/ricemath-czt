@@ -45,7 +45,7 @@ fn native_fixture_bits() {
     for (index, line) in text.lines().skip(2).enumerate() {
         let fields: Vec<_> = line.split('\t').collect();
         let args: Vec<_> = fields[1].split(';').collect();
-        assert!(fields[2].is_empty());
+        assert_eq!(fields[2], "");
         let (call, mode, m) = request(fields[0], &args);
         for precision in [32, 64] {
             for function in if mode == 1 { vec![0, 1] } else { vec![mode] } {
