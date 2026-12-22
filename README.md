@@ -29,6 +29,11 @@ assert_eq!(out[0].re, 2.0);
 `wasm/` builds the local package `@ricemath/czt` for browsers and Node.
 See [wasm/js/README.md](wasm/js/README.md) for installation, functions and errors.
 
+## Python
+
+`python/` has the local package `pyrmathczt` over the C library.
+See [python/README.md](python/README.md) for installation, functions and errors.
+
 ## Limits
 
 No general FFT library: the internal FFT is private, because `rustfft` serves that need. No batches, no two-dimensional transform, no threads.

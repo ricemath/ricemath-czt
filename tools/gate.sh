@@ -54,6 +54,13 @@ node wasm/tests/package.mjs
 
 step "Python lint v1"
 if have ruff; then ruff check --config tools/lint/ruff-baseline.toml $(find tools tests -name '*.py' | sort); fi
+step "Python package pyrmathczt (local build, no network)"
+cargo build --offline --locked $J --release --manifest-path capi/Cargo.toml
+cp target/release/libricemath_czt_capi.so python/pyrmathczt/ 2>/dev/null || true
+if have ruff; then ruff check --config python/ruff.toml python; fi
+if have mypy; then mypy --config-file python/pyproject.toml python/pyrmathczt; fi
+python3 -I python/tests/test_czt.py
+
 step "shell lint v1"
 for f in $(find tools -name '*.sh' | sort); do bash -n "$f"; done
 

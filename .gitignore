@@ -7,3 +7,7 @@ __pycache__/
 *.swp
 .codegraph/
 .ruff_cache/
+/python/pyrmathczt/*.so
+/python/pyrmathczt/*.dylib
+/python/pyrmathczt/*.dll
+*.egg-info/

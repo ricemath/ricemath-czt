@@ -5,8 +5,10 @@ from __future__ import annotations
 import ctypes
 import sys
 from pathlib import Path
-from collections.abc import Iterable
-from typing import Any, Final, NoReturn
+from typing import TYPE_CHECKING, Any, Final, NoReturn
+
+if TYPE_CHECKING:
+    from collections.abc import Iterable
 
 __all__ = [
     "CztError",
@@ -94,7 +96,8 @@ def _raise(status: int, detail: _Detail) -> NoReturn:
 
 
 def _bad(name: str, reason: str) -> NoReturn:
-    raise CztInvalidInputError("InvalidInput", name, reason)  # noqa: EM101
+    kind = "InvalidInput"
+    raise CztInvalidInputError(kind, name, reason)
 
 
 def _precision(precision: int) -> tuple[Any, Any, str]:
@@ -117,7 +120,8 @@ def _count(value: int, name: str) -> int:
         _bad(name, "must be a nonnegative integer")
     if value >= 1 << 64:
         message = "does not fit in size_t"
-        raise CztOverflowError("Overflow", name, message)
+        msg = "Overflow"
+        raise CztOverflowError(msg, name, message)
     return value
 
 

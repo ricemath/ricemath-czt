@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- `python/`: local Python package `pyrmathczt` over the C library, with type hints, error classes and fixture replay.
+
 - `wasm/`: local JavaScript and TypeScript package `@ricemath/czt`, with f32 and f64, fixture replay and error details.
 
 - `czt_spiral`: sample a spiral with finite-power checks.
