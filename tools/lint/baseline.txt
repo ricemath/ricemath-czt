@@ -1,2 +1,3 @@
 # Only shrinks; a new exception adds its line in the same change.
 src/float.rs 1
+src/uncertain.rs 1

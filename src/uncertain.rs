@@ -9,8 +9,7 @@
 //! the sample, and the imaginary part is for the imaginary part.
 
 use crate::{
-    Complex, Error, Float, band_frequencies, czt, czt_scratch_len, dtft_band, dtft_band_real, frft,
-    zoom_fft,
+    Complex, Error, Float, czt, czt_scratch_len, dtft_band, dtft_band_real, frft, zoom_fft,
 };
 
 /// The uncertainty of one complex output: the variance of the real part, the variance of the
@@ -53,14 +52,11 @@ impl<T: Float> Uncertainty<T> {
 /// assert!((p - 0.1_f64).abs() < 1e-12);
 /// # Ok::<(), ricemath_czt::Error>(())
 /// ```
-pub fn amplitude_phase_std<T: Float>(
-    y: Complex<T>,
-    u: Uncertainty<T>,
-) -> Result<(T, T), Error> {
+pub fn amplitude_phase_std<T: Float>(y: Complex<T>, u: Uncertainty<T>) -> Result<(T, T), Error> {
     let (a, b) = (y.re.to_f64(), y.im.to_f64());
     let (vr, vi, c) = (u.var_re.to_f64(), u.var_im.to_f64(), u.cov.to_f64());
     let r2 = a * a + b * b;
-    if !(r2 > vr + vi) || !r2.is_finite() {
+    if r2.partial_cmp(&(vr + vi)) != Some(core::cmp::Ordering::Greater) || !r2.is_finite() {
         return Err(Error::InvalidInput {
             name: "y",
             reason: "is zero within its uncertainty",
@@ -75,11 +71,11 @@ pub fn amplitude_phase_std<T: Float>(
 }
 
 /// The value of `std_dev` for sample `j`: one value for all samples, or one for each.
-fn pick<T: Float>(values: &[T], j: usize) -> T {
+fn pick<V: Copy>(values: &[V], j: usize, fallback: V) -> V {
     values
         .get(if values.len() == 1 { 0 } else { j })
         .copied()
-        .unwrap_or(T::ZERO)
+        .unwrap_or(fallback)
 }
 
 fn bad_std_dev() -> Error {
@@ -181,7 +177,7 @@ fn variances<T: Float>(
         *slot = Complex::new(T::from_f64(i * i), T::ZERO);
     }
     czt(input, s2, t2, q, work)?;
-    let base = (sum_re + sum_im) / 2.0;
+    let base = f64::midpoint(sum_re, sum_im);
     for (u, v) in var.iter_mut().zip(q.iter()) {
         let (qr_re, qr_im) = (u.var_re.to_f64(), u.var_im.to_f64());
         let d = (qr_re - v.re.to_f64()) / 2.0;
@@ -260,8 +256,8 @@ pub fn czt_u<T: Float>(
     }
     variances(
         x.len(),
-        |j| pick(std_dev, j).re,
-        |j| pick(std_dev, j).im,
+        |j| pick(std_dev, j, Complex::ZERO).re,
+        |j| pick(std_dev, j, Complex::ZERO).im,
         start,
         step,
         var,
@@ -301,8 +297,8 @@ pub fn frft_u<T: Float>(
     }
     variances(
         x.len(),
-        |j| pick(std_dev, j).re,
-        |j| pick(std_dev, j).im,
+        |j| pick(std_dev, j, Complex::ZERO).re,
+        |j| pick(std_dev, j, Complex::ZERO).im,
         T::ZERO,
         alpha,
         var,
@@ -343,8 +339,8 @@ pub fn dtft_band_u<T: Float>(
     }
     variances(
         x.len(),
-        |j| pick(std_dev, j).re,
-        |j| pick(std_dev, j).im,
+        |j| pick(std_dev, j, Complex::ZERO).re,
+        |j| pick(std_dev, j, Complex::ZERO).im,
         start,
         step,
         var,
@@ -384,7 +380,7 @@ pub fn dtft_band_real_u<T: Float>(
     }
     variances(
         x.len(),
-        |j| pick(std_dev, j),
+        |j| pick(std_dev, j, T::ZERO),
         |_| T::ZERO,
         start,
         step,
@@ -408,6 +404,10 @@ pub fn dtft_band_real_u<T: Float>(
 /// assert!((var[0].var_re + var[0].var_im - 0.01_f64).abs() < 1e-12);
 /// # Ok::<(), ricemath_czt::Error>(())
 /// ```
+#[expect(
+    clippy::too_many_arguments,
+    reason = "the arguments of zoom_fft, plus std_dev and var"
+)]
 pub fn zoom_fft_u<T: Float>(
     x: &[T],
     std_dev: &[T],
@@ -425,9 +425,7 @@ pub fn zoom_fft_u<T: Float>(
     if out.is_empty() {
         return Ok(());
     }
-    // The same start and step as `zoom_fft` uses: the first frequency and the grid step.
-    let mut edge = [T::ZERO; 2];
-    band_frequencies(low, high, include_high, &mut edge).ok();
+    // The same start and step as `zoom_fft` uses.
     let divisor = if include_high {
         out.len().saturating_sub(1).max(1)
     } else {
@@ -440,7 +438,7 @@ pub fn zoom_fft_u<T: Float>(
     let step = T::from_f64(((high.to_f64() - low.to_f64()) / rate.to_f64()) / divisor);
     variances(
         x.len(),
-        |j| pick(std_dev, j),
+        |j| pick(std_dev, j, T::ZERO),
         |_| T::ZERO,
         start,
         step,
