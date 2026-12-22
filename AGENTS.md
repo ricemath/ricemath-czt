@@ -30,7 +30,8 @@ Read `PLAN.md` first.
 1. Lint standard v1 (`tools/lint/`) applies: no `#[allow]`; an exception is `#[expect(..., reason = "...")]` with
    its count in `tools/lint/baseline.txt`. Do not weaken the lint tables.
 2. Each public function has a doc comment with its rule, its errors and a tested example.
-3. No `unsafe`, no panic, no allocation in `src/`.
+3. No `unsafe`, no panic, no allocation in `src/`. `capi/` uses `unsafe` only at the C boundary, each time with a
+   `// SAFETY:` comment.
 4. `tools/gate.sh` must end with `GATE GREEN`. It needs no network.
 5. Do not publish, push or tag. Each language is a directory of this repository.
 6. Write documents in short, simple sentences (ASD-STE100).

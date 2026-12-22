@@ -46,8 +46,8 @@ Each function returns an `int32_t`:
 The last argument `rm_czt_detail *detail` can be `NULL`. When it is not, a failed call writes the
 `kind` (the same as the status), the argument `name` and the `reason` as text with a zero end
 (cut to 31 and 63 characters). A successful call does not touch it.
-On an error no output (`out`, `scratch`, `*size`) is changed, except that `scratch` is free to change when the
-Rust function says so: the contents of `scratch` are never kept. `rm_czt_status_message(status, buffer, size)`
+On an error `out` and `*size_out` are unchanged. The content of `scratch` is never kept.
+`rm_czt_status_message(status, buffer, size)`
 writes a short text for a status into `buffer`, and returns the size that the text needs with its zero end.
 Call it with `NULL` and 0 to get the size.
 

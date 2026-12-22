@@ -83,7 +83,6 @@ fn null_pointers_give_the_status_and_the_detail_and_write_nothing() {
     assert_eq!(status, STATUS_NULL_POINTER);
     assert_eq!(out, [Complex::new(7.0, 7.0); 2]);
     assert_eq!(scratch, [Complex::<f64>::ZERO; 8]);
-    
 }
 
 #[test]
