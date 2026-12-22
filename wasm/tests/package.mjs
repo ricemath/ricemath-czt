@@ -143,3 +143,28 @@ for (const method of ['czt', 'cztDirect']) {
 assert.deepEqual(Array.from(checked.zoomFft([1], 0, 1, 2, false, 0)), []);
 rejects(() => checked.zoomFft([], 0, 1, 2, false, 1), 'Length', 'x', 'length');
 console.log('WASM empty inputs and outputs PASS');
+
+// Given the user page, when its Node example runs, then its output matches the page.
+const readme = await readFile(new URL('../js/README.md', import.meta.url), 'utf8');
+const example = readme.match(/<!-- example-source -->\n```js\n([\s\S]*?)```/)[1];
+const expectedOutput = readme.match(/<!-- example-output -->\n```text\n([\s\S]*?)```/)[1];
+const moduleUrl = new URL('../js/index.js', import.meta.url).href;
+const documented = spawnSync(process.execPath, ['--input-type=module', '-e',
+  example.replaceAll("'@ricemath/czt'", JSON.stringify(moduleUrl))], { encoding: 'utf8', timeout: 10000 });
+assert.equal(documented.status, 0, documented.stderr);
+assert.equal(documented.stdout, expectedOutput);
+const metadata = JSON.parse(await readFile(new URL('../js/package.json', import.meta.url), 'utf8'));
+const cargo = await readFile(new URL('Cargo.toml', root), 'utf8');
+assert.equal(metadata.name, '@ricemath/czt');
+assert.equal(metadata.version, cargo.match(/^version = "([^"]+)"/m)[1]);
+assert.equal(metadata.license, 'MIT OR Apache-2.0');
+assert.equal(metadata.private, true);
+for (const file of metadata.files) await readFile(new URL(`../js/${file}`, import.meta.url));
+for (const license of ['LICENSE-MIT', 'LICENSE-APACHE']) {
+  assert.equal(await readFile(new URL(`../js/${license}`, import.meta.url), 'utf8'),
+    await readFile(new URL(license, root), 'utf8'));
+}
+const urlApi = await createCzt(new URL(`data:application/wasm;base64,${bytes.toString('base64')}`));
+assert.deepEqual(Array.from(urlApi.cztDirect([1, 0], 0, 0, 1)), [1, 0]);
+await assert.rejects(createCzt(bytes, 16), e => e instanceof CztError && e.argument === 'precision');
+console.log('WASM README, package metadata and URL loader PASS');

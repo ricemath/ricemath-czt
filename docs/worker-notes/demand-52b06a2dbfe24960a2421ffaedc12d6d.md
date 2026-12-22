@@ -8,3 +8,4 @@ The scalar boundary passes Clippy. Added the module, type declarations and build
 Added coverage discovery and fixture replay against native Rust bit patterns for both precisions. The first focused run is in progress.
 All 260 fixture comparisons match native Rust bits. Fixed one Clippy assertion. Added strict client type tests and repeated error/success cleanup checks.
 Boundary checks found zero-length scratch behavior. Kept null for the Rust None result and passed zero scratch for valid empty outputs. Added matching empty-input errors and fallible buffer reservation.
+The focused checks pass, including empty outputs and input errors. Added and executed the README example, checked package files and licences, and tested URL loading without network access.

@@ -24,6 +24,11 @@ assert_eq!(out[0].re, 2.0);
 
 `capi/` has a C library and a generated header. See `docs/c-api.md`.
 
+## JavaScript and TypeScript
+
+`wasm/` builds the local package `@ricemath/czt` for browsers and Node.
+See [wasm/js/README.md](wasm/js/README.md) for installation, functions and errors.
+
 ## Limits
 
 No general FFT library: the internal FFT is private, because `rustfft` serves that need. No batches, no two-dimensional transform, no threads.
