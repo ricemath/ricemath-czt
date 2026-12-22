@@ -17,7 +17,7 @@ export interface CztApi {
   cztDirect(x: Values, start: number, step: number, m: Count): Float64Array | Float32Array;
   /** Fast chirp z-transform. Scratch memory is managed by the package. */
   czt(x: Values, start: number, step: number, m: Count): Float64Array | Float32Array;
-  /** Needed complex scratch items. Null means the count does not fit in Wasm32. */
+  /** Needed complex scratch items. Null means a zero input count, a zero output count, or overflow in Wasm32. */
   cztScratchLen(n: Count, m: Count): bigint | null;
   /** Transform at z_k = a * w**(-k). a and w each have two components. */
   cztSpiral(x: Values, a: Values, w: Values, m: Count): Float64Array | Float32Array;

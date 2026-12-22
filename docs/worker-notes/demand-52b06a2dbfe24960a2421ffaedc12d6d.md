@@ -7,3 +7,4 @@ The scalar boundary passes Clippy. Added the module, type declarations and build
 - 2026-12-22T20:34:38Z launcher: no commit for 60 s; 210 s elapsed. Files changed so far: Cargo.lock, Cargo.toml, docs/worker-notes/demand-52b06a2dbfe24960a2421ffaedc12d6d.md, wasm/Cargo.toml, wasm/build.sh, wasm/js/LICENSE-APACHE, wasm/js/LICENSE-MIT, wasm/js/index.d.ts, wasm/js/index.js, wasm/js/package.json, wasm/js/ricemath_czt.wasm, wasm/src/lib.rs.
 Added coverage discovery and fixture replay against native Rust bit patterns for both precisions. The first focused run is in progress.
 All 260 fixture comparisons match native Rust bits. Fixed one Clippy assertion. Added strict client type tests and repeated error/success cleanup checks.
+Boundary checks found zero-length scratch behavior. Kept null for the Rust None result and passed zero scratch for valid empty outputs. Added matching empty-input errors and fallible buffer reservation.

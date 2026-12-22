@@ -20,11 +20,22 @@ fn overflow() -> Error {
     Error::Overflow { function: "wasm" }
 }
 
-fn scratch<T: Float>(length: usize) -> Result<Vec<Complex<T>>, Error> {
+fn collected<T>(items: impl IntoIterator<Item = T>, length: usize) -> Result<Vec<T>, Error> {
     let mut values = Vec::new();
     values.try_reserve_exact(length).map_err(|_| overflow())?;
-    values.resize(length, Complex::ZERO);
+    values.extend(items);
     Ok(values)
+}
+
+fn scratch<T: Float>(length: usize) -> Result<Vec<Complex<T>>, Error> {
+    collected(core::iter::repeat_n(Complex::ZERO, length), length)
+}
+
+fn transform_scratch(n: usize, m: usize) -> Result<usize, Error> {
+    if n == 0 || m == 0 {
+        return Ok(0);
+    }
+    ricemath_czt::czt_scratch_len(n, m).ok_or_else(overflow)
 }
 
 impl Call {
@@ -36,24 +47,21 @@ impl Call {
             out.try_reserve_exact(m).map_err(|_| overflow())?;
             out.resize(m, T::ZERO);
             ricemath_czt::band_frequencies(p0, p1, p2 != T::ZERO, &mut out)?;
-            return Ok(out.into_iter().map(Float::to_f64).collect());
+            return collected(out.into_iter().map(Float::to_f64), m);
         }
-        let x: Vec<_> = self
-            .input
-            .chunks_exact(2)
-            .map(|v| {
-                let mut pair = v.iter().copied().map(T::from_f64);
-                Complex::new(
-                    pair.next().unwrap_or(T::ZERO),
-                    pair.next().unwrap_or(T::ZERO),
-                )
-            })
-            .collect();
+        let pairs = self.input.chunks_exact(2).map(|v| {
+            let mut pair = v.iter().copied().map(T::from_f64);
+            Complex::new(
+                pair.next().unwrap_or(T::ZERO),
+                pair.next().unwrap_or(T::ZERO),
+            )
+        });
+        let x = collected(pairs, self.input.len() / 2)?;
         let mut out = scratch::<T>(m)?;
         match mode {
             0 => ricemath_czt::czt_direct(&x, p0, p1, &mut out)?,
             1 => {
-                let len = ricemath_czt::czt_scratch_len(x.len(), m).ok_or_else(overflow)?;
+                let len = transform_scratch(x.len(), m)?;
                 ricemath_czt::czt(&x, p0, p1, &mut out, &mut scratch(len)?)?;
             }
             2 => ricemath_czt::czt_spiral(
@@ -64,9 +72,12 @@ impl Call {
                 &mut scratch(m)?,
             )?,
             3 => {
-                let real: Vec<_> = self.input.iter().copied().map(T::from_f64).collect();
-                let len = ricemath_czt::czt_scratch_len(real.len(), m)
-                    .and_then(|n| n.checked_add(real.len()))
+                let real = collected(
+                    self.input.iter().copied().map(T::from_f64),
+                    self.input.len(),
+                )?;
+                let len = transform_scratch(real.len(), m)?
+                    .checked_add(real.len())
                     .ok_or_else(overflow)?;
                 ricemath_czt::zoom_fft(
                     &real,
@@ -85,10 +96,10 @@ impl Call {
                 });
             }
         }
-        Ok(out
-            .into_iter()
-            .flat_map(|v| [v.re.to_f64(), v.im.to_f64()])
-            .collect())
+        collected(
+            out.into_iter().flat_map(|v| [v.re.to_f64(), v.im.to_f64()]),
+            m.checked_mul(2).ok_or_else(overflow)?,
+        )
     }
 
     fn fail(&mut self, error: Error) {

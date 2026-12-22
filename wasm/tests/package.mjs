@@ -121,7 +121,7 @@ rejects(() => checked.cztScratchLen(-1, 2), 'InvalidInput', 'n', 'nonnegative');
 assert.equal(checked.cztScratchLen(1n << 60n, 2n), null);
 assert.equal(checked.cztScratchLen(0xffffffffn, 2n), null);
 assert.equal(checked.cztScratchLen(2n, 3n), 8n);
-assert.equal(checked.cztScratchLen(2n, 0n), 0n);
+assert.equal(checked.cztScratchLen(2n, 0n), null);
 for (let i = 0; i < 100; i++) {
   assert.deepEqual(Array.from(checked.czt(new Float64Array([1, 0]), 0, 0, 1)), [1, 0]);
   assert.equal(protocol.retained(), 0);
@@ -135,3 +135,11 @@ assert.deepEqual(Array.from(separate.complex(1.1, -2.2)), [Math.fround(1.1), Mat
 assert.deepEqual(Array.from(separate.cztDirect([1, 0], 0, 0, 1)), [1, 0]);
 assert.equal(protocol.retained(), 0);
 console.log('WASM errors, bigint counts, instance isolation and memory release PASS');
+
+for (const method of ['czt', 'cztDirect']) {
+  rejects(() => checked[method]([], 0, 0, 1), 'Length', 'x', 'length');
+  assert.deepEqual(Array.from(checked[method]([1, 0], 0, 0, 0)), []);
+}
+assert.deepEqual(Array.from(checked.zoomFft([1], 0, 1, 2, false, 0)), []);
+rejects(() => checked.zoomFft([], 0, 1, 2, false, 1), 'Length', 'x', 'length');
+console.log('WASM empty inputs and outputs PASS');
