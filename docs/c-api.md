@@ -1,0 +1,110 @@
+# C API of ricemath-czt
+
+The crate `ricemath-czt-capi` (directory `capi/`) gives the functions of `ricemath-czt` to C.
+The header is `capi/include/ricemath_czt.h`. `tools/gen_capi.py` writes it from the exports.
+The gate fails when the committed header differs from the exports.
+
+## Build and link
+
+```sh
+cargo build --release -p ricemath-czt-capi
+gcc -std=c99 -I capi/include prog.c target/release/libricemath_czt_capi.a -ldl -lpthread -lm -o prog
+```
+
+- The static library is `target/release/libricemath_czt_capi.a`.
+- The shared library is `target/release/libricemath_czt_capi.so` (`.dylib` or `.dll` on other systems).
+- The header needs C99 or C++11. It has `extern "C"` for C++.
+
+## Rules for all functions
+
+- A function `name` of the Rust crate has the export `rm_czt_<name>` for `double` and
+  `rm_czt_<name>_f32` for `float`. A function that has no float type has one export.
+- A slice is a pointer and a length (a count of items, not bytes). A length of 0 needs no pointer.
+- `rm_czt_complex64` and `rm_czt_complex32` are structs with `re` first, then `im`.
+- A Rust `bool` is an `int32_t`: 0 is false, any other value is true.
+- A Rust `usize` is a `size_t`. The crate has no 128-bit integer in its interface.
+- A generic Rust function (`T` is `f32` or `f64`) has the C float type that fits: `double` or `float`.
+- No state is kept between calls (no thread-local state). No function allocates. No panic goes through
+  the boundary: the code has no panic path. The functions are safe to call from many threads when the
+  output slices of the calls are different.
+- `out` and `scratch` must not overlap each other or an input.
+- Frequencies for `czt` and `czt_direct` are in cycles for each sample, from -1 to 1.
+
+## Status and detail
+
+Each function returns an `int32_t`:
+
+| Constant | Value | Meaning |
+|---|---|---|
+| `RM_CZT_STATUS_OK` | 0 | success |
+| `RM_CZT_STATUS_INVALID_INPUT` | 1 | an input breaks a rule (or a pointer is misaligned) |
+| `RM_CZT_STATUS_LENGTH` | 2 | a length is wrong |
+| `RM_CZT_STATUS_OVERFLOW` | 3 | a result does not fit |
+| `RM_CZT_STATUS_NULL_POINTER` | 4 | a pointer is null and its length is not 0 |
+| `RM_CZT_STATUS_INTERNAL` | 5 | any other failure |
+
+The last argument `rm_czt_detail *detail` can be `NULL`. When it is not, a failed call writes the
+`kind` (the same as the status), the argument `name` and the `reason` as text with a zero end
+(cut to 31 and 63 characters). A successful call does not touch it.
+On an error no output (`out`, `scratch`, `*size`) is changed, except that `scratch` is free to change when the
+Rust function says so: the contents of `scratch` are never kept. `rm_czt_status_message(status, buffer, size)`
+writes a short text for a status into `buffer`, and returns the size that the text needs with its zero end.
+Call it with `NULL` and 0 to get the size.
+
+## Functions
+
+All functions return the status. `n` is `x_len`, `m` is `out_len`.
+
+| Function | Inputs | Result |
+|---|---|---|
+| `rm_czt_czt_direct(x, x_len, start, step, out, out_len, detail)` | `x`: complex samples; `start`, `step`: cycles for each sample | `out[k] = sum x[n] e^(-2 pi i n (start + k step))` by the defining sum |
+| `rm_czt_czt(x, x_len, start, step, out, out_len, scratch, scratch_len, detail)` | as above; `scratch` of at least `rm_czt_czt_scratch_len(n, m)` complex items | the same values by Bluestein's method |
+| `rm_czt_czt_scratch_len(n, m, size_out, detail)` | `n`, `m`: counts of items | writes the needed `scratch_len` to `*size_out` |
+| `rm_czt_czt_spiral(x, x_len, a, w, out, out_len, scratch, scratch_len, detail)` | `a`, `w`: nonzero complex numbers; `scratch_len` at least `out_len` | the sum at `z_k = a w^-k` |
+| `rm_czt_band_frequencies(low, high, include_high, out, out_len, detail)` | `low`, `high`: frequencies, `0 <= low < high` | `out_len` equally spaced frequencies |
+| `rm_czt_zoom_fft(x, x_len, low, high, rate, include_high, out, out_len, scratch, scratch_len, detail)` | real `x`; `low`, `high`, `rate` in one unit, `0 <= low < high <= rate`; `scratch_len` at least `x_len` plus `rm_czt_czt_scratch_len(x_len, out_len)` | the transform of `x` on the band |
+| `rm_czt_status_message(status, buffer, size)` | a status; a text buffer with its size in bytes | the size that the text needs |
+
+Each function except the last two has an `_f32` export (for example `rm_czt_czt_f32`).
+The results have the same bits as the Rust functions. The documents of the Rust crate give the exact rules
+and the errors of each function.
+
+## Example
+
+The gate builds this program, runs it and compares its output with the block below it.
+
+<!-- example-source -->
+```c
+#include <stdio.h>
+
+#include "ricemath_czt.h"
+
+int main(void)
+{
+    const rm_czt_complex64 x[2] = {{1.0, 0.0}, {1.0, 0.0}};
+    const rm_czt_complex64 a = {1.0, 0.0};
+    const rm_czt_complex64 w = {0.5, 0.0};
+    rm_czt_complex64 out[3] = {{0.0, 0.0}, {0.0, 0.0}, {0.0, 0.0}};
+    rm_czt_complex64 scratch[3];
+    rm_czt_detail detail;
+    int32_t status = rm_czt_czt_spiral(x, 2, a, w, out, 3, scratch, 3, &detail);
+    size_t k;
+
+    printf("status %d\n", (int)status);
+    for (k = 0; k < 3; k++) {
+        printf("out[%u] = %.4f\n", (unsigned)k, out[k].re);
+    }
+    status = rm_czt_czt_spiral(x, 2, a, w, out, 3, scratch, 2, &detail);
+    printf("status %d kind %d name %s\n", (int)status, (int)detail.kind, detail.name);
+    return 0;
+}
+```
+
+<!-- example-output -->
+```text
+status 0
+out[0] = 2.0000
+out[1] = 1.5000
+out[2] = 1.2500
+status 2 kind 2 name scratch
+```
