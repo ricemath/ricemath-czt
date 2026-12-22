@@ -20,6 +20,10 @@ assert_eq!(out[0].re, 2.0);
 
 - `czt_direct`, `czt`, `czt_scratch_len`, `czt_spiral`, `zoom_fft`, `band_frequencies`, type `Complex`
 
+## C library
+
+`capi/` has a C library and a generated header. See `docs/c-api.md`.
+
 ## Limits
 
 No general FFT library: the internal FFT is private, because `rustfft` serves that need. No batches, no two-dimensional transform, no threads.

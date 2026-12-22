@@ -9,3 +9,7 @@
 - `czt` and `czt_scratch_len`: the fast chirp z-transform by Bluestein's method.
 
 - Seed: `czt_direct`, type `Complex`, the error type, the fixtures and the gate.
+
+## Unreleased
+
+- `capi/`: C library `ricemath-czt-capi` with the header `capi/include/ricemath_czt.h` and `docs/c-api.md`.
