@@ -180,3 +180,18 @@ extern "C" fn scratch_len(n: usize, m: usize) -> i64 {
         .and_then(|n| i64::try_from(n).ok())
         .unwrap_or(-1)
 }
+
+/// Count retained buffer slots. This lets tests check release on success and error.
+#[unsafe(no_mangle)]
+extern "C" fn retained() -> usize {
+    CALL.with(|call| {
+        let call = call.borrow();
+        call.error.iter().fold(
+            call.input.capacity().saturating_add(call.output.capacity()),
+            |sum, s| sum.saturating_add(s.capacity()),
+        )
+    })
+}
+
+#[cfg(test)]
+mod tests;
