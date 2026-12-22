@@ -1,0 +1,501 @@
+//! C interface of `ricemath-czt`.
+//!
+//! Each export is `rm_czt_<name>` for `f64` and `rm_czt_<name>_f32` for `f32`. A slice is a pointer and a
+//! length. Each function returns a status: 0 for success, else a kind. The last argument is an optional
+//! detail record. No state is kept between calls, nothing is allocated, and no panic can occur.
+//! `unsafe` code is only at the C boundary, each time with a `// SAFETY:` comment.
+
+use core::slice;
+use ricemath_czt::{Complex, Error};
+
+/// The status of a call that succeeded.
+pub const STATUS_OK: i32 = 0;
+/// The status when an input breaks a rule.
+pub const STATUS_INVALID_INPUT: i32 = 1;
+/// The status when a length is wrong.
+pub const STATUS_LENGTH: i32 = 2;
+/// The status when a result does not fit.
+pub const STATUS_OVERFLOW: i32 = 3;
+/// The status when a pointer is null.
+pub const STATUS_NULL_POINTER: i32 = 4;
+/// The status for any other failure.
+pub const STATUS_INTERNAL: i32 = 5;
+
+/// The detail of a failed call: the kind, the argument name and the reason, as text with a zero end.
+#[derive(Debug, Clone, Copy)]
+#[repr(C)]
+pub struct Detail {
+    /// The kind: the same value as the status.
+    pub kind: i32,
+    /// The name of the argument (cut to fit).
+    pub name: [u8; 32],
+    /// The reason (cut to fit).
+    pub reason: [u8; 64],
+}
+
+/// A failure before it is written to the detail record.
+struct Fail {
+    kind: i32,
+    name: &'static str,
+    reason: &'static str,
+}
+
+impl From<Error> for Fail {
+    fn from(error: Error) -> Self {
+        match error {
+            Error::InvalidInput { name, reason } => Self {
+                kind: STATUS_INVALID_INPUT,
+                name,
+                reason,
+            },
+            Error::Length { name, .. } => Self {
+                kind: STATUS_LENGTH,
+                name,
+                reason: "the length is wrong",
+            },
+            Error::Overflow { function } => Self {
+                kind: STATUS_OVERFLOW,
+                name: function,
+                reason: "the value does not fit",
+            },
+            _ => Self {
+                kind: STATUS_INTERNAL,
+                name: "",
+                reason: "internal error",
+            },
+        }
+    }
+}
+
+/// The text as a zero-ended array, cut when it is too long.
+fn text<const N: usize>(value: &str) -> [u8; N] {
+    let mut bytes = [0_u8; N];
+    for (slot, byte) in bytes
+        .iter_mut()
+        .take(N.saturating_sub(1))
+        .zip(value.bytes())
+    {
+        *slot = byte;
+    }
+    bytes
+}
+
+/// The status of a result. A failure also fills the detail record when there is one.
+fn finish(detail: *mut Detail, result: Result<(), Fail>) -> i32 {
+    let Err(fail) = result else {
+        return STATUS_OK;
+    };
+    if !detail.is_null() && detail.is_aligned() {
+        let record = Detail {
+            kind: fail.kind,
+            name: text(fail.name),
+            reason: text(fail.reason),
+        };
+        // SAFETY: the pointer is not null and is aligned; the caller promises that it is valid for a write.
+        unsafe { detail.write(record) };
+    }
+    fail.kind
+}
+
+/// The failure for a pointer that cannot be used.
+fn bad_pointer<T>(ptr: *const T, name: &'static str) -> Fail {
+    if ptr.is_null() {
+        Fail {
+            kind: STATUS_NULL_POINTER,
+            name,
+            reason: "the pointer is null",
+        }
+    } else {
+        Fail {
+            kind: STATUS_INVALID_INPUT,
+            name,
+            reason: "the pointer is not aligned or the length is too large",
+        }
+    }
+}
+
+/// True when `ptr` and `len` can make a slice. A zero length needs no pointer.
+fn usable<T>(ptr: *const T, len: usize) -> bool {
+    len == 0
+        || (!ptr.is_null()
+            && ptr.is_aligned()
+            && len <= usize::try_from(isize::MAX).unwrap_or(0) / size_of::<T>().max(1))
+}
+
+/// The input slice of a pointer and a length.
+///
+/// # Safety
+/// For a nonzero length the pointer must be valid for reads of `len` items for the whole call.
+unsafe fn input<'a, T>(ptr: *const T, len: usize, name: &'static str) -> Result<&'a [T], Fail> {
+    if !usable(ptr, len) {
+        return Err(bad_pointer(ptr, name));
+    }
+    if len == 0 {
+        return Ok(&[]);
+    }
+    // SAFETY: the pointer is not null and is aligned, the size is checked, and the caller keeps the rest.
+    Ok(unsafe { slice::from_raw_parts(ptr, len) })
+}
+
+/// The output slice of a pointer and a length.
+///
+/// # Safety
+/// For a nonzero length the pointer must be valid for reads and writes of `len` items for the whole
+/// call, and no other slice of the call may overlap it.
+unsafe fn output<'a, T>(ptr: *mut T, len: usize, name: &'static str) -> Result<&'a mut [T], Fail> {
+    if !usable(ptr, len) {
+        return Err(bad_pointer(ptr, name));
+    }
+    if len == 0 {
+        return Ok(&mut []);
+    }
+    // SAFETY: the pointer is not null and is aligned, the size is checked, and the caller keeps the rest.
+    Ok(unsafe { slice::from_raw_parts_mut(ptr, len) })
+}
+
+/// Write the needed size of the scratch slice of `czt`. `n` and `m` are counts of items.
+///
+/// # Safety
+/// `out` must be valid for a write of one `size_t`. `detail` is null or valid for a write.
+#[unsafe(no_mangle)]
+pub unsafe extern "C" fn rm_czt_czt_scratch_len(
+    n: usize,
+    m: usize,
+    out: *mut usize,
+    detail: *mut Detail,
+) -> i32 {
+    let run = || -> Result<(), Fail> {
+        if out.is_null() || !out.is_aligned() {
+            return Err(bad_pointer(out, "out"));
+        }
+        if n == 0 || m == 0 {
+            return Err(Fail {
+                kind: STATUS_LENGTH,
+                name: if n == 0 { "n" } else { "m" },
+                reason: "must be at least 1",
+            });
+        }
+        let Some(len) = ricemath_czt::czt_scratch_len(n, m) else {
+            return Err(Fail {
+                kind: STATUS_OVERFLOW,
+                name: "czt_scratch_len",
+                reason: "the value does not fit",
+            });
+        };
+        // SAFETY: the pointer is not null and is aligned; the caller promises that it is valid for a write.
+        unsafe { out.write(len) };
+        Ok(())
+    };
+    finish(detail, run())
+}
+
+/// Write the text of a status into a buffer, with a zero end, and return the size that the text needs
+/// with its zero end. A short buffer gets a cut text. A null buffer needs a size of 0.
+///
+/// # Safety
+/// `buffer` must be null or valid for writes of `size` bytes.
+#[unsafe(no_mangle)]
+pub unsafe extern "C" fn rm_czt_status_message(
+    status: i32,
+    buffer: *mut core::ffi::c_char,
+    size: usize,
+) -> usize {
+    let message = match status {
+        STATUS_OK => "success",
+        STATUS_INVALID_INPUT => "an input breaks a rule",
+        STATUS_LENGTH => "a length is wrong",
+        STATUS_OVERFLOW => "a value does not fit",
+        STATUS_NULL_POINTER => "a pointer is null",
+        _ => "internal error",
+    };
+    let needed = message.len().saturating_add(1);
+    // SAFETY: the caller promises that the buffer is valid for `size` bytes when it is not null.
+    let Ok(bytes) = (unsafe { output(buffer.cast::<u8>(), size, "buffer") }) else {
+        return needed;
+    };
+    for (slot, byte) in bytes
+        .iter_mut()
+        .zip(message.bytes().chain(core::iter::once(0)))
+        .take(needed)
+    {
+        *slot = byte;
+    }
+    if let Some(last) = bytes.get_mut(needed.min(size).saturating_sub(1)) {
+        *last = 0;
+    }
+    needed
+}
+
+/// The transform of `x` by the defining sum, for `f64` (`czt_direct`).
+///
+/// # Safety
+/// Each pointer with a nonzero length must be valid for its length. `out` and `scratch` must not overlap
+/// each other or an input. `detail` is null or valid for a write.
+#[unsafe(no_mangle)]
+pub unsafe extern "C" fn rm_czt_czt_direct(
+    x: *const Complex<f64>,
+    x_len: usize,
+    start: f64,
+    step: f64,
+    out: *mut Complex<f64>,
+    out_len: usize,
+    detail: *mut Detail,
+) -> i32 {
+    let run = || -> Result<(), Fail> {
+        // SAFETY: the contract of this function.
+        let x = unsafe { input(x, x_len, "x") }?;
+        // SAFETY: the contract of this function.
+        let out = unsafe { output(out, out_len, "out") }?;
+        ricemath_czt::czt_direct(x, start, step, out).map_err(Fail::from)
+    };
+    finish(detail, run())
+}
+
+/// The fast transform of `x`, for `f64` (`czt`).
+///
+/// # Safety
+/// Each pointer with a nonzero length must be valid for its length. `out` and `scratch` must not overlap
+/// each other or an input. `detail` is null or valid for a write.
+#[unsafe(no_mangle)]
+pub unsafe extern "C" fn rm_czt_czt(
+    x: *const Complex<f64>,
+    x_len: usize,
+    start: f64,
+    step: f64,
+    out: *mut Complex<f64>,
+    out_len: usize,
+    scratch: *mut Complex<f64>,
+    scratch_len: usize,
+    detail: *mut Detail,
+) -> i32 {
+    let run = || -> Result<(), Fail> {
+        // SAFETY: the contract of this function.
+        let x = unsafe { input(x, x_len, "x") }?;
+        // SAFETY: the contract of this function.
+        let out = unsafe { output(out, out_len, "out") }?;
+        // SAFETY: the contract of this function.
+        let scratch = unsafe { output(scratch, scratch_len, "scratch") }?;
+        ricemath_czt::czt(x, start, step, out, scratch).map_err(Fail::from)
+    };
+    finish(detail, run())
+}
+
+/// The transform of `x` on a spiral, for `f64` (`czt_spiral`).
+///
+/// # Safety
+/// Each pointer with a nonzero length must be valid for its length. `out` and `scratch` must not overlap
+/// each other or an input. `detail` is null or valid for a write.
+#[unsafe(no_mangle)]
+pub unsafe extern "C" fn rm_czt_czt_spiral(
+    x: *const Complex<f64>,
+    x_len: usize,
+    a: Complex<f64>,
+    w: Complex<f64>,
+    out: *mut Complex<f64>,
+    out_len: usize,
+    scratch: *mut Complex<f64>,
+    scratch_len: usize,
+    detail: *mut Detail,
+) -> i32 {
+    let run = || -> Result<(), Fail> {
+        // SAFETY: the contract of this function.
+        let x = unsafe { input(x, x_len, "x") }?;
+        // SAFETY: the contract of this function.
+        let out = unsafe { output(out, out_len, "out") }?;
+        // SAFETY: the contract of this function.
+        let scratch = unsafe { output(scratch, scratch_len, "scratch") }?;
+        ricemath_czt::czt_spiral(x, a, w, out, scratch).map_err(Fail::from)
+    };
+    finish(detail, run())
+}
+
+/// Equally spaced frequencies of a band, for `f64` (`band_frequencies`). A nonzero `include_high` includes `high`.
+///
+/// # Safety
+/// Each pointer with a nonzero length must be valid for its length. `out` and `scratch` must not overlap
+/// each other or an input. `detail` is null or valid for a write.
+#[unsafe(no_mangle)]
+pub unsafe extern "C" fn rm_czt_band_frequencies(
+    low: f64,
+    high: f64,
+    include_high: i32,
+    out: *mut f64,
+    out_len: usize,
+    detail: *mut Detail,
+) -> i32 {
+    let run = || -> Result<(), Fail> {
+        // SAFETY: the contract of this function.
+        let out = unsafe { output(out, out_len, "out") }?;
+        ricemath_czt::band_frequencies(low, high, include_high != 0, out).map_err(Fail::from)
+    };
+    finish(detail, run())
+}
+
+/// The transform of a real signal in a band, for `f64` (`zoom_fft`). A nonzero `include_high` includes `high`.
+///
+/// # Safety
+/// Each pointer with a nonzero length must be valid for its length. `out` and `scratch` must not overlap
+/// each other or an input. `detail` is null or valid for a write.
+#[unsafe(no_mangle)]
+pub unsafe extern "C" fn rm_czt_zoom_fft(
+    x: *const f64,
+    x_len: usize,
+    low: f64,
+    high: f64,
+    rate: f64,
+    include_high: i32,
+    out: *mut Complex<f64>,
+    out_len: usize,
+    scratch: *mut Complex<f64>,
+    scratch_len: usize,
+    detail: *mut Detail,
+) -> i32 {
+    let run = || -> Result<(), Fail> {
+        // SAFETY: the contract of this function.
+        let x = unsafe { input(x, x_len, "x") }?;
+        // SAFETY: the contract of this function.
+        let out = unsafe { output(out, out_len, "out") }?;
+        // SAFETY: the contract of this function.
+        let scratch = unsafe { output(scratch, scratch_len, "scratch") }?;
+        ricemath_czt::zoom_fft(x, low, high, rate, include_high != 0, out, scratch)
+            .map_err(Fail::from)
+    };
+    finish(detail, run())
+}
+
+/// The transform of `x` by the defining sum, for `f32` (`czt_direct`).
+///
+/// # Safety
+/// Each pointer with a nonzero length must be valid for its length. `out` and `scratch` must not overlap
+/// each other or an input. `detail` is null or valid for a write.
+#[unsafe(no_mangle)]
+pub unsafe extern "C" fn rm_czt_czt_direct_f32(
+    x: *const Complex<f32>,
+    x_len: usize,
+    start: f32,
+    step: f32,
+    out: *mut Complex<f32>,
+    out_len: usize,
+    detail: *mut Detail,
+) -> i32 {
+    let run = || -> Result<(), Fail> {
+        // SAFETY: the contract of this function.
+        let x = unsafe { input(x, x_len, "x") }?;
+        // SAFETY: the contract of this function.
+        let out = unsafe { output(out, out_len, "out") }?;
+        ricemath_czt::czt_direct(x, start, step, out).map_err(Fail::from)
+    };
+    finish(detail, run())
+}
+
+/// The fast transform of `x`, for `f32` (`czt`).
+///
+/// # Safety
+/// Each pointer with a nonzero length must be valid for its length. `out` and `scratch` must not overlap
+/// each other or an input. `detail` is null or valid for a write.
+#[unsafe(no_mangle)]
+pub unsafe extern "C" fn rm_czt_czt_f32(
+    x: *const Complex<f32>,
+    x_len: usize,
+    start: f32,
+    step: f32,
+    out: *mut Complex<f32>,
+    out_len: usize,
+    scratch: *mut Complex<f32>,
+    scratch_len: usize,
+    detail: *mut Detail,
+) -> i32 {
+    let run = || -> Result<(), Fail> {
+        // SAFETY: the contract of this function.
+        let x = unsafe { input(x, x_len, "x") }?;
+        // SAFETY: the contract of this function.
+        let out = unsafe { output(out, out_len, "out") }?;
+        // SAFETY: the contract of this function.
+        let scratch = unsafe { output(scratch, scratch_len, "scratch") }?;
+        ricemath_czt::czt(x, start, step, out, scratch).map_err(Fail::from)
+    };
+    finish(detail, run())
+}
+
+/// The transform of `x` on a spiral, for `f32` (`czt_spiral`).
+///
+/// # Safety
+/// Each pointer with a nonzero length must be valid for its length. `out` and `scratch` must not overlap
+/// each other or an input. `detail` is null or valid for a write.
+#[unsafe(no_mangle)]
+pub unsafe extern "C" fn rm_czt_czt_spiral_f32(
+    x: *const Complex<f32>,
+    x_len: usize,
+    a: Complex<f32>,
+    w: Complex<f32>,
+    out: *mut Complex<f32>,
+    out_len: usize,
+    scratch: *mut Complex<f32>,
+    scratch_len: usize,
+    detail: *mut Detail,
+) -> i32 {
+    let run = || -> Result<(), Fail> {
+        // SAFETY: the contract of this function.
+        let x = unsafe { input(x, x_len, "x") }?;
+        // SAFETY: the contract of this function.
+        let out = unsafe { output(out, out_len, "out") }?;
+        // SAFETY: the contract of this function.
+        let scratch = unsafe { output(scratch, scratch_len, "scratch") }?;
+        ricemath_czt::czt_spiral(x, a, w, out, scratch).map_err(Fail::from)
+    };
+    finish(detail, run())
+}
+
+/// Equally spaced frequencies of a band, for `f32` (`band_frequencies`). A nonzero `include_high` includes `high`.
+///
+/// # Safety
+/// Each pointer with a nonzero length must be valid for its length. `out` and `scratch` must not overlap
+/// each other or an input. `detail` is null or valid for a write.
+#[unsafe(no_mangle)]
+pub unsafe extern "C" fn rm_czt_band_frequencies_f32(
+    low: f32,
+    high: f32,
+    include_high: i32,
+    out: *mut f32,
+    out_len: usize,
+    detail: *mut Detail,
+) -> i32 {
+    let run = || -> Result<(), Fail> {
+        // SAFETY: the contract of this function.
+        let out = unsafe { output(out, out_len, "out") }?;
+        ricemath_czt::band_frequencies(low, high, include_high != 0, out).map_err(Fail::from)
+    };
+    finish(detail, run())
+}
+
+/// The transform of a real signal in a band, for `f32` (`zoom_fft`). A nonzero `include_high` includes `high`.
+///
+/// # Safety
+/// Each pointer with a nonzero length must be valid for its length. `out` and `scratch` must not overlap
+/// each other or an input. `detail` is null or valid for a write.
+#[unsafe(no_mangle)]
+pub unsafe extern "C" fn rm_czt_zoom_fft_f32(
+    x: *const f32,
+    x_len: usize,
+    low: f32,
+    high: f32,
+    rate: f32,
+    include_high: i32,
+    out: *mut Complex<f32>,
+    out_len: usize,
+    scratch: *mut Complex<f32>,
+    scratch_len: usize,
+    detail: *mut Detail,
+) -> i32 {
+    let run = || -> Result<(), Fail> {
+        // SAFETY: the contract of this function.
+        let x = unsafe { input(x, x_len, "x") }?;
+        // SAFETY: the contract of this function.
+        let out = unsafe { output(out, out_len, "out") }?;
+        // SAFETY: the contract of this function.
+        let scratch = unsafe { output(scratch, scratch_len, "scratch") }?;
+        ricemath_czt::zoom_fft(x, low, high, rate, include_high != 0, out, scratch)
+            .map_err(Fail::from)
+    };
+    finish(detail, run())
+}
