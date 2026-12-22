@@ -18,7 +18,7 @@ assert_eq!(out[0].re, 2.0);
 
 ## Functions
 
-- `czt_direct`, `czt`, `czt_scratch_len`, `zoom_fft`, `band_frequencies`, type `Complex`
+- `czt_direct`, `czt`, `czt_scratch_len`, `czt_spiral`, `zoom_fft`, `band_frequencies`, type `Complex`
 
 ## Limits
 
