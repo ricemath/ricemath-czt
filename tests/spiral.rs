@@ -101,7 +101,7 @@ fn unit_circle_agrees_with_czt_at_other_sizes() {
 fn named(error: Error, name: &str) {
     match error {
         Error::InvalidInput { name: got, .. } | Error::Length { name: got, .. } => {
-            assert_eq!(got, name)
+            assert_eq!(got, name);
         }
         other => panic!("unexpected error: {other}"),
     }
@@ -194,4 +194,46 @@ fn extremes<T: Float>(large: f64, small: f64) {
 fn powers_and_sums_report_overflow_in_both_types() {
     extremes::<f64>(f64::MAX, f64::from_bits(1));
     extremes::<f32>(f64::from(f32::MAX), f64::from(f32::from_bits(1)));
+}
+
+#[cfg(test)]
+fn impulse<T: Float>() {
+    for n in [5_usize, 11, 29] {
+        for index in [0, 1, n - 1] {
+            let mut x = vec![Complex::ZERO; n];
+            x[index] = Complex::new(T::ONE, T::ZERO);
+            for m in [3, 7, 11] {
+                for w in [0.5_f64, 1.0, 1.25] {
+                    let got = run(
+                        &x,
+                        Complex::new(T::ZERO, T::from_f64(2.0)),
+                        Complex::new(T::from_f64(w), T::ZERO),
+                        m,
+                    );
+                    for (k, value) in got.iter().enumerate() {
+                        let radius = (w.powi(i32::try_from(k).unwrap()) / 2.0)
+                            .powi(i32::try_from(index).unwrap());
+                        let (real, imag) = match index % 4 {
+                            0 => (radius, 0.0),
+                            1 => (0.0, -radius),
+                            2 => (-radius, 0.0),
+                            _ => (0.0, radius),
+                        };
+                        let limit = 8.0
+                            * f64::from(u32::try_from(n * (m + 1)).unwrap())
+                            * T::EPSILON.to_f64()
+                            * radius.max(1.0);
+                        assert!((value.re.to_f64() - real).abs() <= limit);
+                        assert!((value.im.to_f64() - imag).abs() <= limit);
+                    }
+                }
+            }
+        }
+    }
+}
+
+#[test]
+fn impulses_follow_growing_and_shrinking_spirals_at_other_sizes() {
+    impulse::<f64>();
+    impulse::<f32>();
 }
