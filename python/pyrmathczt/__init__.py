@@ -109,7 +109,7 @@ def _precision(precision: int) -> tuple[Any, Any, str]:
     return _bad("precision", "must be 32 or 64")
 
 
-def _real(value: float, name: str) -> float:
+def _real(value: Any, name: str) -> float:
     if isinstance(value, bool) or not isinstance(value, (int, float)):
         _bad(name, "must be a real number")
     return float(value)
@@ -125,7 +125,7 @@ def _count(value: int, name: str) -> int:
     return value
 
 
-def _as_complex(value: complex, name: str) -> complex:
+def _as_complex(value: Any, name: str) -> complex:
     if isinstance(value, bool) or not isinstance(value, (int, float, complex)):
         _bad(name, "must contain numbers")
     return complex(value)
@@ -144,7 +144,6 @@ def _scratch_len(n: int, m: int) -> int | None:
     out = _SIZE_T()
     detail = _Detail()
     fn = _LIB.rm_czt_czt_scratch_len
-    fn.restype = ctypes.c_int32
     status = fn(_SIZE_T(n), _SIZE_T(m), ctypes.byref(out), ctypes.byref(detail))
     return None if status != 0 else int(out.value)
 
@@ -170,7 +169,6 @@ def _call(name: str, suffix: str, c_type: Any, args: list[Any], m: int,
     out = (c_type * m)()
     detail = _Detail()
     fn = getattr(_LIB, f"rm_czt_{name}{suffix}")
-    fn.restype = ctypes.c_int32
     call_args = [*args, out, _SIZE_T(m)]
     if scratch is not None:
         call_args += [(c_type * scratch)(), _SIZE_T(scratch)]
@@ -249,7 +247,6 @@ def band_frequencies(low: float, high: float, include_high: bool, m: int, *,
     out = (f_type * size)()
     detail = _Detail()
     fn = getattr(_LIB, f"rm_czt_band_frequencies{suffix}")
-    fn.restype = ctypes.c_int32
     status = fn(f_type(_real(low, "low")), f_type(_real(high, "high")),
                 ctypes.c_int32(1 if include_high else 0), out, _SIZE_T(size),
                 ctypes.byref(detail))

@@ -51,7 +51,7 @@ def _replay(row: list[str], precision: int) -> tuple[list[complex], list[complex
                                             precision=precision)
         got = [complex(f) for f in freqs]
         expected = [complex(t) for t in value.split(",")] if value else []
-        return got, expected, float(v[1]) * 4, 1
+        return got, expected, v[1] * 4, 1
     return got, expected, float(scale) * factor, 1
 
 
@@ -148,6 +148,8 @@ class Threads(unittest.TestCase):
             results = list(pool.map(lambda _: pyrmathczt.czt(x, 0.1, 0.01, 40), range(40)))
         self.assertTrue(all(r == expected for r in results))
 
+
+CASES = (Coverage, Fixtures, Errors, Threads)
 
 if __name__ == "__main__":
     unittest.main()
