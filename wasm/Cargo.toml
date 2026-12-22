@@ -1,0 +1,17 @@
+[package]
+name = "ricemath-czt-wasm"
+version = "0.0.0"
+edition = "2024"
+rust-version = "1.85"
+description = "WebAssembly boundary for ricemath-czt."
+license = "MIT OR Apache-2.0"
+publish = false
+
+[lib]
+crate-type = ["cdylib", "rlib"]
+
+[dependencies]
+ricemath-czt = { path = ".." }
+
+[lints]
+workspace = true
