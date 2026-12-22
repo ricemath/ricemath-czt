@@ -19,20 +19,17 @@ pub(crate) fn fft<T: Float>(data: &mut [Complex<T>], forward: bool) {
     let mut size = 2;
     while size <= len {
         let half = size / 2;
-        let mut turns = 0.0_f64;
         let unit = 1.0 / f64::from(u32::try_from(size).unwrap_or(u32::MAX));
-        for j in 0..half {
-            let (sin, cos) = T::from_f64(core::f64::consts::TAU * turns).sin_cos();
-            let w = Complex::new(cos, if forward { -sin } else { sin });
-            let mut start = 0;
-            while start < len {
-                let (a, b) = (start + j, start + j + half);
-                let t = data[b] * w;
-                data[b] = data[a] - t;
-                data[a] = data[a] + t;
-                start += size;
+        for block in data.chunks_exact_mut(size) {
+            let (low, high) = block.split_at_mut(half);
+            let mut turns = 0.0_f64;
+            for (p, q) in low.iter_mut().zip(high.iter_mut()) {
+                let (sin, cos) = T::from_f64(core::f64::consts::TAU * turns).sin_cos();
+                let t = *q * Complex::new(cos, if forward { -sin } else { sin });
+                *q = *p - t;
+                *p = *p + t;
+                turns += unit;
             }
-            turns += unit;
         }
         size *= 2;
     }

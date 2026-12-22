@@ -70,7 +70,7 @@ fn czt_agrees_with_czt_direct_for_lengths_1_to_70() {
 #[test]
 fn czt_keeps_the_phase_for_n_4096() {
     let x = signal(4096, 7);
-    let step = 0.000_244_140_625 * 1.37;
+    let step = 0.0002;
     let fast = run(&x, 0.1, step, 4096);
     let mut slow = vec![Complex::ZERO; 3];
     // Only the last frequencies: the largest k, where the chirp phase is hardest.

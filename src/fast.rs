@@ -20,9 +20,7 @@ fn fixed(t: f64) -> u128 {
     let magnitude = if shift >= 0 {
         mantissa << shift.unsigned_abs().min(127)
     } else {
-        mantissa
-            .checked_shr(shift.unsigned_abs())
-            .unwrap_or(0)
+        mantissa.checked_shr(shift.unsigned_abs()).unwrap_or(0)
     };
     if t.is_sign_negative() {
         magnitude.wrapping_neg() & MASK
@@ -37,7 +35,10 @@ fn cis<T: Float>(p: u128) -> Complex<T> {
     let limb = |shift: u32| f64::from(u32::try_from((p >> shift) & 0xffff_ffff).unwrap_or(0));
     let scale = 1.0 / 4_294_967_296.0;
     // The phase in units of pi, in 0..2: limb(64) is the top limb of the 97-bit value.
-    let mut turns = (limb(64) + (limb(32) + limb(0) * scale) * scale) * scale;
+    let mut turns = (limb(64)
+        + f64::from(u32::try_from(p >> 96).unwrap_or(0)) * 4_294_967_296.0
+        + (limb(32) + limb(0) * scale) * scale)
+        * scale;
     if turns >= 1.0 {
         turns -= 2.0;
     }
@@ -100,8 +101,8 @@ pub fn czt_scratch_len(n: usize, m: usize) -> Option<usize> {
 /// let mut scratch = [Complex::new(0.0, 0.0); 8];
 /// assert_eq!(czt_scratch_len(2, 2), Some(8));
 /// czt(&x, 0.0, 0.5, &mut out, &mut scratch)?;
-/// assert!((out[0].re - 2.0).abs() < 1e-12);
-/// assert!(out[1].re.abs() < 1e-12);
+/// assert!((out[0].re - 2.0_f64).abs() < 1e-12);
+/// assert!(out[1].re.abs() < 1e-12_f64);
 /// # Ok::<(), ricemath_czt::Error>(())
 /// ```
 pub fn czt<T: Float>(
@@ -146,19 +147,21 @@ pub fn czt<T: Float>(
     }
     let len = total / 2;
     let (a, rest) = scratch.split_at_mut(len);
-    let b = &mut rest[..len];
+    let b = rest
+        .get_mut(..len)
+        .ok_or(Error::Overflow { function: "czt" })?;
     let (s, t) = (fixed(start.to_f64()), fixed(step.to_f64()));
     a.fill(Complex::ZERO);
     b.fill(Complex::ZERO);
-    for (n, &value) in x.iter().enumerate() {
+    for (n, (slot, &value)) in a.iter_mut().zip(x).enumerate() {
         let phase = product(n, s << 1).wrapping_add(square(n, t));
-        a[n] = value * cis::<T>(phase.wrapping_neg());
+        *slot = value * cis::<T>(phase.wrapping_neg());
     }
-    for j in 0..m {
-        b[j] = cis(square(j, t));
+    for (j, slot) in b.iter_mut().take(m).enumerate() {
+        *slot = cis(square(j, t));
     }
-    for j in 1..x.len() {
-        b[len - j] = cis(square(j, t));
+    for (i, slot) in b.iter_mut().rev().take(x.len() - 1).enumerate() {
+        *slot = cis(square(i + 1, t));
     }
     fft(a, true);
     fft(b, true);
@@ -171,8 +174,8 @@ pub fn czt<T: Float>(
     for _ in 0..len.trailing_zeros() {
         inverse = inverse * half;
     }
-    for (k, slot) in out.iter_mut().enumerate() {
-        let c = a[k] * cis::<T>(square(k, t).wrapping_neg());
+    for (k, (slot, &value)) in out.iter_mut().zip(a.iter()).enumerate() {
+        let c = value * cis::<T>(square(k, t).wrapping_neg());
         *slot = Complex::new(c.re * inverse, c.im * inverse);
     }
     Ok(())
