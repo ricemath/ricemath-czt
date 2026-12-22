@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- `wasm/`: local JavaScript and TypeScript package `@ricemath/czt`, with f32 and f64, fixture replay and error details.
+
 - `czt_spiral`: sample a spiral with finite-power checks.
 
 - `zoom_fft` and `band_frequencies`: sample a band of a real signal.

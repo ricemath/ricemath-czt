@@ -1,0 +1,124 @@
+# @ricemath/czt
+
+Compute a chirp z-transform or zoom into a frequency band.
+The package calls the Rust library through WebAssembly.
+It works in browsers and Node. It has no runtime dependency and uses no wasm-bindgen.
+Nothing is published in this release.
+
+## Build and install
+
+From the repository root, build the package offline:
+
+```sh
+bash wasm/build.sh
+npm install ./wasm/js
+```
+
+The build needs Rust with the `wasm32-unknown-unknown` target.
+The package has the version of the root Cargo.toml.
+It includes the binary, the ES module, TypeScript types, and both licence texts.
+The package is private to prevent a publish by mistake.
+
+## Node example
+
+Node loads the binary from disk. The gate runs this example and checks its output.
+
+<!-- example-source -->
+```js
+import { readFile } from 'node:fs/promises';
+import { createCzt } from '@ricemath/czt';
+
+const binary = new URL('./ricemath_czt.wasm', import.meta.resolve('@ricemath/czt'));
+const czt = await createCzt(await readFile(binary));
+const out = czt.cztSpiral([1, 0, 1, 0], [1, 0], [0.5, 0], 3);
+console.log(Array.from(out).join(', '));
+```
+
+<!-- example-output -->
+```text
+2, 0, 1.5, 0, 1.25, 0
+```
+
+## Browser
+
+Serve the package files together. Serve the binary as `application/wasm`.
+The default URL loads the binary next to the module:
+
+```js
+import { createCzt } from './index.js';
+const czt = await createCzt();
+const out = czt.czt([1, 0, 1, 0], 0, 0.5, 2);
+```
+
+You can give `createCzt` a URL, bytes, or a compiled `WebAssembly.Module`.
+Each call to `createCzt` makes a separate instance.
+Network and module load errors use the platform error types.
+
+## Values and memory
+
+Pass a `number[]`, `Float32Array`, or `Float64Array`.
+Complex arrays have real and imaginary pairs: `[re0, im0, re1, im1, ...]`.
+The default precision is f64. Use `createCzt(bytes, 32)` for f32.
+The result is a new `Float64Array` or `Float32Array`, to match that precision.
+The f32 mode rounds inputs and parameters before it calls Rust.
+The results have the same bits as the Rust functions.
+
+Counts are nonnegative safe integer numbers or `bigint` values.
+Use `bigint` for an integer above `2^53 - 1`.
+Wasm32 limits a buffer count to `2^32 - 1`. Memory can impose a lower limit.
+`cztScratchLen` returns a `bigint` count, or `null` for zero counts or overflow.
+
+Calls are synchronous after loading. The package owns all scratch buffers.
+It returns Rust buffers to the allocator after each call, including a failed call.
+The WebAssembly memory can keep its high-water size, as WebAssembly memory cannot shrink.
+The returned JavaScript array remains valid after later calls.
+
+## Errors
+
+A rejected function call throws `CztError`.
+It has `kind`, `argument`, and `reason` string fields.
+The message includes all three. Rust validation rules pass through this boundary.
+A length error includes the found and expected lengths in its reason.
+A Rust overflow names the function in the argument field.
+
+```js
+try {
+  czt.bandFrequencies(-1, 1, true, 3);
+} catch (error) {
+  console.log(error.kind);     // InvalidInput
+  console.log(error.argument); // low
+  console.log(error.reason);   // low: must be finite and nonnegative
+}
+```
+
+## Functions
+
+All functions below are methods of the object from `await createCzt(...)`.
+Frequency inputs for `czt` and `cztDirect` are cycles per sample in `[-1, 1]`.
+Inputs must be finite, except that `complex` only constructs a pair.
+Invalid inputs throw `CztError`. A complex input signal must have at least one pair.
+An empty output is valid. No function changes the input arrays.
+
+| Function | Rule and result |
+|---|---|
+| `complex(re, im)` | Construct one complex pair. |
+| `cztDirect(x, start, step, m)` | Defining sum at `start + k * step`, for `m` complex outputs. |
+| `czt(x, start, step, m)` | The same transform by Bluestein's method. |
+| `cztScratchLen(n, m)` | Needed complex scratch items for `czt`. Return `null` for zero counts or Wasm32 overflow. Invalid integer counts throw. |
+| `cztSpiral(x, a, w, m)` | Transform at `z_k = a * w**(-k)`. The pairs `a` and `w` must be finite and nonzero. A nonfinite power gives an overflow. |
+| `zoomFft(x, low, high, rate, includeHigh, m)` | Transform real samples in a band. Use `0 <= low < high <= rate`, with a finite positive rate. |
+| `bandFrequencies(low, high, includeHigh, m)` | Equally spaced real frequencies, with `0 <= low < high`. |
+
+`includeHigh` is a boolean. When true, the grid includes `high` if `m > 1`.
+When false, it excludes `high`. A one-point grid contains `low`.
+See the Rust function documents for each mathematical rule and validation order.
+The file `index.d.ts` gives every type and signature.
+
+## Checks and licence
+
+`tools/gate.sh` builds the binary, checks strict JavaScript and TypeScript types,
+and replays all fixtures under Node for f32 and f64.
+The replay also compares native Rust and WebAssembly bits.
+It checks errors, buffer release, the public function list, and this example.
+
+MIT OR Apache-2.0. See `LICENSE-MIT` and `LICENSE-APACHE`.

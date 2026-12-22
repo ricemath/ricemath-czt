@@ -21,3 +21,10 @@ version = "0.0.0"
 dependencies = [
  "ricemath-czt",
 ]
+
+[[package]]
+name = "ricemath-czt-wasm"
+version = "0.0.0"
+dependencies = [
+ "ricemath-czt",
+]
