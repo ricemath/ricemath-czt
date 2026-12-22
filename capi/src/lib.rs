@@ -189,8 +189,9 @@ pub unsafe extern "C" fn rm_czt_czt_scratch_len(
     finish(detail, run())
 }
 
-/// Write the text of a status into a buffer, with a zero end, and return the size that the text needs
-/// with its zero end. A short buffer gets a cut text. A null buffer needs a size of 0.
+/// Write the text of a status into a buffer.
+///
+/// The text has a zero end. The result is the size that the text needs with its zero end. A short buffer gets a cut text. A null buffer with a size of 0 gives only the size.
 ///
 /// # Safety
 /// `buffer` must be null or valid for writes of `size` bytes.
