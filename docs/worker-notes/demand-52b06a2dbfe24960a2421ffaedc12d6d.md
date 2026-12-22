@@ -9,3 +9,4 @@ Added coverage discovery and fixture replay against native Rust bit patterns for
 All 260 fixture comparisons match native Rust bits. Fixed one Clippy assertion. Added strict client type tests and repeated error/success cleanup checks.
 Boundary checks found zero-length scratch behavior. Kept null for the Rust None result and passed zero scratch for valid empty outputs. Added matching empty-input errors and fallible buffer reservation.
 The focused checks pass, including empty outputs and input errors. Added and executed the README example, checked package files and licences, and tested URL loading without network access.
+Finished: tools/gate.sh exited 0 and ended with GATE GREEN. All 260 native/Wasm fixture comparisons, API coverage, error cleanup, type checks and the README example passed. No publish or git write was run.
