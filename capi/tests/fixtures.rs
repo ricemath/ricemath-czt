@@ -4,9 +4,7 @@
 #[path = "../../tests/common/mod.rs"]
 mod common;
 
-use ricemath_czt::{
-    Complex, Float, band_frequencies, czt, czt_direct, czt_scratch_len, czt_spiral, zoom_fft,
-};
+use ricemath_czt::{Complex, Float, czt, czt_direct, czt_scratch_len, czt_spiral, zoom_fft};
 use ricemath_czt_capi::*;
 
 /// The pairs of a fixture list as complex numbers.
@@ -47,9 +45,14 @@ fn assert_bits<T: Bits + Copy>(want: &[Complex<T>], got: &[Complex<T>]) {
 /// Make the replay of every fixture for one float type and its exports.
 macro_rules! replay {
     ($name:ident, $t:ty, $direct:ident, $czt:ident, $spiral:ident, $band:ident, $zoom:ident) => {
+        mod $name {
+        use super::*;
+        #[cfg(test)]
+        fn num(r: &common::Row, i: usize) -> $t {
+            <$t>::from_f64(r.args[i].parse::<f64>().unwrap())
+        }
         #[test]
-        fn $name() {
-            let num = |r: &common::Row, i: usize| <$t>::from_f64(r.args[i].parse::<f64>().unwrap());
+        fn direct_and_fast() {
             for r in common::rows("czt") {
                 let x = pairs::<$t>(r.args[3]);
                 let m: usize = r.args[2].parse().unwrap();
@@ -90,6 +93,9 @@ macro_rules! replay {
                 assert_eq!(status, STATUS_OK);
                 assert_bits(&want, &got);
             }
+        }
+        #[test]
+        fn spiral() {
             for r in common::rows("czt_spiral") {
                 let x = pairs::<$t>(r.args[5]);
                 let m: usize = r.args[4].parse().unwrap();
@@ -116,12 +122,15 @@ macro_rules! replay {
                 assert_eq!(status, STATUS_OK);
                 assert_bits(&want, &got);
             }
+        }
+        #[test]
+        fn bands() {
             for r in common::rows("band_frequencies") {
                 let m: usize = r.args[2].parse().unwrap();
                 let last = r.args[3] == "1";
                 let (low, high) = (num(&r, 0), num(&r, 1));
                 let mut want = vec![<$t>::ZERO; m];
-                band_frequencies(low, high, last, &mut want).unwrap();
+                ricemath_czt::band_frequencies(low, high, last, &mut want).unwrap();
                 let mut got = vec![<$t>::ZERO; m];
                 // SAFETY: the pointer and length come from a live vector.
                 let status = unsafe {
@@ -139,6 +148,9 @@ macro_rules! replay {
                     assert_eq!(w.to_f64().to_bits(), g.to_f64().to_bits());
                 }
             }
+        }
+        #[test]
+        fn zoom() {
             for r in common::rows("zoom_fft") {
                 let x: Vec<$t> = pairs::<$t>(r.args[5]).iter().map(|c| c.re).collect();
                 let m: usize = r.args[3].parse().unwrap();
@@ -168,6 +180,7 @@ macro_rules! replay {
                 assert_eq!(status, STATUS_OK);
                 assert_bits(&want, &got);
             }
+        }
         }
     };
 }
