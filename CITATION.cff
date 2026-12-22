@@ -1,0 +1,9 @@
+cff-version: 1.2.0
+message: "If you use this software, please cite it as below."
+title: "ricemath-czt"
+version: 0.0.0
+license: "MIT OR Apache-2.0"
+authors:
+  - family-names: "Rice"
+    given-names: "Kevin J."
+abstract: "Chirp z-transform for f32 and f64: the spectrum on any arc or spiral of the z-plane, and a zoom into one frequency band with as many points as you want. no_std, no allocation, bit-identical on every platform through libm."

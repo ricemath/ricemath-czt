@@ -1,0 +1,29 @@
+# ricemath-czt
+
+Chirp z-transform for f32 and f64: the spectrum on any arc or spiral of the z-plane, and a zoom into one frequency band with as many points as you want. no_std, no allocation, bit-identical on every platform through libm.
+
+## Status
+
+Started. Nothing is published. `PLAN.md` lists the functions that follow.
+
+## Example
+
+```rust
+use ricemath_czt::{Complex, czt_direct};
+let x = [Complex::new(1.0, 0.0), Complex::new(1.0, 0.0)];
+let mut out = [Complex::new(0.0, 0.0); 2];
+czt_direct(&x, 0.0, 0.5, &mut out).unwrap();
+assert_eq!(out[0].re, 2.0);
+```
+
+## Functions
+
+- `czt_direct`, type `Complex`
+
+## Limits
+
+No general FFT library: the internal FFT is private, because `rustfft` serves that need. No batches, no two-dimensional transform, no threads.
+
+## Licence
+
+MIT OR Apache-2.0. See `PROVENANCE.md` for the sources.
