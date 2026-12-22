@@ -21,16 +21,26 @@ fn replay<T: Float>() {
         assert_eq!(row.error, "");
         let number = |i: usize| T::from_f64(row.args[i].parse().unwrap());
         let parts: Vec<f64> = common::list(row.args[5]);
-        let x: Vec<_> = parts.chunks(2)
-            .map(|p| Complex::new(T::from_f64(p[0]), T::from_f64(p[1]))).collect();
-        let out = run(&x, Complex::new(number(0), number(1)),
-            Complex::new(number(2), number(3)), row.args[4].parse().unwrap());
+        let x: Vec<_> = parts
+            .chunks(2)
+            .map(|p| Complex::new(T::from_f64(p[0]), T::from_f64(p[1])))
+            .collect();
+        let out = run(
+            &x,
+            Complex::new(number(0), number(1)),
+            Complex::new(number(2), number(3)),
+            row.args[4].parse().unwrap(),
+        );
         let expected: Vec<f64> = common::list(row.value);
         assert_eq!(expected.len(), 2 * out.len());
         let scale: f64 = row.scale.parse().unwrap();
         let length = f64::from(u32::try_from(x.len() * (out.len() + 1)).unwrap());
         let limit = 16.0 * length * T::EPSILON.to_f64() * scale;
-        for (got, want) in out.iter().flat_map(|v| [v.re.to_f64(), v.im.to_f64()]).zip(expected) {
+        for (got, want) in out
+            .iter()
+            .flat_map(|v| [v.re.to_f64(), v.im.to_f64()])
+            .zip(expected)
+        {
             assert!((got - want).abs() <= limit, "{got} {want} {limit}");
         }
     }
@@ -55,11 +65,23 @@ fn circle<T: Float>() {
         for m in [0, 1, 2, 19, 37] {
             for (start, step) in [(0.0, 0.0), (-0.3, 0.0123), (0.4, -0.37)] {
                 let got = run(&x, unit(start), unit(-step), m);
-                if m == 0 { continue; }
+                if m == 0 {
+                    continue;
+                }
                 let mut expected = vec![Complex::ZERO; m];
                 let mut scratch = vec![Complex::ZERO; czt_scratch_len(x.len(), m).unwrap()];
-                czt(&x, T::from_f64(start), T::from_f64(step), &mut expected, &mut scratch).unwrap();
-                let limit = 32.0 * f64::from(n * n) * f64::from(u32::try_from(m + 1).unwrap()) * T::EPSILON.to_f64();
+                czt(
+                    &x,
+                    T::from_f64(start),
+                    T::from_f64(step),
+                    &mut expected,
+                    &mut scratch,
+                )
+                .unwrap();
+                let limit = 32.0
+                    * f64::from(n * n)
+                    * f64::from(u32::try_from(m + 1).unwrap())
+                    * T::EPSILON.to_f64();
                 for (g, e) in got.iter().zip(expected) {
                     assert!((g.re.to_f64() - e.re.to_f64()).abs() <= limit);
                     assert!((g.im.to_f64() - e.im.to_f64()).abs() <= limit);
@@ -78,7 +100,9 @@ fn unit_circle_agrees_with_czt_at_other_sizes() {
 #[cfg(test)]
 fn named(error: Error, name: &str) {
     match error {
-        Error::InvalidInput { name: got, .. } | Error::Length { name: got, .. } => assert_eq!(got, name),
+        Error::InvalidInput { name: got, .. } | Error::Length { name: got, .. } => {
+            assert_eq!(got, name)
+        }
         other => panic!("unexpected error: {other}"),
     }
 }
@@ -89,20 +113,43 @@ fn invalid_arguments_name_the_argument_and_keep_output() {
     let sentinel = Complex::new(7.0, -2.0);
     let mut out = [sentinel; 3];
     let mut scratch = [Complex::ZERO; 4];
-    for bad in [Complex::ZERO, Complex::new(f64::NAN, 0.0),
-        Complex::new(0.0, f64::INFINITY), Complex::new(f64::NEG_INFINITY, 1.0),
-        Complex::new(1.0, f64::NAN)] {
-        named(czt_spiral(&[one], bad, one, &mut out, &mut scratch).unwrap_err(), "a");
-        named(czt_spiral(&[one], one, bad, &mut out, &mut scratch).unwrap_err(), "w");
+    for bad in [
+        Complex::ZERO,
+        Complex::new(f64::NAN, 0.0),
+        Complex::new(0.0, f64::INFINITY),
+        Complex::new(f64::NEG_INFINITY, 1.0),
+        Complex::new(1.0, f64::NAN),
+    ] {
+        named(
+            czt_spiral(&[one], bad, one, &mut out, &mut scratch).unwrap_err(),
+            "a",
+        );
+        named(
+            czt_spiral(&[one], one, bad, &mut out, &mut scratch).unwrap_err(),
+            "w",
+        );
         assert_eq!(out, [sentinel; 3]);
     }
-    for x in [&[][..], &[Complex::new(f64::NAN, 0.0)][..], &[Complex::new(0.0, f64::INFINITY)][..]] {
-        named(czt_spiral(x, one, one, &mut out, &mut scratch).unwrap_err(), "x");
+    for x in [
+        &[][..],
+        &[Complex::new(f64::NAN, 0.0)][..],
+        &[Complex::new(0.0, f64::INFINITY)][..],
+    ] {
+        named(
+            czt_spiral(x, one, one, &mut out, &mut scratch).unwrap_err(),
+            "x",
+        );
         assert_eq!(out, [sentinel; 3]);
     }
     for len in 0..out.len() {
-        assert_eq!(czt_spiral(&[one], one, one, &mut out, &mut scratch[..len]),
-            Err(Error::Length { name: "scratch", expected: 3, found: len }));
+        assert_eq!(
+            czt_spiral(&[one], one, one, &mut out, &mut scratch[..len]),
+            Err(Error::Length {
+                name: "scratch",
+                expected: 3,
+                found: len
+            })
+        );
         assert_eq!(out, [sentinel; 3]);
     }
     czt_spiral(&[one], one, one, &mut [], &mut []).unwrap();
@@ -115,10 +162,22 @@ fn extremes<T: Float>(large: f64, small: f64) {
     let tiny = Complex::new(T::from_f64(small), T::ZERO);
     let mut out = [one; 4];
     let mut scratch = [Complex::ZERO; 5];
-    for (x, a, w) in [(&[one, one][..], tiny, one),
-        (&[one, one][..], one, huge), (&[huge, huge][..], one, one),
-        (&[one, one, one][..], Complex::new(T::from_f64(1.0 / large), T::ZERO), one)] {
-        assert_eq!(czt_spiral(x, a, w, &mut out, &mut scratch), Err(Error::Overflow { function: "czt_spiral" }));
+    for (x, a, w) in [
+        (&[one, one][..], tiny, one),
+        (&[one, one][..], one, huge),
+        (&[huge, huge][..], one, one),
+        (
+            &[one, one, one][..],
+            Complex::new(T::from_f64(1.0 / large), T::ZERO),
+            one,
+        ),
+    ] {
+        assert_eq!(
+            czt_spiral(x, a, w, &mut out, &mut scratch),
+            Err(Error::Overflow {
+                function: "czt_spiral"
+            })
+        );
         assert_eq!(out, [one; 4]);
     }
     // No inverse or nonconstant power is needed for a one-sample signal.
