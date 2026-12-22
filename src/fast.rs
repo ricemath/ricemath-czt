@@ -1,0 +1,183 @@
+//! The chirp z-transform by Bluestein's method, with a private power-of-two FFT.
+
+use crate::fft::fft;
+use crate::{Complex, Error, Float};
+
+/// Phases are whole numbers of `2^-96`, counted modulo `2^97` (that is, modulo 2 in units of pi).
+const MASK: u128 = (1 << 97) - 1;
+
+/// `t` as a fixed-point number in units of `2^-96`, in two's complement. `|t|` is at most 2.
+fn fixed(t: f64) -> u128 {
+    let bits = t.to_bits();
+    let exponent = i32::try_from((bits >> 52) & 0x7ff).unwrap_or(0);
+    let fraction = u128::from(bits & ((1 << 52) - 1));
+    let (mantissa, exponent) = if exponent == 0 {
+        (fraction, -1074)
+    } else {
+        (fraction | (1 << 52), exponent - 1075)
+    };
+    let shift = exponent + 96;
+    let magnitude = if shift >= 0 {
+        mantissa << shift.unsigned_abs().min(127)
+    } else {
+        mantissa
+            .checked_shr(shift.unsigned_abs())
+            .unwrap_or(0)
+    };
+    if t.is_sign_negative() {
+        magnitude.wrapping_neg() & MASK
+    } else {
+        magnitude & MASK
+    }
+}
+
+/// `e^(i pi p / 2^96)`, for a phase `p` modulo `2^97`.
+fn cis<T: Float>(p: u128) -> Complex<T> {
+    let p = p & MASK;
+    let limb = |shift: u32| f64::from(u32::try_from((p >> shift) & 0xffff_ffff).unwrap_or(0));
+    let scale = 1.0 / 4_294_967_296.0;
+    let mut turns = (limb(64) + (limb(32) + limb(0) * scale) * scale) * scale * scale * scale;
+    // `turns` is the phase in units of pi, now in 0..2.
+    turns *= 4_294_967_296.0;
+    turns *= 4_294_967_296.0;
+    turns *= 4_294_967_296.0;
+    turns *= scale * scale * scale;
+    if turns >= 1.0 {
+        turns -= 2.0;
+    }
+    let (sin, cos) = T::from_f64(core::f64::consts::PI * turns).sin_cos();
+    Complex::new(cos, sin)
+}
+
+/// The phase `count * t` in the units of [`cis`], with no loss of digits.
+fn product(count: usize, t: u128) -> u128 {
+    let count = u128::try_from(count).unwrap_or(0);
+    count.wrapping_mul(t) & MASK
+}
+
+/// The phase `k^2 t` for the chirp: the square is exact, and the product is exact modulo 2.
+fn square(k: usize, t: u128) -> u128 {
+    let k = u128::try_from(k).unwrap_or(0);
+    k.wrapping_mul(k).wrapping_mul(t) & MASK
+}
+
+/// The length of the scratch slice that [`czt`] needs for `n` inputs and `m` outputs.
+///
+/// The length is twice the smallest power of two that is at least `n + m - 1`.
+/// It is `None` when `n` or `m` is 0, or when the length does not fit in `usize`.
+///
+/// # Examples
+/// ```
+/// use ricemath_czt::czt_scratch_len;
+/// assert_eq!(czt_scratch_len(5, 4), Some(16));
+/// assert_eq!(czt_scratch_len(0, 4), None);
+/// ```
+#[must_use]
+pub fn czt_scratch_len(n: usize, m: usize) -> Option<usize> {
+    if n == 0 || m == 0 {
+        return None;
+    }
+    n.checked_add(m)?
+        .checked_sub(1)?
+        .checked_next_power_of_two()?
+        .checked_mul(2)
+}
+
+/// The same transform as [`crate::czt_direct`], in the time of `(n + m) log (n + m)`, by
+/// Bluestein's method: `out[k] = sum over n of x[n] e^(-2 pi i n (start + k step))`.
+///
+/// The chirp phase `k^2 step` is reduced modulo 2 in exact fixed-point numbers, so it keeps its digits for large `k`.
+/// `scratch` must have at least [`czt_scratch_len`]`(x.len(), out.len())` items; its content is
+/// not kept. An empty `out` is valid and does nothing.
+///
+/// # Errors
+/// [`Error::Length`] when `x` is empty, or when `scratch` is too short (named `scratch`);
+/// [`Error::InvalidInput`] when `x`, `start` or `step` is not finite, or when `start` or `step` is
+/// outside `-1..=1`; [`Error::Overflow`] when the scratch length does not fit in `usize`.
+/// `out` is then unchanged.
+///
+/// # Examples
+/// ```
+/// use ricemath_czt::{Complex, czt, czt_scratch_len};
+/// let x = [Complex::new(1.0, 0.0), Complex::new(1.0, 0.0)];
+/// let mut out = [Complex::new(0.0, 0.0); 2];
+/// let mut scratch = [Complex::new(0.0, 0.0); 8];
+/// assert_eq!(czt_scratch_len(2, 2), Some(8));
+/// czt(&x, 0.0, 0.5, &mut out, &mut scratch)?;
+/// assert!((out[0].re - 2.0).abs() < 1e-12);
+/// assert!(out[1].re.abs() < 1e-12);
+/// # Ok::<(), ricemath_czt::Error>(())
+/// ```
+pub fn czt<T: Float>(
+    x: &[Complex<T>],
+    start: T,
+    step: T,
+    out: &mut [Complex<T>],
+    scratch: &mut [Complex<T>],
+) -> Result<(), Error> {
+    if x.is_empty() {
+        return Err(Error::Length {
+            name: "x",
+            expected: 1,
+            found: 0,
+        });
+    }
+    if !x.iter().all(|v| v.re.is_finite() && v.im.is_finite()) {
+        return Err(Error::InvalidInput {
+            name: "x",
+            reason: "must be finite",
+        });
+    }
+    for (name, value) in [("start", start), ("step", step)] {
+        if !(value >= -T::ONE && value <= T::ONE) {
+            return Err(Error::InvalidInput {
+                name,
+                reason: "must be from -1 to 1 cycles for each sample",
+            });
+        }
+    }
+    let m = out.len();
+    if m == 0 {
+        return Ok(());
+    }
+    let total = czt_scratch_len(x.len(), m).ok_or(Error::Overflow { function: "czt" })?;
+    if scratch.len() < total {
+        return Err(Error::Length {
+            name: "scratch",
+            expected: total,
+            found: scratch.len(),
+        });
+    }
+    let len = total / 2;
+    let (a, rest) = scratch.split_at_mut(len);
+    let b = &mut rest[..len];
+    let (s, t) = (fixed(start.to_f64()), fixed(step.to_f64()));
+    a.fill(Complex::ZERO);
+    b.fill(Complex::ZERO);
+    for (n, &value) in x.iter().enumerate() {
+        let phase = product(n, s << 1).wrapping_add(square(n, t));
+        a[n] = value * cis::<T>(phase.wrapping_neg());
+    }
+    for j in 0..m {
+        b[j] = cis(square(j, t));
+    }
+    for j in 1..x.len() {
+        b[len - j] = cis(square(j, t));
+    }
+    fft(a, true);
+    fft(b, true);
+    for (p, q) in a.iter_mut().zip(b.iter()) {
+        *p = *p * *q;
+    }
+    fft(a, false);
+    let mut inverse = T::ONE;
+    let half = T::from_f64(0.5);
+    for _ in 0..len.trailing_zeros() {
+        inverse = inverse * half;
+    }
+    for (k, slot) in out.iter_mut().enumerate() {
+        let c = a[k] * cis::<T>(square(k, t).wrapping_neg());
+        *slot = Complex::new(c.re * inverse, c.im * inverse);
+    }
+    Ok(())
+}
