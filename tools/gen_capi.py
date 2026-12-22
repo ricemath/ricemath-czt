@@ -56,7 +56,8 @@ def struct_fields(text: str) -> str:
     """Return the fields of `Detail` as C declarations."""
     found = re.search(r"pub struct Detail \{(.*?)\n\}", text, re.DOTALL)
     if found is None:
-        raise SystemExit("gen_capi: struct Detail not found in capi/src/lib.rs")
+        message = "gen_capi: struct Detail not found in capi/src/lib.rs"
+        raise SystemExit(message)
     body = found.group(1)
     out = []
     for name, ty in re.findall(r"pub (\w+): ([^,]+),", body):
@@ -82,7 +83,8 @@ def build() -> str:
             pattern = r'pub unsafe extern "C" fn (\w+)\((.*?),? ?\) -> (\w+) ?\{?'
             match = re.fullmatch(pattern, signature)
             if match is None:
-                raise SystemExit(f"gen_capi: cannot parse export at line {index + 1}")
+                message = f"gen_capi: cannot parse export at line {index + 1}"
+                raise SystemExit(message)
             name, params, result = match.groups()
             args = [p.split(": ", 1) for p in re.split(r",\s*", params.strip().rstrip(",")) if p]
             joined = ",\n    ".join(f"{c_type(ty)}{arg}" for arg, ty in args)
