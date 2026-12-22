@@ -149,7 +149,5 @@ class Threads(unittest.TestCase):
         self.assertTrue(all(r == expected for r in results))
 
 
-CASES = (Coverage, Fixtures, Errors, Threads)
-
 if __name__ == "__main__":
     unittest.main()
