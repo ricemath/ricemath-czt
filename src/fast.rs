@@ -36,12 +36,8 @@ fn cis<T: Float>(p: u128) -> Complex<T> {
     let p = p & MASK;
     let limb = |shift: u32| f64::from(u32::try_from((p >> shift) & 0xffff_ffff).unwrap_or(0));
     let scale = 1.0 / 4_294_967_296.0;
-    let mut turns = (limb(64) + (limb(32) + limb(0) * scale) * scale) * scale * scale * scale;
-    // `turns` is the phase in units of pi, now in 0..2.
-    turns *= 4_294_967_296.0;
-    turns *= 4_294_967_296.0;
-    turns *= 4_294_967_296.0;
-    turns *= scale * scale * scale;
+    // The phase in units of pi, in 0..2: limb(64) is the top limb of the 97-bit value.
+    let mut turns = (limb(64) + (limb(32) + limb(0) * scale) * scale) * scale;
     if turns >= 1.0 {
         turns -= 2.0;
     }
