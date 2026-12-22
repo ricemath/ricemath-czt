@@ -21,7 +21,7 @@ typedef struct rm_czt_complex32 {
     float im;
 } rm_czt_complex32;
 
-/* The detail of a failed call: the kind, the argument name and the reason (text with a zero end). */
+/* The detail of a failed call: kind, argument name and reason text. */
 typedef struct rm_czt_detail {
     int32_t kind;
     char name[32];

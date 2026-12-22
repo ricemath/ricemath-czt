@@ -3,7 +3,7 @@
 Use: python3 -I tools/gen_capi.py            write the header
      python3 -I tools/gen_capi.py --check    fail when the committed header differs
      python3 -I tools/gen_capi.py --example DIR
-                                             write DIR/example.c and DIR/example.out from docs/c-api.md
+                                             write DIR/example.c and DIR/example.out
 """
 
 import re
@@ -39,7 +39,7 @@ def c_type(rust: str) -> str:
 
 
 def first_doc_line(lines: list[str]) -> str:
-    """The first line of the doc comment that ends just before an item."""
+    """Return the first line of the doc comment that ends just before an item."""
     docs = []
     for line in reversed(lines):
         if line.startswith("///"):
@@ -53,7 +53,7 @@ def first_doc_line(lines: list[str]) -> str:
 
 
 def struct_fields(text: str) -> str:
-    """The fields of `Detail` as C declarations."""
+    """Return the fields of `Detail` as C declarations."""
     body = re.search(r"pub struct Detail \{(.*?)\n\}", text, re.DOTALL).group(1)
     out = []
     for name, ty in re.findall(r"pub (\w+): ([^,]+),", body):
@@ -63,7 +63,7 @@ def struct_fields(text: str) -> str:
 
 
 def build() -> str:
-    """The text of the header."""
+    """Return the text of the header."""
     text = SOURCE.read_text(encoding="utf-8")
     lines = text.splitlines()
     defines = []
@@ -76,7 +76,8 @@ def build() -> str:
         if line.startswith('pub unsafe extern "C" fn '):
             end = next(i for i in range(index, len(lines)) if lines[i].startswith(") ->"))
             signature = " ".join(part.strip() for part in lines[index : end + 1])
-            match = re.fullmatch(r'pub unsafe extern "C" fn (\w+)\((.*?),? ?\) -> (\w+) ?\{?', signature)
+            pattern = r'pub unsafe extern "C" fn (\w+)\((.*?),? ?\) -> (\w+) ?\{?'
+            match = re.fullmatch(pattern, signature)
             name, params, result = match.groups()
             args = [p.split(": ", 1) for p in re.split(r",\s*", params.strip().rstrip(",")) if p]
             joined = ",\n    ".join(f"{c_type(ty)}{arg}" for arg, ty in args)
@@ -108,7 +109,7 @@ def build() -> str:
             "    float im;",
             "} rm_czt_complex32;",
             "",
-            "/* The detail of a failed call: the kind, the argument name and the reason (text with a zero end). */",
+            "/* The detail of a failed call: kind, argument name and reason text. */",
             "typedef struct rm_czt_detail {",
             struct_fields(text),
             "} rm_czt_detail;",
