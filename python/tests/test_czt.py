@@ -30,8 +30,8 @@ def _replay(row: list[str], precision: int) -> tuple[list[complex], list[complex
     name, args, error, value, scale = row[:5]
     assert error == ""
     a = args.split(";")
-    v = [float(t) for t in a[:5]]
-    expected = _pairs(value)
+    v = [float(t) for t in a if "," not in t and t != ""]
+    expected = [] if name == "band_frequencies" else _pairs(value)
     if name == "czt":
         x = _pairs(a[3])
         got = pyrmathczt.czt(x, v[0], v[1], int(v[2]), precision=precision)

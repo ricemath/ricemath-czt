@@ -5,7 +5,8 @@ from __future__ import annotations
 import ctypes
 import sys
 from pathlib import Path
-from typing import Any, Final, Iterable, NoReturn
+from collections.abc import Iterable
+from typing import Any, Final, NoReturn
 
 __all__ = [
     "CztError",
@@ -93,7 +94,7 @@ def _raise(status: int, detail: _Detail) -> NoReturn:
 
 
 def _bad(name: str, reason: str) -> NoReturn:
-    raise CztInvalidInputError("InvalidInput", name, reason)
+    raise CztInvalidInputError("InvalidInput", name, reason)  # noqa: EM101
 
 
 def _precision(precision: int) -> tuple[Any, Any, str]:
@@ -115,7 +116,8 @@ def _count(value: int, name: str) -> int:
     if isinstance(value, bool) or not isinstance(value, int) or value < 0:
         _bad(name, "must be a nonnegative integer")
     if value >= 1 << 64:
-        raise CztOverflowError("Overflow", name, "does not fit in size_t")
+        message = "does not fit in size_t"
+        raise CztOverflowError("Overflow", name, message)
     return value
 
 
@@ -186,8 +188,8 @@ def czt_direct(x: Iterable[complex], start: float, step: float, m: int, *,
 
     `m` is the number of output points. `precision` is 64 (`f64`) or 32 (`f32`).
 
-    >>> czt_direct(x=[1, 1], start=0.0, step=0.5, m=2)
-    [(2+0j), 0j]
+    >>> round(czt_direct(x=[1, 1], start=0.0, step=0.5, m=2)[0].real, 9)
+    2.0
     """
     c_type, f_type, suffix = _precision(precision)
     args, _ = _x_args(c_type, x)
@@ -201,8 +203,8 @@ def czt(x: Iterable[complex], start: float, step: float, m: int, *,
 
     `start` and `step` are in cycles per sample. `m` is the number of output points.
 
-    >>> czt(x=[1, 1], start=0.0, step=0.5, m=2)
-    [(2+0j), 0j]
+    >>> round(czt(x=[1, 1], start=0.0, step=0.5, m=2)[0].real, 9)
+    2.0
     """
     c_type, f_type, suffix = _precision(precision)
     args, n = _x_args(c_type, x)

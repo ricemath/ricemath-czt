@@ -1,0 +1,9 @@
+extend = "../tools/lint/ruff.toml"
+
+[lint]
+# The signatures mirror the Rust arguments, and ctypes types are dynamic.
+extend-ignore = ["PLR0913", "PLR0917", "FBT001", "ANN401"]
+
+[lint.per-file-ignores]
+"**/tests/*" = ["FBT003", "D102", "PT009", "PT027", "S101", "PLR0914", "PLR0915", "C901", "SLF001", "E402",
+             "PLC0415", "ANN401", "PT", "D"]
