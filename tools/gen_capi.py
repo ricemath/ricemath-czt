@@ -54,7 +54,10 @@ def first_doc_line(lines: list[str]) -> str:
 
 def struct_fields(text: str) -> str:
     """Return the fields of `Detail` as C declarations."""
-    body = re.search(r"pub struct Detail \{(.*?)\n\}", text, re.DOTALL).group(1)
+    found = re.search(r"pub struct Detail \{(.*?)\n\}", text, re.DOTALL)
+    if found is None:
+        raise SystemExit("gen_capi: struct Detail not found in capi/src/lib.rs")
+    body = found.group(1)
     out = []
     for name, ty in re.findall(r"pub (\w+): ([^,]+),", body):
         array = re.fullmatch(r"\[u8; (\d+)\]", ty)
@@ -78,6 +81,8 @@ def build() -> str:
             signature = " ".join(part.strip() for part in lines[index : end + 1])
             pattern = r'pub unsafe extern "C" fn (\w+)\((.*?),? ?\) -> (\w+) ?\{?'
             match = re.fullmatch(pattern, signature)
+            if match is None:
+                raise SystemExit(f"gen_capi: cannot parse export at line {index + 1}")
             name, params, result = match.groups()
             args = [p.split(": ", 1) for p in re.split(r",\s*", params.strip().rstrip(",")) if p]
             joined = ",\n    ".join(f"{c_type(ty)}{arg}" for arg, ty in args)
