@@ -1,0 +1,22 @@
+[build-system]
+requires = ["setuptools>=68"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "pyrmathczt"
+version = "0.0.0"
+description = "Chirp z-transform and zoom FFT over the ricemath-czt C library."
+readme = "README.md"
+requires-python = ">=3.10"
+license = "MIT OR Apache-2.0"
+license-files = ["LICENSE-MIT", "LICENSE-APACHE"]
+dependencies = []
+
+[tool.setuptools]
+packages = ["pyrmathczt"]
+
+[tool.setuptools.package-data]
+pyrmathczt = ["py.typed", "*.so", "*.dylib", "*.dll"]
+
+[tool.mypy]
+strict = true
