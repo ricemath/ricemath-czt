@@ -44,6 +44,7 @@ See [docs/fourier-extensions.md](docs/fourier-extensions.md) for formulas, buffe
 A pure Go port of every function is in `go/` (package `czt`, standard library only, `float32` and `float64`); see [docs/go.md](docs/go.md).
 - [Excel XLL](docs/excel-xll.md)
 - MATLAB and Octave functions `ricemath.czt` over one MEX gateway: [docs/matlab.md](docs/matlab.md)
+- Perl module `Math::RiceMath::Czt` over the C library with FFI::Platypus: [docs/perl.md](docs/perl.md)
 
 ## JavaScript and TypeScript
 
