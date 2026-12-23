@@ -214,7 +214,7 @@ func cgoImpl32() *impl[float32] {
 }
 
 func flat[T czt.Float](out []czt.Complex[T], v []czt.Variance[T]) []float64 {
-	var r []float64
+	r := make([]float64, 0, 2*len(out)+3*len(v))
 	for _, c := range out {
 		r = append(r, float64(c.Re), float64(c.Im))
 	}
@@ -376,18 +376,8 @@ func agreement[T czt.Float](t *testing.T, pure, cgo *impl[T]) {
 					continue
 				}
 			}
-			for k := range gotC {
-				total++
-				if math.Float64bits(gotC[k]) == math.Float64bits(gotG[k]) {
-					equal++
-				}
-				if !(math.Abs(gotC[k]-gotG[k]) <= 2*limit) {
-					t.Errorf("%s item %d: cgo %v, pure Go %v, limit %v", where, k, gotC[k], gotG[k], 2*limit)
-				}
-				if want != nil && !(math.Abs(gotC[k]-want[k]) <= limit && math.Abs(gotG[k]-want[k]) <= limit) {
-					t.Errorf("%s item %d: cgo %v, pure Go %v, fixture %v, limit %v", where, k, gotC[k], gotG[k], want[k], limit)
-				}
-			}
+			total += len(gotC)
+			equal += compareValues(t, where, gotC, gotG, want, limit)
 		}
 		if values == 0 {
 			t.Errorf("%s: no row gave a value", o.name)

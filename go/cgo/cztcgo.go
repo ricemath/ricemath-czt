@@ -40,8 +40,7 @@ func ptr[P, T any](s []T) *P {
 	if len(s) == 0 {
 		return nil
 	}
-	return (*P)(unsafe.Pointer(&s[0])) //nolint:gosec // G103: the Go and C types have the same layout
-}
+	return (*P)(unsafe.Pointer(&s[0]))}
 
 // ln gives the length of a slice as a C size.
 func ln[T any](s []T) C.size_t { return C.size_t(len(s)) }
