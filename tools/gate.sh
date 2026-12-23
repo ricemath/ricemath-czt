@@ -116,6 +116,34 @@ dotnet format csharp/src/RiceMath.Czt.csproj --verify-no-changes --no-restore
 dotnet format csharp/tests/RiceMath.Czt.Tests.csproj --verify-no-changes --no-restore
 RICEMATH_CZT_LIB="$PWD/target/release/libricemath_czt_capi.$CS_EXT" dotnet target/csharp/bin/RiceMath.Czt.Tests/Release/net10.0/RiceMath.Czt.Tests.dll "$PWD"
 
+step "C# NuGet package (dotnet pack, replay from the local package)"
+CS_VERSION="$(sed -n 's/^version = "\([^"]*\)"/\1/p' Cargo.toml | head -n 1)"
+case "$(uname -s)" in Darwin) CS_OS=osx ;; *) CS_OS=linux ;; esac
+case "$(uname -m)" in arm64|aarch64) CS_RID="$CS_OS-arm64" ;; *) CS_RID="$CS_OS-x64" ;; esac
+CS_NATIVE="$PWD/target/nuget-native"
+rm -rf "$CS_NATIVE" target/nuget target/nuget-cache
+mkdir -p "$CS_NATIVE/runtimes/$CS_RID/native" target/nuget
+cp "target/release/libricemath_czt_capi.$CS_EXT" "$CS_NATIVE/runtimes/$CS_RID/native/"
+dotnet pack csharp/src/RiceMath.Czt.csproj -c Release --nologo -p:CztNativeRoot="$CS_NATIVE" -o target/nuget
+test -s "target/nuget/RiceMath.Czt.$CS_VERSION.nupkg" || { echo "ERROR: package version is not $CS_VERSION"; exit 1; }
+python3 -I - "target/nuget/RiceMath.Czt.$CS_VERSION.nupkg" "$CS_VERSION" "$CS_RID" "$CS_EXT" <<'PY'
+import sys, zipfile, re
+pkg, version, rid, ext = sys.argv[1:5]
+z = zipfile.ZipFile(pkg)
+names = z.namelist()
+spec = z.read(next(n for n in names if n.endswith(".nuspec"))).decode()
+for need in (f"<version>{version}</version>", "<id>RiceMath.Czt</id>", "<license type=\"expression\">MIT OR Apache-2.0</license>", "<readme>README.md</readme>", "https://github.com/ricemath/ricemath-czt", "https://ricemath.com"):
+    assert need in spec, need
+assert "<dependency " not in spec, "the package has a dependency"
+assert f"runtimes/{rid}/native/libricemath_czt_capi.{ext}" in names, names
+assert "README.md" in names
+assert any(n.endswith("RiceMath.Czt.xml") for n in names), "no XML documentation"
+PY
+# Replay from the package alone: one local source, a private package cache, no library variable.
+dotnet restore csharp/package-tests/RiceMath.Czt.PackageTests.csproj --source "$PWD/target/nuget" --packages "$PWD/target/nuget-cache" -p:CztVersion="$CS_VERSION" --nologo
+dotnet build csharp/package-tests/RiceMath.Czt.PackageTests.csproj -c Release --no-restore --nologo -p:CztVersion="$CS_VERSION"
+env -u RICEMATH_CZT_LIB -u LD_LIBRARY_PATH -u DYLD_LIBRARY_PATH dotnet target/csharp/bin/RiceMath.Czt.PackageTests/Release/net10.0/RiceMath.Czt.PackageTests.dll "$PWD"
+
 step "shell lint v1"
 for f in $(find tools -name '*.sh' | sort); do bash -n "$f"; done
 
