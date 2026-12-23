@@ -398,7 +398,7 @@ checked by the harness.
 
 ### `CZT.AMPLITUDE_PHASE_U`
 
-**In plain words:** The amplitude and the phase of a complex value, with their variance rules.
+**In plain words:** The uncertainty of the amplitude and of the phase of one complex output value, from its variance.
 
 **Call:** `=CZT.AMPLITUDE_PHASE_U(value, variance)`
 
@@ -409,11 +409,11 @@ checked by the harness.
 | value | range, 2 cells | none | real and imaginary cells | finite |
 | variance | range, 3 cells | none | variance of real, of imaginary, covariance | a valid variance |
 
-**Result:** One row, two columns: the amplitude and the phase in radians.
+**Result:** One row, two columns: the uncertainty of the amplitude and the uncertainty of the phase (radians). It is a first-order estimate.
 
-**Errors:** `#VALUE!` when `variance` does not have 3 cells. `#NUM!` when the variance is not valid.
+**Errors:** `#VALUE!` when `variance` does not have 3 cells. `#NUM!` when the variance is not valid, or when the squared amplitude is not above the total variance (the value is zero within its uncertainty).
 
-**Example:** See [Example](#example). `CZT.AMPLITUDE_PHASE_U(value, variance)` with `3, 4` and `0.1, 0.2, 0.05` is
+**Example:** See [Example](#example). `CZT.AMPLITUDE_PHASE_U(value, variance)` with `3, 4` and `0.1, 0.2, 0.05` gives 0.460434577329 and 0.0593295878968. It is
 checked by the harness.
 
 **Method:** The C function `rm_czt_amplitude_phase_u`.
@@ -482,8 +482,8 @@ Each result row is `(real, imaginary)` or one number. `x` is the samples 1, 2, 3
 <!-- expected output of the XLL harness example -->
 ```text
 CZT.BAND_FREQUENCIES(0.5, 1.5, 3, 1) = (0.5); (1); (1.5)
-CZT.CZT(x, 0.1, 0.05, 2) = (0, 0)
-CZT.AMPLITUDE_PHASE_U(value, variance) = (0, 0)
+CZT.CZT(x, 0.1, 0.05, 2) = (2.30901699437, -7.83296611865); (-2.55570654372, -5.70727151514)
+CZT.AMPLITUDE_PHASE_U(value, variance) = (0.460434577329, 0.0593295878968)
 CZT.CZT(x, 0.1, 2, 2) = #NUM!
 ```
 
