@@ -87,9 +87,9 @@ func fixed(t float64) u128 {
 // cis is e^(i pi p / 2^96), for a phase p modulo 2^97.
 func cis[T Float](p u128) Complex[T] {
 	p = p.masked()
-	limb := func(shift uint) float64 { return float64(uint32(p.shr(shift).lo)) }
+	limb := func(shift uint) float64 { return float64(p.shr(shift).lo & 0xffffffff) }
 	scale := 1.0 / 4294967296.0
-	top := float64(uint32(p.hi >> 32))
+	top := float64(p.hi >> 32)
 	// The phase in units of pi, in 0..2: limb(64) is the top limb of the 97-bit value.
 	turns := (limb(64) + float64(top*4294967296.0) +
 		float64((limb(32)+float64(limb(0)*scale))*scale)) * scale
@@ -102,13 +102,13 @@ func cis[T Float](p u128) Complex[T] {
 
 // product is the phase count * t in the units of cis, with no loss of digits.
 func product(count int, t u128) u128 {
-	return u128{0, uint64(count)}.mul(t).masked()
+	return fromIndex(count).mul(t).masked()
 }
 
 // square is the phase k^2 t for the chirp: the square is exact, and the
 // product is exact modulo 2.
 func square(k int, t u128) u128 {
-	kk := u128{0, uint64(k)}
+	kk := fromIndex(k)
 	return kk.mul(kk).mul(t).masked()
 }
 
@@ -116,6 +116,7 @@ func square(k int, t u128) u128 {
 // inputs and m outputs: twice the smallest power of two that is at least
 // n + m - 1. ok is false when n or m is not positive, or when the length
 // does not fit in int.
+//nolint:revive // the name is part of the API that the Rust crate names czt_scratch_len
 func CztScratchLen(n, m int) (length int, ok bool) {
 	if n <= 0 || m <= 0 {
 		return 0, false
@@ -253,6 +254,7 @@ func batchScratchLen(n, m int) (int, bool) {
 // gives an InvalidInputError named n or a LengthError named x or out. A
 // short scratch gives a LengthError named scratch, and a size that does not
 // fit in int gives an OverflowError. out is then unchanged.
+//nolint:revive // the name is part of the API that the Rust crate names czt_batch
 func CztBatch[T Float](x []Complex[T], n int, start T, step T, out []Complex[T], scratch []Complex[T]) error {
 	rows, m, err := batchShape(len(x), n, len(out))
 	if err != nil {
@@ -312,4 +314,9 @@ func batchRow[T Float](input, output, a, b, inputChirp, outputChirp []Complex[T]
 		value := a[k].Mul(outputChirp[k])
 		output[k] = NewComplex(T(value.Re*inverse), T(value.Im*inverse))
 	}
+}
+
+// fromIndex gives a non-negative index as a u128.
+func fromIndex(k int) u128 {
+	return u128{0, uint64(k)} //nolint:gosec // an index is not negative
 }

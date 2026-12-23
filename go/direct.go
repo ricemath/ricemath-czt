@@ -23,7 +23,7 @@ func checkSpectrumInput[T Float](x []Complex[T], start, step T) error {
 	}
 	names := [2]string{"start", "step"}
 	for i, value := range [2]T{start, step} {
-		if !(value >= -1 && value <= 1) {
+		if !(value >= -1 && value <= 1) { //nolint:staticcheck // a NaN must fail this check
 			return &InvalidInputError{
 				Name:   names[i],
 				Reason: "must be from -1 to 1 cycles for each sample",
@@ -41,6 +41,7 @@ func checkSpectrumInput[T Float](x []Complex[T], start, step T) error {
 // len(x)*len(out). It returns a LengthError when x is empty, and an
 // InvalidInputError when x, start or step is not finite or when start or
 // step is outside -1..=1. out is then unchanged.
+//nolint:revive // the name is part of the API that the Rust crate names czt_direct
 func CztDirect[T Float](x []Complex[T], start T, step T, out []Complex[T]) error {
 	if err := checkSpectrumInput(x, start, step); err != nil {
 		return err
