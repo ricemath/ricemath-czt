@@ -1,0 +1,14 @@
+Package: ricemathczt
+Type: Package
+Title: Chirp Z-Transform for Any Arc or Spiral of the Z-Plane
+Version: 0.0.0
+Authors@R: person("RiceMath", role = c("aut", "cre"), email = "noreply@ricemath.com")
+Description: Finds the spectrum of a sampled signal at frequencies that you
+    choose, on an arc or a spiral of the complex plane, and zooms into one
+    band. Each function can also give the variance of each output value.
+    It calls the C library of this repository.
+License: MIT + file LICENSE
+Encoding: UTF-8
+Suggests: testthat (>= 3.0.0)
+Config/testthat/edition: 3
+NeedsCompilation: yes
