@@ -90,16 +90,7 @@ fn direct_variance(sigma: &[Complex<f64>], start: f64, step: f64, k: u32) -> Var
 
 #[test]
 fn given_uncertainties_all_variants_match_direct_squares_and_value_bits() {
-    let x = [
-        Complex::new(1.0_f64, -0.5),
-        Complex::new(2.0, 0.1),
-        Complex::new(-3.0, 2.0),
-    ];
-    let sigma = [
-        Complex::new(0.2, 0.1),
-        Complex::new(0.1, 0.3),
-        Complex::new(0.4, 0.2),
-    ];
+    let (x, sigma) = uncertainty_inputs();
     let real = [1.0, 2.0, -3.0];
     let sr = [0.2, 0.1, 0.4];
     for mode in 0..5 {
@@ -171,22 +162,15 @@ fn given_uncertainties_all_variants_match_direct_squares_and_value_bits() {
                 .unwrap();
             }
         }
-        for (k, ((v, p), got)) in value.iter().zip(plain).zip(variance).enumerate() {
-            assert_eq!(
-                (v.re.to_bits(), v.im.to_bits()),
-                (p.re.to_bits(), p.im.to_bits())
-            );
-            let real_sigma = sr.map(|s| Complex::new(s, 0.0));
-            let expected = direct_variance(
-                if mode < 3 { &sigma } else { &real_sigma },
-                start,
-                step,
-                u32::try_from(k).unwrap(),
-            );
-            assert!((got.re - expected.re).abs() < 1e-12);
-            assert!((got.im - expected.im).abs() < 1e-12);
-            assert!((got.cov - expected.cov).abs() < 1e-12);
-        }
+        let real_sigma = sr.map(|s| Complex::new(s, 0.0));
+        compare_uncertainty(
+            &value,
+            &plain,
+            &variance,
+            if mode < 3 { &sigma } else { &real_sigma },
+            start,
+            step,
+        );
     }
 }
 
@@ -280,4 +264,40 @@ fn given_zero_or_broadcast_uncertainty_and_unresolved_amplitude() {
     let (a, p) = amplitude_phase_u(Complex::new(10.0, 0.0), var[0]).unwrap();
     assert!((a - 0.12_f64.sqrt()).abs() < 1e-14);
     assert!((p - 0.12_f64.sqrt() / 10.0).abs() < 1e-14);
+}
+
+#[cfg(test)]
+fn compare_uncertainty(
+    value: &[Complex<f64>],
+    plain: &[Complex<f64>],
+    variance: &[Variance<f64>],
+    sigma: &[Complex<f64>],
+    start: f64,
+    step: f64,
+) {
+    for (k, ((v, p), got)) in value.iter().zip(plain).zip(variance).enumerate() {
+        assert_eq!(
+            (v.re.to_bits(), v.im.to_bits()),
+            (p.re.to_bits(), p.im.to_bits())
+        );
+        let expected = direct_variance(sigma, start, step, u32::try_from(k).unwrap());
+        assert!((got.re - expected.re).abs() < 1e-12);
+        assert!((got.im - expected.im).abs() < 1e-12);
+        assert!((got.cov - expected.cov).abs() < 1e-12);
+    }
+}
+
+#[cfg(test)]
+fn uncertainty_inputs() -> ([Complex<f64>; 3], [Complex<f64>; 3]) {
+    let x = [
+        Complex::new(1.0_f64, -0.5),
+        Complex::new(2.0, 0.1),
+        Complex::new(-3.0, 2.0),
+    ];
+    let sigma = [
+        Complex::new(0.2, 0.1),
+        Complex::new(0.1, 0.3),
+        Complex::new(0.4, 0.2),
+    ];
+    (x, sigma)
 }
