@@ -289,4 +289,38 @@ export WINEPREFIX="$PWD/target/xll/wine" WINEDEBUG=-all WINEDLLOVERRIDES="mscore
 mkdir -p "$XDG_RUNTIME_DIR" && chmod 700 "$XDG_RUNTIME_DIR"
 wine target/xll/harness.exe target/xll/ricemath_czt.xll
 
+step "MATLAB: generated files match the C header"
+python3 -I tools/matlab/gen_mex.py --check
+
+step "MATLAB: miss_hit mh_style, mh_lint, mh_metric --ci (matlab/)"
+need mh_style
+need mh_lint
+need mh_metric
+if grep -rnE 'mh:ignore_style *($|[^ -])|mh:ignore_style *--? *$|pragma Justify\(([^,)]*)\) *;|pragma Justify\([^,]*, *"[^"]*" *\)' matlab --include='*.m'; then
+  echo "FAILED: a lint exception has no reason"; exit 1
+fi
+mh_style --ci matlab
+mh_lint matlab
+mh_metric --ci matlab
+
+step "MATLAB: MEX gateway C lint"
+need mkoctfile
+need gcc
+M_INC=$(mkoctfile -p OCTINCLUDEDIR)
+M_FLAGS="-Icapi/include -Imatlab/src -Imatlab/generated -isystem $M_INC -isystem $M_INC/octave"
+gcc -std=c99 -Wall -Wextra -Wpedantic -Werror -Wconversion -Wsign-conversion -Wshadow -Wstrict-prototypes -Wmissing-prototypes -Wcast-qual -Wcast-align -Wformat=2 -Wundef -Wnull-dereference -Wdouble-promotion -Wvla $M_FLAGS -c matlab/src/mex_core.c -o /dev/null
+need clang-tidy
+clang-tidy --config-file=tools/lint/clang-tidy.yaml --quiet matlab/src/mex_core.c -- -std=c99 $M_FLAGS
+need cppcheck
+cppcheck --enable=warning,style,performance,portability --error-exitcode=1 --inline-suppr --std=c99 --quiet -Icapi/include -Imatlab/src -Imatlab/generated matlab/src/mex_core.c
+
+step "MATLAB: mkoctfile --mex build and Octave tests"
+need octave
+need mkoctfile
+cargo build --offline --locked $J --release -p ricemath-czt-capi
+mkdir -p target/matlab
+CFLAGS="-std=c99 -Wall -Wextra -Werror" mkoctfile --mex -Icapi/include -Imatlab/src -Imatlab/generated matlab/src/mex_core.c target/release/libricemath_czt_capi.a -ldl -lpthread -lm -o target/matlab/ricemath_czt_mex.mex
+cargo run --offline --locked $J --quiet -p ricemath-czt-wasm --example fixture_results > target/matlab/fixture_results.tsv
+RICEMATH_CZT_RESULTS="$PWD/target/matlab/fixture_results.tsv" octave --no-gui --no-window-system --norc --quiet --eval "addpath('matlab/src', 'matlab/generated', 'target/matlab', 'matlab/tests'); exit(run_tests())"
+
 printf '\nGATE GREEN\n'
