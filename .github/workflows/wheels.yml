@@ -1,0 +1,23 @@
+name: Python wheels
+
+on:
+  push:
+    tags: ['v*']
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  platform-wheels:
+    uses: ricemath/ricemath-beams/.github/workflows/platform-wheels.yml@cf8d8115f098bbce09c3b430c688cb653932723a
+    with:
+      python-package: pyrmathczt
+      c-library-package: ricemath-czt-capi
+      replay-package: ricemath-czt
+      replay-results-variable: CZT_REPLAY_RESULTS
+      library-stem: ricemath_czt_capi
+      package-kind: ctypes
+      c-library-dir: capi
+      test-command: >-
+        python -I -c 'import pyrmathczt, runpy; runpy.run_path("python/tests/test_czt.py", run_name="__main__")'

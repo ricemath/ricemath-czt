@@ -89,7 +89,7 @@ def _load() -> ctypes.CDLL:
     names = {"win32": "ricemath_czt_capi.dll", "darwin": "libricemath_czt_capi.dylib"}
     name = names.get(sys.platform, "libricemath_czt_capi.so")
     here = Path(__file__).resolve().parent
-    for path in (here / name, here.parents[1] / "target" / "release" / name):
+    for path in (here / "_lib" / name, here / name, here.parents[1] / "target" / "release" / name):
         if path.is_file():
             return ctypes.CDLL(str(path))
     message = f"{name} not found: build the C library first"

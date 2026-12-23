@@ -16,7 +16,7 @@ dependencies = []
 packages = ["pyrmathczt"]
 
 [tool.setuptools.package-data]
-pyrmathczt = ["py.typed", "*.so", "*.dylib", "*.dll"]
+pyrmathczt = ["py.typed", "*.so", "*.dylib", "*.dll", "_lib/*"]
 
 [tool.mypy]
 strict = true
