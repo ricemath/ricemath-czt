@@ -260,7 +260,6 @@ static XLOPER12 *shape_fast(XLOPER12 *x, double start, double step, double m, fn
         free(in.items);
         return fail(status != RM_CZT_STATUS_OK ? error_code(status) : xlerrNum);
     }
-    scratch_len += in.count + count + 8U;
     out = malloc((count + 1U) * sizeof(rm_czt_complex64));
     scratch = malloc((scratch_len + 1U) * sizeof(rm_czt_complex64));
     if (out == NULL || scratch == NULL) {
@@ -410,7 +409,7 @@ static void *job_take(job *j, size_t count, size_t size)
 static int32_t job_rows(job *j, double m)
 {
     size_t count;
-    if (!to_count(m, &count) || count > MAX_SHEET_ROWS) {
+    if (!to_count(m, &count) || count == 0U || count > MAX_SHEET_ROWS) {
         return xlerrNum;
     }
     j->rows = count;
