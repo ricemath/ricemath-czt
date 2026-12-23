@@ -91,16 +91,11 @@ fn direct_variance(sigma: &[Complex<f64>], start: f64, step: f64, k: u32) -> Var
 #[test]
 fn given_uncertainties_all_variants_match_direct_squares_and_value_bits() {
     let (x, sigma) = uncertainty_inputs();
-    let real = [1.0, 2.0, -3.0];
-    let sr = [0.2, 0.1, 0.4];
+    let (real, sr) = real_inputs();
     for mode in 0..5 {
         let mut value = [Complex::ZERO; 7];
         let mut plain = value;
-        let mut variance = [Variance {
-            re: 0.0,
-            im: 0.0,
-            cov: 0.0,
-        }; 7];
+        let mut variance = [zero_variance(); 7];
         let mut scratch = [Complex::ZERO; 128];
         let (start, step) = if mode == 1 { (0.0, -0.31) } else { (0.2, 0.1) };
         match mode {
@@ -300,4 +295,209 @@ fn uncertainty_inputs() -> ([Complex<f64>; 3], [Complex<f64>; 3]) {
         Complex::new(0.4, 0.2),
     ];
     (x, sigma)
+}
+
+#[cfg(test)]
+fn zero_variance<T: ricemath_czt::Float>() -> Variance<T> {
+    Variance {
+        re: T::ZERO,
+        im: T::ZERO,
+        cov: T::ZERO,
+    }
+}
+
+#[cfg(test)]
+fn real_inputs() -> ([f64; 3], [f64; 3]) {
+    ([1.0, 2.0, -3.0], [0.2, 0.1, 0.4])
+}
+
+#[test]
+fn given_f32_values_uncertainty_and_batches_keep_bits() {
+    let x = [
+        Complex::new(1.1_f32, -0.3),
+        Complex::new(-2.0, 0.7),
+        Complex::new(0.2, 0.9),
+    ];
+    let sigma = [Complex::new(0.2_f32, 0.1); 3];
+    let mut value = [Complex::ZERO; 5];
+    let mut plain = value;
+    let mut variance = [zero_variance(); 5];
+    let mut work = [Complex::ZERO; 64];
+    for (start, step) in [(0.9_f32, -0.7_f32), (-1.0, 1.0), (0.0, 0.0)] {
+        czt(&x, start, step, &mut plain, &mut work).unwrap();
+        czt_u(
+            &x,
+            &sigma,
+            start,
+            step,
+            &mut value,
+            &mut variance,
+            &mut work,
+        )
+        .unwrap();
+        let sig64 = sigma.map(|v| Complex::new(f64::from(v.re), f64::from(v.im)));
+        for (k, ((a, b), v)) in value.iter().zip(plain).zip(variance).enumerate() {
+            assert_eq!(
+                (a.re.to_bits(), a.im.to_bits()),
+                (b.re.to_bits(), b.im.to_bits())
+            );
+            let expected = direct_variance(
+                &sig64,
+                f64::from(start),
+                f64::from(step),
+                u32::try_from(k).unwrap(),
+            );
+            assert!((f64::from(v.re) - expected.re).abs() < 1e-7);
+            assert!((f64::from(v.im) - expected.im).abs() < 1e-7);
+            assert!((f64::from(v.cov) - expected.cov).abs() < 1e-7);
+        }
+        let batch: Vec<_> = x.iter().chain(&x).copied().collect();
+        let mut out = [Complex::ZERO; 10];
+        czt_batch(&batch, 3, start, step, &mut out, &mut work).unwrap();
+        for row in out.chunks(5) {
+            assert_eq!(row, plain);
+        }
+    }
+}
+
+#[test]
+fn given_empty_outputs_and_bad_shapes_errors_are_atomic() {
+    let x = [Complex::new(1.0_f64, 0.0); 3];
+    let mut out = [Complex::new(9.0, 8.0); 4];
+    let mut variance = [zero_variance(); 4];
+    let mut work = [Complex::ZERO; 64];
+    for n in [0, 2, 4] {
+        assert!(czt_batch(&x, n, 0.0, 0.1, &mut out, &mut work).is_err());
+        assert_eq!(out, [Complex::new(9.0, 8.0); 4]);
+    }
+    assert!(czt_batch(&x, 1, 0.0, 0.1, &mut out, &mut work).is_err());
+    assert!(czt_batch(&x, 3, 0.0, 0.1, &mut out, &mut []).is_err());
+    assert!(frft(&x, f64::NAN, &mut out, &mut work).is_err());
+    assert!(frft_inverse(&x, &mut out, &mut work).is_err());
+    assert!(dtft_band(&[f64::INFINITY], 0.0, 0.1, &mut out, &mut work).is_err());
+    assert!(dtft_band(&[1.0], 0.0, 0.1, &mut out, &mut []).is_err());
+    assert!(
+        czt_u(
+            &x,
+            &[Complex::ZERO],
+            0.0,
+            0.1,
+            &mut out,
+            &mut variance[..3],
+            &mut work
+        )
+        .is_err()
+    );
+    assert!(
+        czt_u(
+            &x,
+            &[Complex::ZERO],
+            0.0,
+            0.1,
+            &mut out,
+            &mut variance,
+            &mut []
+        )
+        .is_err()
+    );
+    assert_eq!(out, [Complex::new(9.0, 8.0); 4]);
+    czt_batch(&x, 3, 0.0, 0.1, &mut [], &mut []).unwrap();
+    dtft_band(&[1.0], 0.0, 0.1, &mut [], &mut []).unwrap();
+    czt_u(&x, &[Complex::ZERO], 0.0, 0.1, &mut [], &mut [], &mut []).unwrap();
+    assert!(dtft_band::<f64, f64>(&[], 0.0, 0.1, &mut [], &mut []).is_err());
+    assert!(dtft_band(&[f64::NAN], 0.0, 0.1, &mut [], &mut []).is_err());
+}
+
+#[test]
+fn given_exact_scratch_sizes_and_closed_zoom_uncertainty() {
+    let (real, sigma) = real_inputs();
+    let mut out = [Complex::ZERO; 7];
+    let mut plain = out;
+    let mut variance = [zero_variance(); 7];
+    // n=3, m=7: convolution 16, FFT scratch 32; total 42.
+    let mut work = [Complex::ZERO; 42];
+    zoom_fft_u(
+        &real,
+        &sigma,
+        1.0,
+        4.0,
+        8.0,
+        true,
+        (&mut out, &mut variance),
+        &mut work,
+    )
+    .unwrap();
+    zoom_fft(&real, 1.0, 4.0, 8.0, true, &mut plain, &mut work).unwrap();
+    compare_uncertainty(
+        &out,
+        &plain,
+        &variance,
+        &sigma.map(|s| Complex::new(s, 0.0)),
+        0.125,
+        0.0625,
+    );
+    assert!(
+        zoom_fft_u(
+            &real,
+            &sigma,
+            1.0,
+            4.0,
+            8.0,
+            true,
+            (&mut out, &mut variance),
+            &mut work[..41]
+        )
+        .is_err()
+    );
+    let x = real.map(|r| Complex::new(r, 0.0));
+    czt_batch(&x, 3, 0.125, 0.0625, &mut out, &mut work).unwrap();
+    assert_eq!(out, plain);
+}
+
+#[test]
+fn given_first_derivatives_amplitude_phase_matches_seeded_monte_carlo() {
+    let mean = Complex::new(3.0_f64, 4.0);
+    let variance = Variance {
+        re: 1e-6,
+        im: 4e-6,
+        cov: 1e-6,
+    };
+    let (amplitude_u, phase_u) = amplitude_phase_u(mean, variance).unwrap();
+    let mut seed = 7_u32;
+    let mut uniform = || {
+        seed = seed.wrapping_mul(1_664_525).wrapping_add(1_013_904_223);
+        (f64::from(seed) + 0.5) / 4_294_967_296.0
+    };
+    let mut sums = [0.0; 4];
+    let count = 30_000_u32;
+    for _ in 0..count {
+        let radius = (-2.0 * uniform().ln()).sqrt();
+        let angle = core::f64::consts::TAU * uniform();
+        let z0 = radius * angle.cos();
+        let z1 = radius * angle.sin();
+        let re = mean.re + 0.001 * z0;
+        let im = mean.im + 0.001 * z0 + 0.000_003_f64.sqrt() * z1;
+        let amplitude = re.hypot(im) - 5.0;
+        let phase = im.atan2(re) - mean.im.atan2(mean.re);
+        sums[0] += amplitude;
+        sums[1] += amplitude * amplitude;
+        sums[2] += phase;
+        sums[3] += phase * phase;
+    }
+    let n = f64::from(count);
+    let observed_a = (sums[1] / n - (sums[0] / n).powi(2)).sqrt();
+    let observed_p = (sums[3] / n - (sums[2] / n).powi(2)).sqrt();
+    assert!((observed_a / amplitude_u - 1.0).abs() < 0.025);
+    assert!((observed_p / phase_u - 1.0).abs() < 0.025);
+    assert!(amplitude_phase_u(Complex::new(f64::NAN, 0.0), variance).is_err());
+    assert!(
+        amplitude_phase_u(
+            mean,
+            Variance {
+                cov: 1.0,
+                ..variance
+            }
+        )
+        .is_err()
+    );
 }
