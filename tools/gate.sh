@@ -60,6 +60,7 @@ cp target/release/libricemath_czt_capi.so python/pyrmathczt/ 2>/dev/null || true
 if have ruff; then ruff check --config python/ruff.toml python; fi
 if have mypy; then mypy --config-file python/pyproject.toml python/pyrmathczt; fi
 python3 -I python/tests/test_czt.py
+python3 -I python/tests/test_wheel_contract.py
 
 step "shell lint v1"
 for f in $(find tools -name '*.sh' | sort); do bash -n "$f"; done
