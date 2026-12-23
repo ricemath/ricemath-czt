@@ -22,7 +22,8 @@ end
 %! actual = strsplit(strtrim(evalc(sprintf('source(''%s'')', script))), "\n");
 %! for k = 1:numel(actual)
 %!   assert(strcmp(doc{first + k}, actual{k}), ...
-%!          'docs/matlab.md line %d: expected "%s", got "%s"', first + k, actual{k}, doc{first + k});
+%!          'docs/matlab.md line %d: expected "%s", got "%s"', ...
+%!          first + k, actual{k}, doc{first + k});
 %! end
 %! assert(doc{first + numel(actual) + 1}, '```');
 
@@ -46,5 +47,6 @@ end
 %! assert(numel(files) > 0);
 %! for k = 1:numel(files)
 %!   [~, name] = fileparts(files(k).name);
-%!   assert(~isempty(strfind(text, ['### `', name, '`'])), 'docs/matlab.md has no section for %s', name);
+%!   assert(~isempty(strfind(text, ['### `', name, '`'])), ...
+%!          'docs/matlab.md has no section for %s', name);
 %! end

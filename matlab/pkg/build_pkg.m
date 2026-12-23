@@ -5,7 +5,8 @@ function tarball = build_pkg(out_dir, mex_file)
     %
     %   The staging folder and the tarball go under out_dir. Nothing is written into the tree.
     %   The package holds matlab/src, matlab/generated/+ricemath, the MEX file, DESCRIPTION,
-    %   an INDEX made from the generated function list and both licence files (the MIT text is also COPYING, as pkg needs).
+    %   an INDEX made from the generated function list and both licence files.
+    %   The MIT text is also COPYING, as pkg needs it.
     %
     %   Copyright (c) 2026 Kevin J. Rice (MIT License)
     here = fileparts(mfilename('fullpath'));
