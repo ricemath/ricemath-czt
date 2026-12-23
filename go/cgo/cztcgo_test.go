@@ -394,7 +394,7 @@ func compareRow[T czt.Float](t *testing.T, where string, o op[T], r fixtureRow, 
 			return 0, false
 		}
 	}
-	return compareValues(t, where, gotC, gotG, want, limit)
+	return compareValues(t, where, gotC, gotG, want, limit), true
 }
 
 // compareValues checks the two results against each other (twice the limit)
