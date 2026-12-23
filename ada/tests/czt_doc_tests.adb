@@ -192,7 +192,10 @@ package body Czt_Doc_Tests is
             for Key of Section_Keys loop
                Assert
                  (Has (Doc, First, Section_End (Doc, First), To_String (Key)),
-                  "docs/ada.md: section " & Name & " has no " & To_String (Key));
+                  "docs/ada.md: section "
+                  & Name
+                  & " has no "
+                  & To_String (Key));
             end loop;
          end;
       end loop;
@@ -225,7 +228,8 @@ package body Czt_Doc_Tests is
         Find (Code, "   function Report return String is");
       Count : Natural := 0;
    begin
-      Block (Doc, "<!-- code of ada/examples/czt_example.adb -->", Item, First);
+      Block
+        (Doc, "<!-- code of ada/examples/czt_example.adb -->", Item, First);
       Assert (First /= 0 and then Start /= 0, "no example code block");
       for Line of Item loop
          Assert
@@ -348,7 +352,9 @@ package body Czt_Doc_Tests is
       Register_Routine
         (T, Test_Functions'Access, "every public function has a section");
       Register_Routine
-        (T, Test_Specs'Access, "every public subprogram of the specs is listed");
+        (T,
+         Test_Specs'Access,
+         "every public subprogram of the specs is listed");
       Register_Routine
         (T, Test_Example_Code'Access, "the example code equals the page");
       Register_Routine

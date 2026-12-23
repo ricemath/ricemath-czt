@@ -17,13 +17,17 @@ package Czt_Example is
    package Fast is new Ricemath_Czt.Generic_Fast (Long_Float, Types, Help);
    package Band is new
      Ricemath_Czt.Generic_Band (Long_Float, Types, Help, Fast);
-   package Spiral is new
-     Ricemath_Czt.Generic_Spiral (Long_Float, Types, Help);
+   package Spiral is new Ricemath_Czt.Generic_Spiral (Long_Float, Types, Help);
    package Zoom is new
      Ricemath_Czt.Generic_Zoom (Long_Float, Types, Help, Fast);
    package Uncert is new
      Ricemath_Czt.Generic_Uncertainty
-       (Long_Float, Types, Help, Fast, Band, Zoom);
+       (Long_Float,
+        Types,
+        Help,
+        Fast,
+        Band,
+        Zoom);
 
    --  A number with four digits after the point.
    function Fmt (Value : Long_Float) return String;
