@@ -1,5 +1,6 @@
 /* Console harness of the XLL: plays the part of Excel (exports MdCallBack12), loads the XLL, checks the
  * registration and calls each UDF. Usage: harness <xll path> [more arguments are ignored]. */
+#include <stddef.h>
 #include <stdint.h>
 #include <stdio.h>
 #include <stdlib.h>
@@ -10,6 +11,7 @@
 #include "xll_abi.h"
 
 #define MAX_CALLS 64U
+#define BIG_SCRATCH 512U
 
 typedef struct registered {
     char procedure[64];
@@ -118,6 +120,8 @@ static int same_bits(const XLOPER12 *result, const rm_czt_complex64 *want, size_
     return 1;
 }
 
+#include "replay.c" // NOLINT(bugprone-suspicious-include)
+
 static void fill_source(size_t samples)
 {
     size_t i;
@@ -131,6 +135,33 @@ static void fill_source(size_t samples)
     g_source_array.val.array.rows = (int32_t)samples;
     g_source_array.val.array.columns = 2;
     g_source_array.xltype = xltypeMulti;
+}
+
+/* The C functions of the header in scope (f64, no callback) and the C functions that the rows of udf_list.h call. */
+static const char *const g_in_scope[] = {
+    "rm_czt_czt_direct", "rm_czt_czt_scratch_len", "rm_czt_czt", "rm_czt_czt_batch", "rm_czt_czt_spiral",
+    "rm_czt_band_frequencies", "rm_czt_zoom_fft", "rm_czt_frft", "rm_czt_frft_inverse", "rm_czt_dtft_band",
+    "rm_czt_czt_u", "rm_czt_frft_u", "rm_czt_dtft_band_u", "rm_czt_zoom_fft_u", "rm_czt_amplitude_phase_u"};
+static const char *const g_with_rows[] = {
+#define UDF(u_name, u_cfn, u_id, u_shape, u_types, u_args, u_help, u_arg_help) #u_cfn,
+#include "udf_list.h"
+#undef UDF
+};
+
+static void check_exports_have_rows(void)
+{
+    size_t i;
+    size_t k;
+    for (i = 0; i < sizeof g_in_scope / sizeof g_in_scope[0]; i++) {
+        int found = 0;
+        for (k = 0; k < sizeof g_with_rows / sizeof g_with_rows[0]; k++) {
+            found = found || strcmp(g_in_scope[i], g_with_rows[k]) == 0;
+        }
+        if (!found) {
+            (void)printf("FAIL: the C export %s has no UDF row\n", g_in_scope[i]);
+            g_failures++;
+        }
+    }
 }
 
 static void check_registration(HMODULE xll)
@@ -156,6 +187,7 @@ static void check_registration(HMODULE xll)
 #include "udf_list.h"
 #undef UDF
     check(index == g_register_count, "each row is registered once");
+    check_exports_have_rows();
 }
 
 static void check_udfs(HMODULE xll)
