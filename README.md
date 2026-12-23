@@ -58,3 +58,8 @@ No general FFT library: the internal FFT is private, because `rustfft` serves th
 ## Licence
 
 MIT OR Apache-2.0. See `PROVENANCE.md` for the sources.
+
+## Fortran
+
+Use the [Fortran module](fortran/README.md) for both precisions and optional uncertainties.
+The gate needs gfortran and fpm on PATH or in `$HOME/.local/rlang/bin`.
