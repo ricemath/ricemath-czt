@@ -3,6 +3,7 @@ use crate::{Complex, Error, Float, Sample, czt, czt_scratch_len, dtft_band, frft
 
 /// The exact component variances and covariance of a complex linear output.
 #[derive(Debug, Clone, Copy, PartialEq)]
+#[repr(C)]
 pub struct Variance<T> {
     /// Variance of the real part, in squared sample units.
     pub re: T,

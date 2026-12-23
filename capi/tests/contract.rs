@@ -42,7 +42,7 @@ fn every_public_function_has_a_c_export() {
             }
         }
     }
-    assert_eq!(found, 6);
+    assert_eq!(found, 15);
 }
 
 #[test]
