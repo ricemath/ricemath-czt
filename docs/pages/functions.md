@@ -394,3 +394,5 @@ All functions of this group take `std_dev`: the standard uncertainty of each sam
 **More detail:** Amplitude and phase are not linear in the real and imaginary parts, so this result is an approximation of first order, unlike the variances of the linear sum. It is good when the value is large next to its uncertainty. A test in the repository checks it against a [Monte Carlo](https://en.wikipedia.org/wiki/Monte_Carlo_method) run with a fixed seed.
 
 **How it fits:** Feed it an item from [czt_u](#czt_u), [frft_u](#frft_u), [dtft_band_u](#dtft_band_u) or [zoom_fft_u](#zoom_fft_u).
+
+<!-- user-page -->
