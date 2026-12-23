@@ -1,0 +1,6 @@
+CZT-PERL-2-AGAIN-FFI-ERRORS-AND-FUNCTIONS: fix perlcritic and perltidy findings
+
+Use croak and end 02-part2.t with 1; unpack @_ in FFI.pm and Error.pm;
+run perltidy on the changed files; fix the /x space in the POD test regex.
+
+Co-Authored-By: Claude Sonnet 5.5 <noreply@anthropic.com>
