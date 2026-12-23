@@ -109,7 +109,7 @@ function replaySpiral(row: Row): void {
 }
 
 function replayZoom(row: Row): void {
-  const x = list(row.args[5] ?? "");
+  const x = list(row.args[5] ?? "").filter((_, i) => i % 2 === 0);
   const [low, high, rate, m] = [num(row, 0), num(row, 1), num(row, 2), num(row, 3)];
   const include = row.args[4] === "1";
   const got = flat(
