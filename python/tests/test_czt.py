@@ -173,7 +173,7 @@ class Extensions(unittest.TestCase):
         values, var = pyrmathczt.czt(x, 0.0, 0.1, 4, std_dev=sigma)
         self.assertEqual(values, pyrmathczt.czt(x, 0.0, 0.1, 4))
         for k in range(4):
-            want = sum((s * math.cos(2 * math.pi * 0.1 * j * k)) ** 2 for j, s in enumerate(sigma))
+            want = sum(s**2 * (math.cos(2 * math.pi * 0.1 * j * k) ** 2 + math.sin(2 * math.pi * 0.1 * j * k) ** 2) for j, s in enumerate(sigma))
             self.assertAlmostEqual(var[k][0] + var[k][1], 2 * want, places=9)
         _, zero = pyrmathczt.dtft_band(x, 0.0, 0.1, 4, std_dev=0.0)
         self.assertEqual(zero, [(0.0, 0.0, 0.0)] * 4)
