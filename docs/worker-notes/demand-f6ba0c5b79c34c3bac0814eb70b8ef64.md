@@ -1,0 +1,2 @@
+- Plan: Java package com.ricemath.czt in java/ over the C library with FFM (Java 22+), generic call engine, plain-main tests, gate steps, java/README.md.
+- No check_pages.py and no under-construction.md exist here; Languages lines are updated in the user pages that exist.
