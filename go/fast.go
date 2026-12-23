@@ -116,7 +116,6 @@ func square(k int, t u128) u128 {
 // inputs and m outputs: twice the smallest power of two that is at least
 // n + m - 1. ok is false when n or m is not positive, or when the length
 // does not fit in int.
-//nolint:revive // the name is part of the API that the Rust crate names czt_scratch_len
 func CztScratchLen(n, m int) (length int, ok bool) {
 	if n <= 0 || m <= 0 {
 		return 0, false
@@ -254,7 +253,6 @@ func batchScratchLen(n, m int) (int, bool) {
 // gives an InvalidInputError named n or a LengthError named x or out. A
 // short scratch gives a LengthError named scratch, and a size that does not
 // fit in int gives an OverflowError. out is then unchanged.
-//nolint:revive // the name is part of the API that the Rust crate names czt_batch
 func CztBatch[T Float](x []Complex[T], n int, start T, step T, out []Complex[T], scratch []Complex[T]) error {
 	rows, m, err := batchShape(len(x), n, len(out))
 	if err != nil {
@@ -318,5 +316,5 @@ func batchRow[T Float](input, output, a, b, inputChirp, outputChirp []Complex[T]
 
 // fromIndex gives a non-negative index as a u128.
 func fromIndex(k int) u128 {
-	return u128{0, uint64(k)} //nolint:gosec // an index is not negative
+	return u128{0, uint64(k & math.MaxInt64)}
 }
