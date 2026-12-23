@@ -253,3 +253,11 @@ rejects(() => checked.cztBatch([1, 0, 2, 0], 3, 0, 0.1, 2), 'Length', 'n', 'rows
 assert.equal(checked.cztU([1, 0], 0, 0, 0.1, 0).values.length, 0);
 assert.equal(protocol.retained(), 0);
 console.log('WASM extension validation and memory release PASS');
+
+// Given the npm package made by the build, when a dry pack lists its files, then the wasm module is in it.
+const packed = spawnSync('npm', ['pack', '--dry-run', '--json', '--ignore-scripts'],
+  { cwd: new URL('../js/', import.meta.url), encoding: 'utf8', timeout: 55000 });
+assert.equal(packed.status, 0, packed.stderr);
+const [{ files }] = JSON.parse(packed.stdout);
+assert.ok(files.some(file => file.path === 'ricemath_czt.wasm'), 'ricemath_czt.wasm is not in the npm package');
+console.log('WASM npm dry pack lists ricemath_czt.wasm PASS');
