@@ -36,7 +36,7 @@ sub library_path {
     my $env     = $ENV{RICEMATH_CZT_LIB};
     my $ext     = $^O eq 'darwin' ? 'dylib' : 'so';
     my $dir     = File::Basename::dirname( File::Spec->rel2abs(__FILE__) );
-    my $root    = File::Spec->catdir( $dir, ('..') x 6 );
+    my $root    = File::Spec->catdir( $dir, ('..') x 5 );
     my $default = File::Spec->catfile( $root, 'target', 'release', "libricemath_czt_capi.$ext" );
     $default = File::Spec->canonpath($default);
     return $env     if defined $env && length $env && -f $env;
