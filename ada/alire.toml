@@ -1,5 +1,18 @@
 name = "ricemath_czt"
 version = "0.0.0"
-description = "Chirp z-transform, fractional Fourier transform and zoom FFT with errors as values"
+description = "Chirp z-transform, fractional Fourier transform and zoom FFT"
+long-description = """
+Find which frequencies a sampled signal contains, on a band or a spiral that you choose.
+The library has the chirp z-transform (Czt, Czt_Direct, Czt_Spiral), the fractional Fourier
+transform (Frft, Frft_Inverse), a zoom FFT for one band of a real signal (Zoom_Fft), and
+versions that also give the uncertainty of each output (Czt_U, Zoom_Fft_U).
+It is generic over the float type. An error is a value, not an exception.
+See https://ricemath.com/czt
+"""
+website = "https://ricemath.com/czt"
+authors = ["Kevin J. Rice"]
+maintainers = ["Kevin J. Rice <info@ricemath.com>"]
+maintainers-logins = ["justanyone"]
 licenses = "MIT OR Apache-2.0"
+tags = ["czt", "fft", "dsp", "spectrum", "zoom-fft", "frft"]
 project-files = ["ricemath_czt.gpr"]
