@@ -1,0 +1,7 @@
+CZT-EXCEL-3: functions.json generator, manifest, shared runtime page, add-in build
+
+addin.mjs (functions-json, check-manifest, build), manifest.xml, register.ts,
+functions.html, addin.test.ts, generated functions.json (15 functions).
+Unbound wrapper members: complex (unchanged list from part 2).
+
+Co-Authored-By: Claude Sonnet 5.5 <noreply@anthropic.com>
