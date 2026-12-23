@@ -44,9 +44,9 @@ SKIP: {
     skip 'FFI::Platypus is not installed', 1 if !eval { require FFI::Platypus; 1 };
     my @want = split /\n/xms, $expected // q{};
     my @got  = split /\n/xms, run_example();
-    my $last = @want > @got ? scalar @want : scalar @got;
+    my $count = @want > @got ? scalar @want : scalar @got;
     my @bad;
-    for my $i ( 0 .. $last - 1 ) {
+    for my $i ( 0 .. $count - 1 ) {
         my $w = $want[$i] // '(no line)';
         my $g = $got[$i]  // '(no line)';
         if ( $w ne $g ) {
