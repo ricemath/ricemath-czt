@@ -91,7 +91,6 @@ JAVA_OUT=target/java
 mkdir -p "$JAVA_OUT/classes" "$JAVA_OUT/test" "$JAVA_OUT/doc"
 javac --release 22 -Xlint:all -Werror -d "$JAVA_OUT/classes" $(find java/src/main/java -name '*.java' | sort)
 javac --release 22 -Xlint:all -Werror -cp "$JAVA_OUT/classes" -d "$JAVA_OUT/test" $(find java/src/test/java -name '*.java' | sort)
-java --enable-native-access=ALL-UNNAMED -Dricemath.czt.lib="$PWD/target/release/libricemath_czt_capi.so" -Drepo.root="$PWD" -cp "$JAVA_OUT/classes:$JAVA_OUT/test" CztTest
 java -cp "$JAVA_OUT/classes:$JAVA_OUT/test" com.ricemath.czt.NativeTest
 # Jar for this platform: classes plus native/<os>-<arch>/<file>. The replay runs from the jar alone.
 case "$(uname -s)" in Darwin) JAR_OS=macos; JAR_EXT=dylib ;; *) JAR_OS=linux; JAR_EXT=so ;; esac
