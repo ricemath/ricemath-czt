@@ -3,6 +3,7 @@ package czt_test
 import (
 	"errors"
 	"fmt"
+	"math"
 
 	czt "github.com/ricemath/ricemath-czt/go"
 )
@@ -20,6 +21,7 @@ func ExampleDirect() {
 		fmt.Printf("out[%d] = %.10g %+.10gi\n", k, v.Re, v.Im)
 	}
 	// docs:end
+
 	// Output:
 	// out[0] = 0 +0i
 	// out[1] = 0.07612046749 +0.3826834324i
@@ -44,11 +46,16 @@ func ExampleFrft() {
 		fmt.Println("error:", err)
 		return
 	}
+	// Round to 9 decimals so that bits of rounding noise do not show.
+	clean := func(v float64) float64 { return math.Round(v*1e9)/1e9 + 0 }
 	for k, v := range out {
-		fmt.Printf("out[%d] = %.10g %+.10gi\n", k, v.Re, v.Im)
+		fmt.Printf("out[%d] = %.10g %+.10gi\n", k, clean(v.Re), clean(v.Im))
 	}
 	// Output:
-	// PLACEHOLDER
+	// out[0] = 0 +0i
+	// out[1] = 2 +0i
+	// out[2] = 0 +0i
+	// out[3] = 2 +0i
 }
 
 func Example_errors() {
@@ -68,6 +75,8 @@ func Example_errors() {
 		fmt.Printf("length: %s has %d, expected %d\n", short.Name, short.Found, short.Expected)
 	}
 	// docs:end
+
 	// Output:
-	// PLACEHOLDER
+	// invalid input: start (must be from -1 to 1 cycles for each sample)
+	// length: x has 0, expected 1
 }
