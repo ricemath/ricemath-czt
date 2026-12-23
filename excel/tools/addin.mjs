@@ -173,7 +173,8 @@ function runFunctionsJson(root, check) {
 function checkWellFormed(xml) {
   const stack = [];
   let roots = 0;
-  const tags = /<!--[\s\S]*?-->|<\?[\s\S]*?\?>|<(\/?)([\w:.-]+)((?:[^>"']|"[^"]*"|'[^']*')*?)(\/?)>/g;
+  const attrs = `(?:[^>"']|"[^"]*"|'[^']*')*?`;
+  const tags = new RegExp(`<!--[\\s\\S]*?-->|<\\?[\\s\\S]*?\\?>|<(/?)([\\w:.-]+)(${attrs})(/?)>`, "g");
   let last = 0;
   for (const m of xml.matchAll(tags)) {
     const between = xml.slice(last, m.index);
@@ -214,7 +215,8 @@ function runCheckManifest(root) {
   if (!GUID.test(id.trim())) {
     fail(`manifest Id "${id}" is not a GUID`);
   }
-  const namespace = /<bt:String\s+id="Functions\.Namespace"\s+DefaultValue="([^"]*)"/.exec(xml)?.[1];
+  const nsPattern = /<bt:String\s+id="Functions\.Namespace"\s+DefaultValue="([^"]*)"/;
+  const namespace = nsPattern.exec(xml)?.[1];
   if (namespace !== "CZT") {
     fail(`manifest namespace is "${String(namespace)}", not CZT`);
   }

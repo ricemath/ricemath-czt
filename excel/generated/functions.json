@@ -1,0 +1,529 @@
+{
+  "functions": [
+    {
+      "id": "AMPLITUDE_PHASE_U",
+      "name": "AMPLITUDE_PHASE_U",
+      "description": "First-order uncertainty of amplitude and phase of one complex value.",
+      "parameters": [
+        {
+          "name": "value",
+          "description": "Real and imaginary part, one row or column.",
+          "type": "number",
+          "dimensionality": "matrix"
+        },
+        {
+          "name": "variance",
+          "description": "Variance of real, variance of imaginary and covariance, one row or column.",
+          "type": "number",
+          "dimensionality": "matrix"
+        }
+      ],
+      "result": {
+        "type": "number",
+        "dimensionality": "matrix"
+      }
+    },
+    {
+      "id": "BAND_FREQUENCIES",
+      "name": "BAND_FREQUENCIES",
+      "description": "Equally spaced frequencies from low to high.",
+      "parameters": [
+        {
+          "name": "low",
+          "description": "First frequency, in the unit of the rate.",
+          "type": "number",
+          "dimensionality": "scalar"
+        },
+        {
+          "name": "high",
+          "description": "Last frequency, in the unit of the rate.",
+          "type": "number",
+          "dimensionality": "scalar"
+        },
+        {
+          "name": "includeHigh",
+          "description": "TRUE for a closed interval, FALSE to leave out high.",
+          "type": "boolean",
+          "dimensionality": "scalar"
+        },
+        {
+          "name": "m",
+          "description": "Number of frequencies, a whole number.",
+          "type": "number",
+          "dimensionality": "scalar"
+        }
+      ],
+      "result": {
+        "type": "number",
+        "dimensionality": "matrix"
+      }
+    },
+    {
+      "id": "CZT",
+      "name": "CZT",
+      "description": "Fast chirp z-transform.",
+      "parameters": [
+        {
+          "name": "x",
+          "description": "Complex samples as real and imaginary pairs, row by row.",
+          "type": "number",
+          "dimensionality": "matrix"
+        },
+        {
+          "name": "start",
+          "description": "First frequency in cycles per sample.",
+          "type": "number",
+          "dimensionality": "scalar"
+        },
+        {
+          "name": "step",
+          "description": "Frequency step in cycles per sample.",
+          "type": "number",
+          "dimensionality": "scalar"
+        },
+        {
+          "name": "m",
+          "description": "Number of output points, a whole number.",
+          "type": "number",
+          "dimensionality": "scalar"
+        }
+      ],
+      "result": {
+        "type": "number",
+        "dimensionality": "matrix"
+      }
+    },
+    {
+      "id": "CZT_BATCH",
+      "name": "CZT_BATCH",
+      "description": "Fast chirp z-transform of consecutive rows.",
+      "parameters": [
+        {
+          "name": "x",
+          "description": "Complex samples of all rows as real and imaginary pairs, row by row.",
+          "type": "number",
+          "dimensionality": "matrix"
+        },
+        {
+          "name": "n",
+          "description": "Input row length in samples, a whole number.",
+          "type": "number",
+          "dimensionality": "scalar"
+        },
+        {
+          "name": "start",
+          "description": "First frequency in cycles per sample.",
+          "type": "number",
+          "dimensionality": "scalar"
+        },
+        {
+          "name": "step",
+          "description": "Frequency step in cycles per sample.",
+          "type": "number",
+          "dimensionality": "scalar"
+        },
+        {
+          "name": "m",
+          "description": "Output row length in points, a whole number.",
+          "type": "number",
+          "dimensionality": "scalar"
+        }
+      ],
+      "result": {
+        "type": "number",
+        "dimensionality": "matrix"
+      }
+    },
+    {
+      "id": "CZT_SPIRAL",
+      "name": "CZT_SPIRAL",
+      "description": "Transform at the points z_k = a * w^(-k) of a spiral.",
+      "parameters": [
+        {
+          "name": "x",
+          "description": "Complex samples as real and imaginary pairs, row by row.",
+          "type": "number",
+          "dimensionality": "matrix"
+        },
+        {
+          "name": "a",
+          "description": "Start point, one row or column: real and imaginary part.",
+          "type": "number",
+          "dimensionality": "matrix"
+        },
+        {
+          "name": "w",
+          "description": "Ratio, one row or column: real and imaginary part.",
+          "type": "number",
+          "dimensionality": "matrix"
+        },
+        {
+          "name": "m",
+          "description": "Number of output points, a whole number.",
+          "type": "number",
+          "dimensionality": "scalar"
+        }
+      ],
+      "result": {
+        "type": "number",
+        "dimensionality": "matrix"
+      }
+    },
+    {
+      "id": "CZT_U",
+      "name": "CZT_U",
+      "description": "Chirp z-transform with exact variances.",
+      "parameters": [
+        {
+          "name": "x",
+          "description": "Complex samples as real and imaginary pairs, row by row.",
+          "type": "number",
+          "dimensionality": "matrix"
+        },
+        {
+          "name": "stdDev",
+          "description": "Standard deviation of each sample component, 0 or more.",
+          "type": "number",
+          "dimensionality": "scalar"
+        },
+        {
+          "name": "start",
+          "description": "First frequency in cycles per sample.",
+          "type": "number",
+          "dimensionality": "scalar"
+        },
+        {
+          "name": "step",
+          "description": "Frequency step in cycles per sample.",
+          "type": "number",
+          "dimensionality": "scalar"
+        },
+        {
+          "name": "m",
+          "description": "Number of output points, a whole number.",
+          "type": "number",
+          "dimensionality": "scalar"
+        }
+      ],
+      "result": {
+        "type": "number",
+        "dimensionality": "matrix"
+      }
+    },
+    {
+      "id": "DIRECT",
+      "name": "DIRECT",
+      "description": "Defining sum of the chirp z-transform.",
+      "parameters": [
+        {
+          "name": "x",
+          "description": "Complex samples as real and imaginary pairs, row by row.",
+          "type": "number",
+          "dimensionality": "matrix"
+        },
+        {
+          "name": "start",
+          "description": "First frequency in cycles per sample, from -1 to 1.",
+          "type": "number",
+          "dimensionality": "scalar"
+        },
+        {
+          "name": "step",
+          "description": "Frequency step in cycles per sample, from -1 to 1.",
+          "type": "number",
+          "dimensionality": "scalar"
+        },
+        {
+          "name": "m",
+          "description": "Number of output points, a whole number.",
+          "type": "number",
+          "dimensionality": "scalar"
+        }
+      ],
+      "result": {
+        "type": "number",
+        "dimensionality": "matrix"
+      }
+    },
+    {
+      "id": "DTFT_BAND",
+      "name": "DTFT_BAND",
+      "description": "Discrete-time Fourier transform on a band of frequencies.",
+      "parameters": [
+        {
+          "name": "x",
+          "description": "Complex samples as real and imaginary pairs, row by row.",
+          "type": "number",
+          "dimensionality": "matrix"
+        },
+        {
+          "name": "start",
+          "description": "First frequency in cycles per sample.",
+          "type": "number",
+          "dimensionality": "scalar"
+        },
+        {
+          "name": "step",
+          "description": "Frequency step in cycles per sample.",
+          "type": "number",
+          "dimensionality": "scalar"
+        },
+        {
+          "name": "m",
+          "description": "Number of output points, a whole number.",
+          "type": "number",
+          "dimensionality": "scalar"
+        }
+      ],
+      "result": {
+        "type": "number",
+        "dimensionality": "matrix"
+      }
+    },
+    {
+      "id": "DTFT_BAND_U",
+      "name": "DTFT_BAND_U",
+      "description": "Band transform with exact variances.",
+      "parameters": [
+        {
+          "name": "x",
+          "description": "Complex samples as real and imaginary pairs, row by row.",
+          "type": "number",
+          "dimensionality": "matrix"
+        },
+        {
+          "name": "stdDev",
+          "description": "Standard deviation of each sample component, 0 or more.",
+          "type": "number",
+          "dimensionality": "scalar"
+        },
+        {
+          "name": "start",
+          "description": "First frequency in cycles per sample.",
+          "type": "number",
+          "dimensionality": "scalar"
+        },
+        {
+          "name": "step",
+          "description": "Frequency step in cycles per sample.",
+          "type": "number",
+          "dimensionality": "scalar"
+        },
+        {
+          "name": "m",
+          "description": "Number of output points, a whole number.",
+          "type": "number",
+          "dimensionality": "scalar"
+        }
+      ],
+      "result": {
+        "type": "number",
+        "dimensionality": "matrix"
+      }
+    },
+    {
+      "id": "FRFT",
+      "name": "FRFT",
+      "description": "Fractional Fourier sum, not the optics transform.",
+      "parameters": [
+        {
+          "name": "x",
+          "description": "Complex samples as real and imaginary pairs, row by row.",
+          "type": "number",
+          "dimensionality": "matrix"
+        },
+        {
+          "name": "alpha",
+          "description": "Fraction of a turn, a number; 1/n gives the inverse.",
+          "type": "number",
+          "dimensionality": "scalar"
+        },
+        {
+          "name": "m",
+          "description": "Number of output points, a whole number.",
+          "type": "number",
+          "dimensionality": "scalar"
+        }
+      ],
+      "result": {
+        "type": "number",
+        "dimensionality": "matrix"
+      }
+    },
+    {
+      "id": "FRFT_INVERSE",
+      "name": "FRFT_INVERSE",
+      "description": "Inverse of the fractional Fourier sum at alpha = 1/n.",
+      "parameters": [
+        {
+          "name": "x",
+          "description": "Complex samples as real and imaginary pairs, row by row.",
+          "type": "number",
+          "dimensionality": "matrix"
+        }
+      ],
+      "result": {
+        "type": "number",
+        "dimensionality": "matrix"
+      }
+    },
+    {
+      "id": "FRFT_U",
+      "name": "FRFT_U",
+      "description": "Fractional Fourier sum with exact variances.",
+      "parameters": [
+        {
+          "name": "x",
+          "description": "Complex samples as real and imaginary pairs, row by row.",
+          "type": "number",
+          "dimensionality": "matrix"
+        },
+        {
+          "name": "stdDev",
+          "description": "Standard deviation of each sample component, 0 or more.",
+          "type": "number",
+          "dimensionality": "scalar"
+        },
+        {
+          "name": "alpha",
+          "description": "Fraction of a turn, a number.",
+          "type": "number",
+          "dimensionality": "scalar"
+        },
+        {
+          "name": "m",
+          "description": "Number of output points, a whole number.",
+          "type": "number",
+          "dimensionality": "scalar"
+        }
+      ],
+      "result": {
+        "type": "number",
+        "dimensionality": "matrix"
+      }
+    },
+    {
+      "id": "SCRATCH_LEN",
+      "name": "SCRATCH_LEN",
+      "description": "Number of complex scratch items for the fast transform.",
+      "parameters": [
+        {
+          "name": "n",
+          "description": "Number of input samples, a whole number.",
+          "type": "number",
+          "dimensionality": "scalar"
+        },
+        {
+          "name": "m",
+          "description": "Number of output points, a whole number.",
+          "type": "number",
+          "dimensionality": "scalar"
+        }
+      ],
+      "result": {
+        "type": "any",
+        "dimensionality": "scalar"
+      }
+    },
+    {
+      "id": "ZOOM_FFT",
+      "name": "ZOOM_FFT",
+      "description": "Transform of a real signal from low to high.",
+      "parameters": [
+        {
+          "name": "x",
+          "description": "Real samples, as a range.",
+          "type": "number",
+          "dimensionality": "matrix"
+        },
+        {
+          "name": "low",
+          "description": "First frequency, in the unit of the rate.",
+          "type": "number",
+          "dimensionality": "scalar"
+        },
+        {
+          "name": "high",
+          "description": "Last frequency, in the unit of the rate.",
+          "type": "number",
+          "dimensionality": "scalar"
+        },
+        {
+          "name": "rate",
+          "description": "Sample rate, above 0.",
+          "type": "number",
+          "dimensionality": "scalar"
+        },
+        {
+          "name": "includeHigh",
+          "description": "TRUE for a closed interval.",
+          "type": "boolean",
+          "dimensionality": "scalar"
+        },
+        {
+          "name": "m",
+          "description": "Number of output points, a whole number.",
+          "type": "number",
+          "dimensionality": "scalar"
+        }
+      ],
+      "result": {
+        "type": "number",
+        "dimensionality": "matrix"
+      }
+    },
+    {
+      "id": "ZOOM_FFT_U",
+      "name": "ZOOM_FFT_U",
+      "description": "Zoom transform of a real signal with exact variances.",
+      "parameters": [
+        {
+          "name": "x",
+          "description": "Real samples, as a range.",
+          "type": "number",
+          "dimensionality": "matrix"
+        },
+        {
+          "name": "stdDev",
+          "description": "Standard deviation of each sample, 0 or more.",
+          "type": "number",
+          "dimensionality": "scalar"
+        },
+        {
+          "name": "low",
+          "description": "First frequency, in the unit of the rate.",
+          "type": "number",
+          "dimensionality": "scalar"
+        },
+        {
+          "name": "high",
+          "description": "Last frequency, in the unit of the rate.",
+          "type": "number",
+          "dimensionality": "scalar"
+        },
+        {
+          "name": "rate",
+          "description": "Sample rate, above 0.",
+          "type": "number",
+          "dimensionality": "scalar"
+        },
+        {
+          "name": "includeHigh",
+          "description": "TRUE for a closed interval.",
+          "type": "boolean",
+          "dimensionality": "scalar"
+        },
+        {
+          "name": "m",
+          "description": "Number of output points, a whole number.",
+          "type": "number",
+          "dimensionality": "scalar"
+        }
+      ],
+      "result": {
+        "type": "number",
+        "dimensionality": "matrix"
+      }
+    }
+  ]
+}
