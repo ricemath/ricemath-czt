@@ -1,0 +1,3 @@
+CZT-FIXTURE-RESULTS-PROGRAM-OF-THE-RUST-CORE: fixture results program, test and docs
+
+Co-Authored-By: Claude Sonnet 5.5 <noreply@anthropic.com>
