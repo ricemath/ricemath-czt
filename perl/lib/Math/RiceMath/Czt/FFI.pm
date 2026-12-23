@@ -76,8 +76,7 @@ sub new_record {
 sub record_type { return 'record(' . $PREFIX . $_[0] . ')' }
 
 sub pointer_of {
-    my ($buffer) = @_;
-    my ( $pointer, $size ) = FFI::Platypus::Buffer::scalar_to_buffer($buffer);
+    my ( $pointer, $size ) = FFI::Platypus::Buffer::scalar_to_buffer( $_[0] );
     return $pointer;
 }
 
