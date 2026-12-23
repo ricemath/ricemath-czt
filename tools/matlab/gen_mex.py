@@ -90,7 +90,10 @@ def collect() -> tuple[dict, list[tuple[str, str]]]:
 
 def make_caller(cname: str, params: list[tuple[str, bool, str]], outs: list) -> str:
     """Return the C text of one generated caller."""
-    lines = [f"static int call_{cname[7:]}(const double *in, double *out, rm_czt_detail *detail)", "{"]
+    lines = [
+        f"static int call_{cname[7:]}(const double *in, double *out, rm_czt_detail *detail)",
+        "{",
+    ]
     args: list[str] = []
     k = 0
     for ctype, ptr, name in params:
