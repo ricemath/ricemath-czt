@@ -12,13 +12,17 @@ It targets `net10.0`. It needs no other package.
 
 ## Install
 
-Add a reference to the assembly `RiceMath.Czt.dll`, or to its project:
+Add the package. It holds the C library for each platform, so you install no other file:
 
 ```sh
-dotnet add reference RiceMath.Czt.csproj
+dotnet add package RiceMath.Czt
 ```
 
-The assembly needs the C library `ricemath_czt_capi`. The loader looks for it in this order:
+The package has the C library in `runtimes/<rid>/native/` for these platforms:
+`linux-x64`, `linux-arm64`, `osx-x64`, `osx-arm64`, `win-x64` and `win-arm64`.
+Every platform of the list is built. No platform is left out.
+
+The assembly calls the C library `ricemath_czt_capi`. The loader looks for it in this order:
 
 1. The file named by the environment variable `RICEMATH_CZT_LIB`, a path to the file.
 2. The file of your platform that comes with the package, in `runtimes/<rid>/native/` or next to the assembly.
