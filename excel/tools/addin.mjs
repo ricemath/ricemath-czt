@@ -174,7 +174,10 @@ function checkWellFormed(xml) {
   const stack = [];
   let roots = 0;
   const attrs = `(?:[^>"']|"[^"]*"|'[^']*')*?`;
-  const tags = new RegExp(`<!--[\\s\\S]*?-->|<\\?[\\s\\S]*?\\?>|<(/?)([\\w:.-]+)(${attrs})(/?)>`, "g");
+  const tags = new RegExp(
+    `<!--[\\s\\S]*?-->|<\\?[\\s\\S]*?\\?>|<(/?)([\\w:.-]+)(${attrs})(/?)>`,
+    "g",
+  );
   let last = 0;
   for (const m of xml.matchAll(tags)) {
     const between = xml.slice(last, m.index);
