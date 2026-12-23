@@ -31,12 +31,16 @@ fn intervals(m: usize, include_high: bool) -> f64 {
     count(if include_high { m.saturating_sub(1) } else { m }.max(1))
 }
 
-/// Write equally spaced frequencies from `low` towards `high`.
+/// Write the list of equally spaced frequencies from `low` towards `high`.
 ///
 /// Both endpoints are finite, and `0 <= low < high`. For `m = out.len()`,
 /// `out[k] = low + (high - low) k / d`, where `d = m - 1` if `include_high`,
 /// and `d = m` otherwise. One output is `low`. An empty output does nothing.
 /// The last output is exactly `high` if `include_high` and `m > 1`.
+///
+/// # How it fits
+/// [`zoom_fft`] uses this same grid. Call this function to get the frequency of each output value of [`zoom_fft`]
+/// or [`crate::zoom_fft_u`], for example as the axis of a plot.
 ///
 /// # Errors
 /// [`Error::InvalidInput`] names `low` or `high` when an endpoint breaks a rule.
@@ -69,7 +73,7 @@ pub fn band_frequencies<T: Float>(
     Ok(())
 }
 
-/// Transform a real signal at equally spaced frequencies in a band, using [`czt`].
+/// Zoom into one frequency band of a real signal: the spectrum at equally spaced frequencies from `low` to `high`, using [`czt`].
 ///
 /// `out[k] = sum over n of x[n] exp(-2 pi i n f[k] / rate)`, where `f[k]`
 /// is the grid of [`band_frequencies`]. The inputs are finite and
@@ -80,6 +84,12 @@ pub fn band_frequencies<T: Float>(
 /// [`czt_scratch_len`]`(x.len(), out.len())` complex items. The first `x.len()`
 /// items hold the real input as complex values. The rest is used by `czt`.
 /// The scratch content is not kept.
+///
+/// # How it fits
+/// Use this function to look at a narrow band in fine detail. It turns `low`, `high` and `rate` into a
+/// `start` and a `step`, then calls [`czt`]. [`band_frequencies`] gives the frequency of each output.
+/// [`crate::zoom_fft_u`] adds uncertainties. For complex samples, use [`crate::dtft_band`].
+/// See also [Bluestein's algorithm](https://en.wikipedia.org/wiki/Bluestein%27s_FFT_algorithm).
 ///
 /// # Errors
 /// [`Error::InvalidInput`] names `x`, `low`, `high` or `rate` for a broken rule.

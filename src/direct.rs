@@ -9,12 +9,17 @@ fn unit<T: Float>(turns: T) -> Complex<T> {
     Complex::new(cos, -sin)
 }
 
-/// The transform of `x` at `out.len()` frequencies, by the defining sum:
+/// The spectrum of `x` at `out.len()` frequencies that you choose, by the defining sum:
 /// `out[k] = sum over n of x[n] e^(-2 pi i n (start + k step))`.
 ///
 /// `start` and `step` are in cycles for each sample: `start = 0` and `step = 1 / x.len()` give
 /// the usual discrete Fourier transform. The work is `x.len() * out.len()`: this function is
 /// for short inputs, for few frequencies, and as the reference of the fast method.
+///
+/// # How it fits
+/// This is the plain, slow form of the [chirp z-transform](https://en.wikipedia.org/wiki/Chirp_Z-transform).
+/// Use [`crate::czt`] for the same result on long inputs. [`crate::czt_spiral`] allows a spiral instead of the unit circle.
+/// For a real signal, [`crate::zoom_fft`] sets the band in hertz.
 ///
 /// # Errors
 /// [`Error::Length`] when `x` is empty; [`Error::InvalidInput`] when `x`, `start` or `step` is not finite, or

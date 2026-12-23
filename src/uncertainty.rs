@@ -115,6 +115,12 @@ fn propagate<T: Float, S: Sample<T>>(
 /// Scratch needs `n + m + czt_scratch_len(n, m)` complex items.
 /// The squared kernel uses a second CZT at twice the frequency, in `O((n+m) log(n+m))` time.
 ///
+/// # How it fits
+/// Use this function when each sample has a known [standard uncertainty](https://en.wikipedia.org/wiki/Standard_deviation).
+/// The values are those of [`czt`]. The `variance` output tells you how much each value can vary.
+/// [`amplitude_phase_u`] turns a value and its variance into an amplitude and a phase with their uncertainties.
+/// The method is [propagation of uncertainty](https://en.wikipedia.org/wiki/Propagation_of_uncertainty) for a linear sum.
+///
 /// # Errors
 /// The rules of [`czt`] apply. Negative, nonfinite or wrongly sized uncertainties
 /// name `std_dev`. A wrong variance length names `variance`. Output is unchanged on input error.
@@ -147,6 +153,9 @@ pub fn czt_u<T: Float>(
 ///
 /// Values have the same bits as [`frft`]. This is not the optics transform.
 ///
+/// # How it fits
+/// This is [`frft`] with uncertainties, as [`czt_u`] is [`czt`] with uncertainties.
+///
 /// # Errors
 /// The rules of [`frft`] and [`czt_u`] apply. Output is unchanged on input error.
 ///
@@ -176,6 +185,9 @@ pub fn frft_u<T: Float>(
 ///
 /// For real input, `std_dev` contains real values. For complex input it contains
 /// pairs. A single item broadcasts. Values have the same bits as [`dtft_band`].
+///
+/// # How it fits
+/// This is [`dtft_band`] with uncertainties, as [`czt_u`] is [`czt`] with uncertainties.
 ///
 /// # Errors
 /// The rules of [`dtft_band`] and [`czt_u`] apply. Output is unchanged on input error.
@@ -208,6 +220,9 @@ pub fn dtft_band_u<T: Float, S: Sample<T>>(
 /// `output` is the pair `(values, variances)`. `std_dev` is one nonnegative
 /// finite value per sample, or one for all samples. Scratch follows [`czt_u`].
 /// Values have the same bits as [`zoom_fft`].
+///
+/// # How it fits
+/// This is [`zoom_fft`] with uncertainties, as [`czt_u`] is [`czt`] with uncertainties.
 ///
 /// # Errors
 /// The rules of [`zoom_fft`] and [`czt_u`] apply. Output is unchanged on input error.
@@ -247,10 +262,14 @@ pub fn zoom_fft_u<T: Float>(
     propagate(x.len(), std_dev, start, step, variance, scratch)
 }
 
-/// Estimate amplitude and phase standard uncertainties by first derivatives.
+/// Turn the uncertainty of one complex output value into an uncertainty of its amplitude and of its phase, by first derivatives.
 ///
 /// Phase uncertainty is in radians. The returned pair is `(amplitude, phase)`.
 /// Unlike the linear transform variances, this estimate is a first-order approximation.
+///
+/// # How it fits
+/// Take `value` and `variance` from one output item of [`czt_u`], [`frft_u`], [`dtft_band_u`] or [`zoom_fft_u`].
+/// The method is a first-order [propagation of uncertainty](https://en.wikipedia.org/wiki/Propagation_of_uncertainty).
 ///
 /// # Errors
 /// Nonfinite values name `value`; invalid covariance matrices name `variance`.

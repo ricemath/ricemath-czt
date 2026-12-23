@@ -32,7 +32,8 @@ fn inverse<T: Float>(value: Complex<T>) -> Result<Complex<T>, Error> {
     finite(Complex::new((real / norm) / scale, (-imag / norm) / scale))
 }
 
-/// Sum `out[k] = sum over n of x[n] a^(-n) w^(k n)` at `z_k = a w^(-k)`.
+/// The spectrum of `x` at points along a spiral of the complex plane:
+/// `out[k] = sum over n of x[n] a^(-n) w^(k n)` at `z_k = a w^(-k)`.
 ///
 /// This uses the defining sum in `x.len() * out.len()` time. `scratch` must have
 /// at least `out.len()` items. Its content is not kept. An empty `out` is valid.
@@ -40,6 +41,11 @@ fn inverse<T: Float>(value: Complex<T>) -> Result<Complex<T>, Error> {
 /// `n * (k + 1) * epsilon`, multiplied by the sum of the absolute term sizes.
 /// Values of `|w|` away from 1 can grow or shrink exponentially with `k n`.
 /// Cancellation can make relative error large. Underflow can lose small terms.
+///
+/// # How it fits
+/// Use this function when the points must leave the unit circle, for example to study a decaying signal.
+/// On the unit circle, [`crate::czt_direct`] and [`crate::czt`] do the same job. See also the
+/// [z-transform](https://en.wikipedia.org/wiki/Z-transform).
 ///
 /// # Errors
 /// [`Error::Length`] names `x` when it is empty, or `scratch` when it is too short.

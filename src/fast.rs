@@ -63,6 +63,9 @@ fn square(k: usize, t: u128) -> u128 {
 /// The length is twice the smallest power of two that is at least `n + m - 1`.
 /// It is `None` when `n` or `m` is 0, or when the length does not fit in `usize`.
 ///
+/// # How it fits
+/// Call this function before [`czt`], [`czt_batch`] and the functions built on them, to size the `scratch` slice.
+///
 /// # Examples
 /// ```
 /// use ricemath_czt::czt_scratch_len;
@@ -80,12 +83,18 @@ pub fn czt_scratch_len(n: usize, m: usize) -> Option<usize> {
         .checked_mul(2)
 }
 
-/// The same transform as [`crate::czt_direct`], in the time of `(n + m) log (n + m)`, by
-/// Bluestein's method: `out[k] = sum over n of x[n] e^(-2 pi i n (start + k step))`.
+/// The spectrum of `x` at `out.len()` frequencies that you choose, fast: the same transform as [`crate::czt_direct`],
+/// in the time of `(n + m) log (n + m)`, by
+/// [Bluestein's method](https://en.wikipedia.org/wiki/Bluestein%27s_FFT_algorithm): `out[k] = sum over n of x[n] e^(-2 pi i n (start + k step))`.
 ///
 /// The chirp phase `k^2 step` is reduced modulo 2 in exact fixed-point numbers, so it keeps its digits for large `k`.
 /// `scratch` must have at least [`czt_scratch_len`]`(x.len(), out.len())` items; its content is
 /// not kept. An empty `out` is valid and does nothing.
+///
+/// # How it fits
+/// This is the main function of the crate. [`czt_direct`](crate::czt_direct) gives the same values by the slow sum.
+/// Call [`czt_scratch_len`] first to size `scratch`. [`czt_batch`] does many rows at once, and
+/// [`crate::zoom_fft`], [`crate::frft`] and [`crate::dtft_band`] call this function.
 ///
 /// # Errors
 /// [`Error::Length`] when `x` is empty, or when `scratch` is too short (named `scratch`);
@@ -181,12 +190,17 @@ pub fn czt<T: Float>(
     Ok(())
 }
 
-/// Transform consecutive rows of `n` complex samples with shared chirp factors.
+/// Transform many signals of the same length in one call. The signals lie one after the other in `x`, `n` complex samples in each row,
+/// and the rows share their chirp factors.
 ///
 /// `x.len()` is a positive multiple of `n`. If there are `r` input rows,
 /// `out.len()` is a multiple of `r`; each output row has `m = out.len()/r` items.
 /// Scratch needs `czt_scratch_len(n, m) + n + m` items for nonempty output.
 /// Each row has the same bits as [`czt`]. The kernel FFT is computed once.
+///
+/// # How it fits
+/// Each row gives the same result as one call of [`czt`]. The batch is faster because it computes the
+/// kernel [FFT](https://en.wikipedia.org/wiki/Fast_Fourier_transform) once. Use [`czt_scratch_len`] to size `scratch`.
 ///
 /// # Errors
 /// The sample and frequency rules are those of [`czt`]. Invalid row lengths name

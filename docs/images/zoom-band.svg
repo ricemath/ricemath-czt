@@ -1,0 +1,22 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 640 300" width="640" height="300" role="img" font-family="sans-serif" font-size="14" fill="currentColor">
+<title>Zooming into one frequency band</title>
+<desc>Top: a spectrum from 0 to the sampling rate, drawn with a few coarse points. A shaded band between low and high is marked. Bottom: the same band drawn with many closely spaced points, as zoom_fft gives them. Illustration, not to scale.</desc>
+<g stroke="currentColor" fill="none" stroke-width="1.2" opacity="0.6">
+<line x1="40" y1="110" x2="610" y2="110"/><line x1="40" y1="270" x2="610" y2="270"/>
+</g>
+<rect x="250" y="40" width="130" height="70" fill="#e08a00" opacity="0.25"/>
+<g stroke="#e08a00" stroke-width="1.5" stroke-dasharray="5 4">
+<line x1="250" y1="40" x2="40" y2="170"/><line x1="380" y1="40" x2="610" y2="170"/>
+</g>
+<g fill="none" stroke="#2a7fd4" stroke-width="2">
+<path d="M 40 108 L 100 100 L 160 96 L 220 80 L 280 50 L 340 62 L 400 90 L 460 100 L 520 104 L 580 108" />
+<path d="M 40 268 C 80 262 100 256 130 236 C 160 214 180 200 230 190 C 270 182 290 196 330 206 C 380 220 430 214 470 226 C 520 240 560 262 610 268"/>
+</g>
+<g fill="#2a7fd4" stroke="none">
+<circle cx="40" cy="108" r="4"/><circle cx="160" cy="96" r="4"/><circle cx="280" cy="50" r="4"/><circle cx="400" cy="90" r="4"/><circle cx="520" cy="104" r="4"/>
+<circle cx="130" cy="236" r="3"/><circle cx="170" cy="210" r="3"/><circle cx="210" cy="194" r="3"/><circle cx="250" cy="186" r="3"/><circle cx="290" cy="192" r="3"/><circle cx="330" cy="206" r="3"/><circle cx="370" cy="216" r="3"/><circle cx="410" cy="216" r="3"/><circle cx="450" cy="223" r="3"/>
+</g>
+<text x="40" y="132">0</text><text x="250" y="132">low</text><text x="370" y="132">high</text><text x="560" y="132">rate</text>
+<text x="40" y="24" font-weight="bold">The whole spectrum: few points</text>
+<text x="40" y="292">The band only: as many points as you ask for (zoom_fft)</text>
+</svg>

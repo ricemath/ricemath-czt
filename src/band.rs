@@ -20,11 +20,16 @@ impl<T: Float> Sample<T> for T {
     }
 }
 
-/// Compute `sum_j x[j] exp(-2 pi i j k alpha)` by the private FFT.
+/// Compute the sum `sum_j x[j] exp(-2 pi i j k alpha)` for any step `alpha`, by the private FFT.
 ///
 /// This is the fractional Fourier sum of Bailey and Swarztrauber.
 /// It is not the optics transform. `alpha = 1/n` gives the DFT.
 /// The output count need not equal the input count. Scratch follows [`czt`].
+///
+/// # How it fits
+/// This is [`czt`] with `start = 0` and `step = alpha`. At `alpha = 1/n` it is the
+/// [discrete Fourier transform](https://en.wikipedia.org/wiki/Discrete_Fourier_transform).
+/// [`frft_inverse`] undoes that case, and [`frft_u`](crate::frft_u) adds uncertainties.
 ///
 /// # Errors
 /// The input, output and scratch rules are those of [`czt`].
@@ -56,6 +61,10 @@ pub fn frft<T: Float>(
 /// Invert the fractional sum at `alpha = 1/n`, with a factor of `1/n`.
 ///
 /// Both slices have length `n`. Scratch follows [`czt`]. This is the inverse DFT.
+///
+/// # How it fits
+/// This is the inverse of [`frft`] at `alpha = 1/n`. Both calls use [`czt`]. See also the
+/// [inverse discrete Fourier transform](https://en.wikipedia.org/wiki/Discrete_Fourier_transform#Inverse_transform).
 ///
 /// # Errors
 /// The rules are those of [`czt`]. A different output length names `out`.
@@ -96,11 +105,17 @@ pub(crate) fn count(n: usize) -> f64 {
     })
 }
 
-/// Compute a real or complex spectrum at `start + k * step` cycles per sample.
+/// Compute the spectrum of real or complex samples at the frequencies `start + k * step`, in cycles per sample.
 ///
 /// The sum is `sum_j x[j] exp(-2 pi i j (start + k step))`.
 /// Scratch needs `x.len() + czt_scratch_len(x.len(), out.len())` complex items.
 /// Frequencies can wrap round the unit circle. Empty output needs no scratch.
+///
+/// # How it fits
+/// This function accepts real samples as well as complex ones, and then calls [`czt`]. For a band in hertz,
+/// use [`crate::zoom_fft`]. The result is a sampled part of the
+/// [discrete-time Fourier transform](https://en.wikipedia.org/wiki/Discrete-time_Fourier_transform).
+/// [`dtft_band_u`](crate::dtft_band_u) adds uncertainties.
 ///
 /// # Errors
 /// The rules are those of [`czt`]. Scratch must also hold the converted input.
