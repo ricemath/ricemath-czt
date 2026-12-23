@@ -318,8 +318,8 @@ typedef XLOPER12 *(*udf_unc_czt)(XLOPER12 *, XLOPER12 *, double, double, double)
 typedef XLOPER12 *(*udf_unc_frft)(XLOPER12 *, XLOPER12 *, double, double);
 typedef XLOPER12 *(*udf_unc_zoom)(XLOPER12 *, XLOPER12 *, double, double, double, double, double);
 
-#define NEW_N 4U
-#define NEW_M 3U
+#define NEW_N ((size_t)4U)
+#define NEW_M ((size_t)3U)
 
 static rm_czt_complex64 g_in[NEW_N];
 static double g_sd_flat[2U * NEW_N];
@@ -338,7 +338,7 @@ static void check_spectrum_udfs(HMODULE xll)
     udf_spiral spiral = NULL;
     rm_czt_complex64 a = {1.0, 0.0};
     rm_czt_complex64 w = {0.5, -0.5};
-    double a_cells[2] = {1.0, 0.0};
+    const double a_cells[2] = {1.0, 0.0};
     double w_cells[2] = {0.5, -0.5};
     FARPROC p_frft = need_proc(xll, "xll_frft");
     FARPROC p_inverse = need_proc(xll, "xll_frft_inverse");
@@ -387,13 +387,13 @@ static void check_zoom_udfs(HMODULE xll)
     udf_band band = NULL;
     udf_zoom zoom = NULL;
     udf_two amp = NULL;
-    double real_in[NEW_N] = {1.0, 0.0, -1.0, 0.0};
+    const double real_in[NEW_N] = {1.0, 0.0, -1.0, 0.0};
     double freqs[NEW_M];
     rm_czt_complex64 value = {3.0, 4.0};
     rm_czt_variance64 variance = {0.1, 0.2, 0.05};
     double pair[2];
-    double value_cells[2] = {3.0, 4.0};
-    double variance_cells[3] = {0.1, 0.2, 0.05};
+    const double value_cells[2] = {3.0, 4.0};
+    const double variance_cells[3] = {0.1, 0.2, 0.05};
     FARPROC p_band = need_proc(xll, "xll_band_frequencies");
     FARPROC p_zoom = need_proc(xll, "xll_zoom_fft");
     FARPROC p_amp = need_proc(xll, "xll_amplitude_phase_u");
@@ -434,8 +434,8 @@ static void check_uncertainty_udfs(HMODULE xll)
     udf_unc_czt unc_band = NULL;
     udf_unc_frft unc_frft = NULL;
     udf_unc_zoom unc_zoom = NULL;
-    double real_in[NEW_N] = {1.0, 0.0, -1.0, 0.0};
-    double real_sd[NEW_N] = {0.1, 0.1, 0.1, 0.1};
+    const double real_in[NEW_N] = {1.0, 0.0, -1.0, 0.0};
+    const double real_sd[NEW_N] = {0.1, 0.1, 0.1, 0.1};
     FARPROC p_czt = need_proc(xll, "xll_czt_u");
     FARPROC p_band = need_proc(xll, "xll_dtft_band_u");
     FARPROC p_frft = need_proc(xll, "xll_frft_u");

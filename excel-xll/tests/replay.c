@@ -291,13 +291,14 @@ static void run_replay(HMODULE xll, const char *path)
         return;
     }
     while (fgets(g_line, (int)sizeof g_line, file) != NULL) {
-        g_line[strcspn(g_line, "\r\n")] = '\0';
+        char *newline = strpbrk(g_line, "\r\n");
+        if (newline != NULL) {
+            *newline = '\0';
+        }
         if (strncmp(g_line, "R\t", 2) == 0) {
             counts.lines++;
             replay_line(xll, g_line, &counts);
-        } else if (strncmp(g_line, "END\t", 4) == 0) {
-            end_count = strtol(g_line + 4, NULL, 10);
-        } else if (strncmp(g_line, "END ", 4) == 0) {
+        } else if (strncmp(g_line, "END", 3) == 0) {
             end_count = strtol(g_line + 4, NULL, 10);
         }
     }
