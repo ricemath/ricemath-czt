@@ -1,0 +1,187 @@
+name: Maven jar
+
+on:
+  push:
+    tags: ['v*']
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+env:
+  LIB_CAPI_PACKAGE: ricemath-czt-capi
+  LIB_CAPI_FILE: ricemath_czt_capi
+  CARGO_BUILD_JOBS: '2'
+  # LF line ends on every runner: git reads these before the checkout step.
+  GIT_CONFIG_COUNT: '2'
+  GIT_CONFIG_KEY_0: core.autocrlf
+  GIT_CONFIG_VALUE_0: 'false'
+  GIT_CONFIG_KEY_1: core.eol
+  GIT_CONFIG_VALUE_1: lf
+  CARGO_TERM_COLOR: never
+
+concurrency:
+  group: maven-${{ github.ref }}
+
+jobs:
+  build:
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - target: x86_64-unknown-linux-gnu
+            os: ubuntu-24.04
+            platform: linux-x86_64
+            file: libricemath_czt_capi.so
+          - target: aarch64-unknown-linux-gnu
+            os: ubuntu-24.04-arm
+            platform: linux-aarch64
+            file: libricemath_czt_capi.so
+          - target: x86_64-apple-darwin
+            os: macos-15-intel
+            platform: macos-x86_64
+            file: libricemath_czt_capi.dylib
+          - target: aarch64-apple-darwin
+            os: macos-15
+            platform: macos-aarch64
+            file: libricemath_czt_capi.dylib
+          - target: x86_64-pc-windows-msvc
+            os: windows-2025
+            platform: windows-x86_64
+            file: ricemath_czt_capi.dll
+          - target: aarch64-pc-windows-msvc
+            os: windows-11-arm
+            platform: windows-aarch64
+            file: ricemath_czt_capi.dll
+    runs-on: ${{ matrix.os }}
+    defaults:
+      run:
+        shell: bash
+    env:
+      TARGET: ${{ matrix.target }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: dtolnay/rust-toolchain@e97e2d8cc328f1b50210efc529dca0028893a2d9 # stable
+        with:
+          toolchain: 1.100.1
+          targets: ${{ matrix.target }}
+      - name: Fetch locked dependencies before the offline build
+        run: cargo fetch --locked --target "$TARGET"
+      - name: Build the C library
+        run: cargo build --offline --locked --release --target "$TARGET" -p "$LIB_CAPI_PACKAGE"
+      - name: Stage the library under native/<platform>/
+        run: |
+          mkdir -p "stage/native/${{ matrix.platform }}"
+          cp "target/$TARGET/release/${{ matrix.file }}" "stage/native/${{ matrix.platform }}/"
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: native-${{ matrix.platform }}
+          path: stage/native
+          if-no-files-found: error
+
+  jar:
+    needs: build
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { os: ubuntu-24.04, platform: linux-x86_64 }
+          - { os: ubuntu-24.04-arm, platform: linux-aarch64 }
+          - { os: macos-15-intel, platform: macos-x86_64 }
+          - { os: macos-15, platform: macos-aarch64 }
+          - { os: windows-2025, platform: windows-x86_64 }
+          - { os: windows-11-arm, platform: windows-aarch64 }
+    runs-on: ${{ matrix.os }}
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          pattern: native-*
+          path: jar-stage/native
+      - name: Select a JDK of version 22 or later from the runner image
+        run: |
+          for variable in JAVA_HOME_25_X64 JAVA_HOME_25_ARM64 JAVA_HOME_21_X64; do
+            value="${!variable:-}"
+            if [ -n "$value" ] && [ "$variable" != JAVA_HOME_21_X64 ]; then
+              echo "JAVA_HOME=$value" >> "$GITHUB_ENV"
+              echo "$value/bin" >> "$GITHUB_PATH"
+              break
+            fi
+          done
+          java -version
+      - name: Check that every platform file is present
+        run: |
+          for platform in linux-x86_64 linux-aarch64 macos-x86_64 macos-aarch64 windows-x86_64 windows-aarch64; do
+            count=$(find "jar-stage/native/native-$platform/$platform" -type f | wc -l)
+            test "$count" -eq 1
+          done
+      - name: Build the jar with the six libraries
+        run: |
+          mkdir -p jar-classes jar-test dist
+          javac --release 22 -Xlint:all -Werror -d jar-classes $(find java/src/main/java -name '*.java' | sort)
+          javac --release 22 -Xlint:all -Werror -cp jar-classes -d jar-test $(find java/src/test/java -name '*.java' | sort)
+          mkdir -p jar-files-root/native
+          cp -R jar-stage/native/native-*/* jar-files-root/native/
+          jar --create --file dist/ricemath-czt.jar -C jar-classes . -C jar-files-root native
+      - name: Run the Java replay from the jar on this platform
+        run: |
+          unset RICEMATH_CZT_LIB LD_LIBRARY_PATH DYLD_LIBRARY_PATH
+          sep=":"
+          if [[ "$RUNNER_OS" == Windows ]]; then sep=";"; fi
+          java --enable-native-access=ALL-UNNAMED -Drepo.root="$PWD" -cp "dist/ricemath-czt.jar${sep}jar-test" CztTest
+          java -cp "dist/ricemath-czt.jar${sep}jar-test" com.ricemath.czt.NativeTest
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        if: matrix.platform == 'linux-x86_64'
+        with:
+          name: jar-natives
+          path: jar-files-root/native
+          if-no-files-found: error
+
+  publish:
+    needs: jar
+    if: github.event_name == 'push' && startsWith(github.ref, 'refs/tags/v')
+    runs-on: ubuntu-24.04
+    environment: maven-central
+    env:
+      CENTRAL_USERNAME: ${{ secrets.CENTRAL_USERNAME }}
+      CENTRAL_PASSWORD: ${{ secrets.CENTRAL_PASSWORD }}
+      GPG_PRIVATE_KEY: ${{ secrets.GPG_PRIVATE_KEY }}
+      GPG_PASSPHRASE: ${{ secrets.GPG_PASSPHRASE }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - name: Stop with a clear message when the secrets are not set
+        run: |
+          for name in CENTRAL_USERNAME CENTRAL_PASSWORD GPG_PRIVATE_KEY GPG_PASSPHRASE; do
+            if [ -z "${!name}" ]; then
+              echo "::error::The secret $name is not set in the environment maven-central. Nothing is published."
+              exit 1
+            fi
+          done
+      - name: Check the tag and the version
+        run: |
+          version=$(sed -n 's/^version = "\([^"]*\)"/\1/p' Cargo.toml | head -n 1)
+          test "${GITHUB_REF_NAME#v}" = "$version"
+          grep -q "<version>$version</version>" java/pom.xml
+          echo "VERSION=$version" >> "$GITHUB_ENV"
+      - name: Stop when this version is on Maven Central already
+        run: |
+          code=$(curl -s -o /dev/null -w '%{http_code}' "https://repo1.maven.org/maven2/com/ricemath/ricemath-czt/$VERSION/ricemath-czt-$VERSION.pom")
+          if [ "$code" = 200 ]; then
+            echo "ALREADY_PUBLISHED=true" >> "$GITHUB_ENV"
+            echo "Version $VERSION is on Maven Central already. Nothing to do."
+          fi
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        if: env.ALREADY_PUBLISHED != 'true'
+        with:
+          name: jar-natives
+          path: java/native-libs/native
+      - name: Sign and publish to Maven Central
+        if: env.ALREADY_PUBLISHED != 'true'
+        run: |
+          echo "$GPG_PRIVATE_KEY" | gpg --batch --import
+          mkdir -p "$HOME/.m2"
+          printf '<settings><servers><server><id>central</id><username>%s</username><password>%s</password></server></servers></settings>\n' "$CENTRAL_USERNAME" "$CENTRAL_PASSWORD" > "$HOME/.m2/settings.xml"
+          mvn --batch-mode -f java/pom.xml -Prelease -Dgpg.passphrase="$GPG_PASSPHRASE" deploy
