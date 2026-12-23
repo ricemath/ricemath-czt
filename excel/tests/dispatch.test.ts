@@ -10,8 +10,7 @@ void test('engine() before setEngine throws', () => {
   assert.throws(() => engine(), /setEngine/);
 });
 
-const wasmPath = process.env['RICEMATH_CZT_WASM'];
-if (wasmPath === undefined) {
+const wasmPath = process.env.RICEMATH_CZT_WASMd) {
   throw new Error('RICEMATH_CZT_WASM is not set');
 }
 const api = await createCzt(readFileSync(wasmPath), 64);
