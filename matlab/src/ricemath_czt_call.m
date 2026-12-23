@@ -5,11 +5,15 @@ function varargout = ricemath_czt_call(name, varargin)
     %   [r1, r2] = ricemath_czt_call(name, a1, a2, ...)
     %
     %   A single input calls the f32 export and gives single. Other real
-    %   numeric input is converted to double.
+    %   numeric input is converted to double. A slice argument is a vector.
     %
     %   Copyright (c) 2026 Kevin J. Rice (MIT License)
     if strcmp(name, 'version') || strcmp(name, 'functions')
         varargout{1} = ricemath_czt_mex(name);
+        return
+    end
+    if strcmp(name, 'status_message')
+        varargout{1} = ricemath_czt_mex(name, double(varargin{1}));
         return
     end
     use_single = false;
