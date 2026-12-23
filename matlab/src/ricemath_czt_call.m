@@ -55,7 +55,8 @@ function n = output_count(name)
     file = fullfile(fileparts(which('ricemath_czt_call')), '..', 'generated', ...
                     '+ricemath', '+czt', [name '.m']);
     text = fileread(file);
-    tok = regexp(text, '^%\s+(\[?[^=\n%]*\]?)\s*=\s*ricemath\.czt\.', 'tokens', 'once', 'lineanchors');
+    pattern = '^%\s+(\[?[^=\n%]*\]?)\s*=\s*ricemath\.czt\.';
+    tok = regexp(text, pattern, 'tokens', 'once', 'lineanchors');
     if ~isempty(tok)
         n = numel(strfind(tok{1}, ',')) + 1;
     end
