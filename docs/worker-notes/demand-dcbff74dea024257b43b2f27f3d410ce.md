@@ -1,3 +1,0 @@
-# Worker notes: demand-dcbff74dea024257b43b2f27f3d410ce
-
-- 2026-12-23T16:15:22Z launcher: no commit for 60 s; 90 s elapsed. Files changed so far: go/cgo/cztcgo.go, matlab/generated/+ricemath/+czt/amplitude_phase_u.m, matlab/generated/+ricemath/+czt/band_frequencies.m, matlab/generated/+ricemath/+czt/czt.m, matlab/generated/+ricemath/+czt/czt_batch.m, matlab/generated/+ricemath/+czt/czt_direct.m, matlab/generated/+ricemath/+czt/czt_scratch_len.m, matlab/generated/+ricemath/+czt/czt_spiral.m, matlab/generated/+ricemath/+czt/czt_u.m, matlab/generated/+ricemath/+czt/dtft_band.m, matlab/generated/+ricemath/+czt/dtft_band_real.m, matlab/generated/+ricemath/+czt/dtft_band_real_u.m.
