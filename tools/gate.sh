@@ -124,6 +124,50 @@ else
   echo "SKIPPED: rust target thumbv7em-none-eabihf is not installed on this host"
 fi
 
+PATH="$PATH:$HOME/perl5/bin"; export PERL5LIB="$HOME/perl5/lib/perl5${PERL5LIB:+:$PERL5LIB}"
+PERL_FILES="$(find perl -type f \( -name '*.pm' -o -name '*.t' -o -name '*.pl' -o -name 'Makefile.PL' \) | sort)"
+
+step "Perl: perl -c and podchecker (perl/)"
+for f in $PERL_FILES; do perl -Iperl/lib -c "$f"; done
+for f in $(find perl -type f -name '*.pm' | sort); do
+  POD_OUT="$(podchecker -warnings -warnings "$f" 2>&1)" || { printf '%s\n' "$POD_OUT"; exit 1; }
+  if printf '%s\n' "$POD_OUT" | grep -q '^\*\*\* \(ERROR\|WARNING\)'; then printf '%s\n' "$POD_OUT"; exit 1; fi
+done
+
+step "Perl: perlcritic severity 3 with perl/.perlcriticrc"
+if grep -rnE '##[[:space:]]*no critic' perl --include='*.pm' --include='*.t' --include='*.pl' --include='Makefile.PL' \
+  | grep -vE '##[[:space:]]*no critic[[:space:]]*\([A-Za-z:]+\)[[:space:]]+--[[:space:]]+[^[:space:]]'; then
+  echo "a no critic line needs a named policy and a reason"; exit 1
+fi
+if command -v perlcritic >/dev/null 2>&1; then
+  perlcritic --profile perl/.perlcriticrc $PERL_FILES
+else
+  echo "SKIPPED: perlcritic is not installed on this host"
+fi
+
+step "Perl: perltidy -st shows no change"
+if command -v perltidy >/dev/null 2>&1; then
+  for f in $PERL_FILES; do perltidy --profile=perl/.perltidyrc -st "$f" | diff -u "$f" -; done
+else
+  echo "SKIPPED: perltidy is not installed on this host"
+fi
+
+step "Perl: tests under prove"
+if ! perl -MFFI::Platypus=2.00 -e1 2>/dev/null; then
+  echo "SKIPPED: perl module FFI::Platypus 2.00 is not installed on this host"
+elif ! perl -MTest2::V0 -e1 2>/dev/null; then
+  echo "SKIPPED: perl module Test2::V0 is not installed on this host"
+else
+  cargo build --offline --locked $J --release -p ricemath-czt-capi
+  mkdir -p target/perl
+  if [ -f wasm/examples/fixture_results.rs ]; then
+    cargo run --offline --locked $J --quiet -p ricemath-czt-wasm --example fixture_results > target/perl/fixture_results.tsv
+  else
+    : > target/perl/fixture_results.tsv
+  fi
+  RICEMATH_CZT_LIB="$PWD/target/release/libricemath_czt_capi.so" RICEMATH_CZT_RESULTS="$PWD/target/perl/fixture_results.tsv" prove -I perl/lib -r perl/t
+fi
+
 JS_TOOLS="${RICEMATH_JS_TOOLS:-$HOME/.local/share/ricemath-js-tools}"; PATH="$JS_TOOLS/node_modules/.bin:$PATH"
 need() { command -v "$1" >/dev/null 2>&1 || { echo "FAILED: $1 is required and is not installed"; exit 1; }; }
 
