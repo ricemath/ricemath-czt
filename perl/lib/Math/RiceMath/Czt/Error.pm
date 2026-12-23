@@ -20,7 +20,7 @@ my %KIND = (
     5 => [ 'Internal',     'internal' ],
 );
 
-my @FIELDS = qw(status kind kind_name field reason position message);
+my @FIELDS = qw(status kind kind_name field reason position);
 
 for my $field (@FIELDS) {
     my $code = sub { return $_[0]{$field} };
