@@ -2,7 +2,7 @@ package Math::RiceMath::Czt::FFI;
 
 use strict;
 use warnings;
-use Carp ();
+use Carp           ();
 use File::Basename ();
 use File::Spec;
 use FFI::Platypus 2.00;
@@ -17,10 +17,10 @@ my $PREFIX = 'Math::RiceMath::Czt::FFI::';
 # Record classes: field order and types as the C header.
 # The C detail has char name[32] and char reason[64].
 my %RECORD = (
-    Complex64  => [ double => 're', double => 'im' ],
-    Complex32  => [ float  => 're', float  => 'im' ],
-    Variance64 => [ double => 're', double => 'im', double => 'cov' ],
-    Variance32 => [ float  => 're', float  => 'im', float  => 'cov' ],
+    Complex64  => [ double => 're',   double       => 'im' ],
+    Complex32  => [ float  => 're',   float        => 'im' ],
+    Variance64 => [ double => 're',   double       => 'im',   double       => 'cov' ],
+    Variance32 => [ float  => 're',   float        => 'im',   float        => 'cov' ],
     Detail     => [ sint32 => 'kind', 'string(32)' => 'name', 'string(64)' => 'reason' ],
 );
 
@@ -39,7 +39,7 @@ sub library_path {
     my $root    = File::Spec->catdir( $dir, ('..') x 6 );
     my $default = File::Spec->catfile( $root, 'target', 'release', "libricemath_czt_capi.$ext" );
     $default = File::Spec->canonpath($default);
-    return $env if defined $env && length $env && -f $env;
+    return $env     if defined $env && length $env && -f $env;
     return $default if -f $default;
     return Math::RiceMath::Czt::Error::LibraryNotFound->throw(
         status    => -1,

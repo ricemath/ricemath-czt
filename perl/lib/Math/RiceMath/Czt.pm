@@ -17,20 +17,22 @@ my $FFI = 'Math::RiceMath::Czt::FFI';
 # co complex out, ro real out, vo variance out, sc scratch, so size out,
 # am amplitude and phase out. The C name is the name with a prefix.
 my @TABLE = (
-    [ 'czt_direct',        'cx:x f:start f:step m:m co:out' ],
-    [ 'czt_scratch_len',   'z:n z:m so:out' ],
-    [ 'czt',               'cx:x f:start f:step m:m co:out sc:scratch' ],
-    [ 'czt_batch',         'cx:x z:n f:start f:step m:m co:out sc:scratch' ],
-    [ 'frft',              'cx:x f:alpha m:m co:out sc:scratch' ],
-    [ 'frft_inverse',      'cx:x mn:m co:out sc:scratch' ],
-    [ 'dtft_band',         'cx:x f:start f:step m:m co:out sc:scratch' ],
-    [ 'czt_spiral',        'cx:x cv:a cv:w m:m co:out sc:scratch' ],
-    [ 'band_frequencies',  'f:low f:high b:include_high m:m ro:out' ],
-    [ 'zoom_fft',          'rx:x f:low f:high f:rate b:include_high m:m co:out sc:scratch' ],
-    [ 'czt_u',             'cx:x cx:std_dev f:start f:step m:m co:out vo:variance sc:scratch' ],
-    [ 'frft_u',            'cx:x cx:std_dev f:alpha m:m co:out vo:variance sc:scratch' ],
-    [ 'dtft_band_u',       'cx:x cx:std_dev f:start f:step m:m co:out vo:variance sc:scratch' ],
-    [ 'zoom_fft_u',        'rx:x rx:std_dev f:low f:high f:rate b:include_high m:m co:out vo:variance sc:scratch' ],
+    [ 'czt_direct',       'cx:x f:start f:step m:m co:out' ],
+    [ 'czt_scratch_len',  'z:n z:m so:out' ],
+    [ 'czt',              'cx:x f:start f:step m:m co:out sc:scratch' ],
+    [ 'czt_batch',        'cx:x z:n f:start f:step m:m co:out sc:scratch' ],
+    [ 'frft',             'cx:x f:alpha m:m co:out sc:scratch' ],
+    [ 'frft_inverse',     'cx:x mn:m co:out sc:scratch' ],
+    [ 'dtft_band',        'cx:x f:start f:step m:m co:out sc:scratch' ],
+    [ 'czt_spiral',       'cx:x cv:a cv:w m:m co:out sc:scratch' ],
+    [ 'band_frequencies', 'f:low f:high b:include_high m:m ro:out' ],
+    [ 'zoom_fft',         'rx:x f:low f:high f:rate b:include_high m:m co:out sc:scratch' ],
+    [ 'czt_u',            'cx:x cx:std_dev f:start f:step m:m co:out vo:variance sc:scratch' ],
+    [ 'frft_u',           'cx:x cx:std_dev f:alpha m:m co:out vo:variance sc:scratch' ],
+    [ 'dtft_band_u',      'cx:x cx:std_dev f:start f:step m:m co:out vo:variance sc:scratch' ],
+    [   'zoom_fft_u',
+        'rx:x rx:std_dev f:low f:high f:rate b:include_high m:m co:out vo:variance sc:scratch'
+    ],
     [ 'amplitude_phase_u', 'cv:value vv:variance am:result' ],
 );
 
@@ -69,7 +71,8 @@ sub _value {
     my %init;
     @init{@names} = @items;
     my $kind = $class . $st->{bits};
-    return _push( $st, $FFI->can('record_type')->($kind), $FFI->can('new_record')->( $kind, %init ) );
+    return _push( $st, $FFI->can('record_type')->($kind),
+        $FFI->can('new_record')->( $kind, %init ) );
 }
 
 sub _out {
@@ -85,8 +88,10 @@ sub _scratch_len {
     my ( $n, $m ) = @_;
     my $detail = $FFI->can('new_record')->('Detail');
     my $buf    = "\0" x 8;
-    my $fn     = $FFI->can('bind_function')
-        ->( 'czt_scratch_len', 'size_t', 'size_t', 'opaque', $FFI->can('record_type')->('Detail') . q{*} );
+    my $fn     = $FFI->can('bind_function')->(
+        'czt_scratch_len', 'size_t', 'size_t', 'opaque',
+        $FFI->can('record_type')->('Detail') . q{*}
+    );
     $FFI->can('check')->( $fn->( $n, $m, $FFI->can('pointer_of')->($buf), $detail ), $detail );
     return unpack 'J', $buf;
 }
@@ -95,9 +100,9 @@ sub _scratch_len {
 sub _scratch {
     my ($st)  = @_;
     my $total = $st->{len} // 0;
-    my $m     = $st->{m} // 0;
+    my $m     = $st->{m}   // 0;
     my $rows  = $st->{row} ? int( $total / $st->{row} ) || 1 : 1;
-    my $n     = $st->{row} || $total;
+    my $n     = $st->{row}                              || $total;
     my $count = 2 * $total + $m + _scratch_len( $n, int( $m / $rows ) );
     _pointer( $st, "\0" x ( $count * 2 * $st->{size} ) );
     return _size( $st, $count );
@@ -114,10 +119,10 @@ my %HANDLER = (
         return _size( $st, $value );
     },
     b  => sub { my ($st) = @_; return _push( $st, 'sint32', ( shift @{ $st->{args} } ) ? 1 : 0 ) },
-    cv => sub { return _value( shift, 'Complex', 2 ) },
+    cv => sub { return _value( shift, 'Complex',  2 ) },
     vv => sub { return _value( shift, 'Variance', 3 ) },
     m  => sub { my ($st) = @_; $st->{m} = shift @{ $st->{args} }; return },
-    mn => sub { my ($st) = @_; $st->{m} = $st->{len}; return },
+    mn => sub { my ($st) = @_; $st->{m} = $st->{len};             return },
     co => sub { return _out( shift, 2, 'out' ) },
     ro => sub { return _out( shift, 1, 'out' ) },
     vo => sub { return _out( shift, 3, 'variance' ) },
@@ -179,7 +184,8 @@ sub _call {
         $HANDLER{$kind}->( \%st, $name );
     }
     my $detail = $FFI->can('new_record')->('Detail');
-    my $fn     = $FFI->can('bind_function')->( $cname, @{ $st{types} }, $FFI->can('record_type')->('Detail') . q{*} );
+    my $fn     = $FFI->can('bind_function')
+        ->( $cname, @{ $st{types} }, $FFI->can('record_type')->('Detail') . q{*} );
     $FFI->can('check')->( $fn->( @{ $st{cargs} }, $detail ), $detail );
     return _result( \%st );
 }
@@ -196,7 +202,8 @@ for my $row (@TABLE) {
         my $full = $name . ( $bits == 32 ? '_f32' : q{} );
         ## no critic (TestingAndDebugging::ProhibitNoStrict) -- public subs are made from the table
         no strict 'refs';
-        *{ __PACKAGE__ . "::$full" } = _make( $name eq q{czt_scratch_len} ? $name : $full, $bits, \@tokens );
+        *{ __PACKAGE__ . "::$full" }
+            = _make( $name eq q{czt_scratch_len} ? $name : $full, $bits, \@tokens );
         push @EXPORT_OK, $full;
     }
 }
