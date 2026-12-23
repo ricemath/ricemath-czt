@@ -138,14 +138,14 @@ static void check_registration(HMODULE xll)
     }
     memcpy(&open, &address, sizeof open);
     check(open() == 1, "xlAutoOpen returns 1");
-#define UDF(name, cfn, id, shape, types, args, help, arg_help)                                  \
-    check(index < g_register_count, "row " #name " is registered");                              \
-    if (index < g_register_count) {                                                              \
-        check(strcmp(g_registered[index].procedure, "xll_" #name) == 0, "procedure of " #name);  \
-        check(strcmp(g_registered[index].types, types) == 0, "type text of " #name);             \
-        check(strcmp(g_registered[index].name, id) == 0, "Excel name of " #name);                \
-        check(g_registered[index].args >= 1, "argument help of " #name);                         \
-    }                                                                                            \
+#define UDF(u_name, u_cfn, u_id, u_shape, u_types, u_args, u_help, u_arg_help)                    \
+    check(index < g_register_count, "row " #u_name " is registered");                              \
+    if (index < g_register_count) {                                                                \
+        check(strcmp(g_registered[index].procedure, "xll_" #u_name) == 0, "procedure of " #u_name); \
+        check(strcmp(g_registered[index].types, u_types) == 0, "type text of " #u_name);           \
+        check(strcmp(g_registered[index].name, u_id) == 0, "Excel name of " #u_name);              \
+        check(g_registered[index].args >= 1, "argument help of " #u_name);                         \
+    }                                                                                              \
     index++;
 #include "udf_list.h"
 #undef UDF
@@ -254,6 +254,6 @@ int main(int argc, char **argv)
     check_udfs(xll);
     info = GetProcAddress(xll, "xlAddInManagerInfo12");
     check(info != NULL && GetProcAddress(xll, "xlAutoClose") != NULL, "xlAddInManagerInfo12 and xlAutoClose are exported");
-    (void)printf("harness: %zu rows registered, %d failures\n", g_register_count, g_failures);
+    (void)printf("harness: %u rows registered, %d failures\n", (unsigned)g_register_count, g_failures);
     return g_failures == 0 ? 0 : 1;
 }

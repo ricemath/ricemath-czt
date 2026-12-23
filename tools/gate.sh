@@ -157,4 +157,39 @@ RICEMATH_CZT_WASM="$PWD/wasm/js/ricemath_czt.wasm" RICEMATH_CZT_RESULTS="$PWD/ta
 step "Excel: add-in build"
 if [ -f excel/tools/addin.mjs ]; then need tsc; node excel/tools/addin.mjs build target/excel/dist; else echo "SKIPPED: excel/tools/addin.mjs does not exist yet"; fi
 
+XLL_CC=x86_64-w64-mingw32-gcc
+XLL_TARGET=x86_64-pc-windows-gnu
+XLL_LIB="target/$XLL_TARGET/release/libricemath_czt_capi.a"
+XLL_FLAGS="-std=c11 -O2 -Wall -Wextra -Wpedantic -Wconversion -Wsign-conversion -Wshadow -Wstrict-prototypes -Wmissing-prototypes -Wcast-qual -Wcast-align -Wformat=2 -Wundef -Wnull-dereference -Wdouble-promotion -Wvla -Werror -Icapi/include -Iexcel-xll/src"
+xll_need() {
+  command -v "$XLL_CC" >/dev/null 2>&1 || { echo "FAILED: $XLL_CC is required and is not installed"; exit 1; }
+  rustup target list --installed 2>/dev/null | grep -qx "$XLL_TARGET" || { echo "FAILED: the Rust target $XLL_TARGET is required and is not installed"; exit 1; }
+}
+
+step "XLL: capi static library (windows-gnu)"
+xll_need
+cargo build --offline --locked $J --release --target "$XLL_TARGET" -p ricemath-czt-capi
+
+step "XLL: cross build with -Werror"
+xll_need
+mkdir -p target/xll
+NATIVE=$(cargo rustc --offline --locked $J --release --target "$XLL_TARGET" -p ricemath-czt-capi --crate-type staticlib -- --print native-static-libs 2>&1 | sed -n 's/.*native-static-libs: //p' | tail -n 1)
+[ -n "$NATIVE" ] || NATIVE="-lkernel32 -ladvapi32 -lntdll -luserenv -lws2_32 -lbcrypt"
+$XLL_CC $XLL_FLAGS -shared -static-libgcc excel-xll/src/xll.c "$XLL_LIB" $NATIVE -o target/xll/ricemath_czt.xll
+$XLL_CC $XLL_FLAGS -static-libgcc excel-xll/tests/harness.c "$XLL_LIB" $NATIVE -o target/xll/harness.exe
+
+step "XLL: clang-tidy and cppcheck"
+need clang-tidy
+need cppcheck
+MINGW_INC=$("$XLL_CC" -print-sysroot)/include
+[ -d "$MINGW_INC" ] || MINGW_INC=/usr/x86_64-w64-mingw32/include
+clang-tidy --config-file=excel-xll/.clang-tidy --quiet excel-xll/src/xll.c excel-xll/tests/harness.c -- --target=x86_64-w64-mingw32 -isystem "$MINGW_INC" -std=c11 -Icapi/include -Iexcel-xll/src
+cppcheck --platform=win64 --enable=warning,style,performance,portability --error-exitcode=1 --inline-suppr --std=c11 --quiet -Icapi/include -Iexcel-xll/src excel-xll/src/xll.c excel-xll/tests/harness.c
+
+step "XLL: UDF harness under wine"
+need wine
+export WINEPREFIX="$PWD/target/xll/wine" WINEDEBUG=-all WINEDLLOVERRIDES="mscoree,mshtml=" XDG_RUNTIME_DIR="$PWD/target/xll/run"
+mkdir -p "$XDG_RUNTIME_DIR" && chmod 700 "$XDG_RUNTIME_DIR"
+wine target/xll/harness.exe target/xll/ricemath_czt.xll
+
 printf '\nGATE GREEN\n'
