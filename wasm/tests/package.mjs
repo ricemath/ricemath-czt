@@ -168,3 +168,88 @@ const urlApi = await createCzt(new URL(`data:application/wasm;base64,${bytes.toS
 assert.deepEqual(Array.from(urlApi.cztDirect([1, 0], 0, 0, 1)), [1, 0]);
 await assert.rejects(createCzt(bytes, 16), e => e instanceof CztError && e.argument === 'precision');
 console.log('WASM README, package metadata and URL loader PASS');
+
+// Given Fourier extensions, when called at either precision, then their definitions agree.
+function near(actual, expected, tolerance) {
+  assert.equal(actual.length, expected.length);
+  actual.forEach((v, i) => assert.ok(Math.abs(v - expected[i]) < tolerance,
+    `${i}: ${v} != ${expected[i]}`));
+}
+function varianceSum(sigma, start, step, m) {
+  const result = [];
+  for (let k = 0; k < m; k++) {
+    let vr = 0, vi = 0, cov = 0;
+    for (let j = 0; j < sigma.length / 2; j++) {
+      const phase = -2 * Math.PI * j * (start + k * step);
+      const c = Math.cos(phase), s = Math.sin(phase);
+      const a = sigma[2 * j] ** 2, b = sigma[2 * j + 1] ** 2;
+      vr += c * c * a + s * s * b;
+      vi += s * s * a + c * c * b;
+      cov += s * c * (a - b);
+    }
+    result.push(vr, vi, cov);
+  }
+  return result;
+}
+for (const precision of [32, 64]) {
+  const f = await createCzt(bytes, precision);
+  const tolerance = precision === 32 ? 2e-6 : 1e-12;
+  const x = [1, -0.5, 2, 0.25, -3, 2], real = [1, 2, -3];
+  const sigma = [0.25, 0.125, 0.125, 0.5, 0.5, 0.25];
+  const realSigma = [0.25, 0.125, 0.5];
+  near(f.frft(x, 1 / 3), f.cztDirect(x, 0, 1 / 3, 3), tolerance * 5);
+  near(f.frftInverse(f.frft(x, 1 / 3)), x, tolerance * 5);
+  near(f.frft(x, -0.375, 7), f.cztDirect(x, 0, -0.375, 7), tolerance * 5);
+  near(f.dtftBand(real, 0.125, -0.25, 7, undefined, true),
+    f.dtftBand([1, 0, 2, 0, -3, 0], 0.125, -0.25, 7), tolerance);
+  const batch = f.cztBatch([...x, ...x], 3, 0.125, -0.25, 7);
+  const single = f.czt(x, 0.125, -0.25, 7);
+  assert.equal(bits(batch.slice(0, 14)), bits(single));
+  assert.equal(bits(batch.slice(14)), bits(single));
+  const cases = [
+    [f.cztU(x, sigma, 0.125, -0.25, 7), f.czt(x, 0.125, -0.25, 7), sigma, 0.125, -0.25],
+    [f.frftU(x, sigma, -0.375, 7), f.frft(x, -0.375, 7), sigma, 0, -0.375],
+    [f.dtftBandU(x, sigma, 0.125, -0.25, 7), f.dtftBand(x, 0.125, -0.25, 7), sigma, 0.125, -0.25],
+    [f.dtftBandU(real, realSigma, 0.125, -0.25, 7, true),
+      f.dtftBand(real, 0.125, -0.25, 7, undefined, true), [0.25, 0, 0.125, 0, 0.5, 0], 0.125, -0.25],
+    [f.zoomFftU(real, realSigma, 1, 4.5, 8, false, 7), f.zoomFft(real, 1, 4.5, 8, false, 7),
+      [0.25, 0, 0.125, 0, 0.5, 0], 0.125, 0.0625],
+  ];
+  for (const [got, plain, sig, start, step] of cases) {
+    assert.equal(bits(got.values), bits(plain));
+    near(got.variance, varianceSum(sig, start, step, 7), tolerance);
+    assert.ok(got.variance instanceof (precision === 32 ? Float32Array : Float64Array));
+  }
+  assert.deepEqual(f.czt(x, 0.125, -0.25, 7, sigma), cases[0][0]);
+  assert.deepEqual(f.frft(x, -0.375, 7, sigma), cases[1][0]);
+  assert.deepEqual(f.dtftBand(x, 0.125, -0.25, 7, sigma), cases[2][0]);
+  assert.deepEqual(f.zoomFft(real, 1, 4.5, 8, false, 7, realSigma), cases[4][0]);
+  assert.ok(f.czt(x, 0, 0.25, 5, 0).variance.every(v => v === 0));
+  near(f.czt(x, 0.125, -0.25, 7, 0.25).variance,
+    varianceSum(Array(6).fill(0.25), 0.125, -0.25, 7), tolerance);
+  near(f.amplitudePhaseU([10, 0], [0.01, 0.04, 0]), [0.1, 0.02], tolerance);
+  assert.throws(() => f.amplitudePhaseU([0, 0], [0.01, 0.04, 0]),
+    e => e instanceof CztError && e.argument === 'value');
+}
+console.log('WASM fractional, inverse, real and complex band, batch and uncertainty PASS');
+
+// Given bad uncertainties, when each API is called, then std_dev is named and memory is released.
+for (const bad of [-1, Infinity, NaN, [], [0.1], [0.1, 0.2, 0.3, 0.4], [0.1, NaN]]) {
+  for (const call of [
+    () => checked.cztU([1, 0, 2, 0, 3, 0], bad, 0, 0.1, 4),
+    () => checked.frftU([1, 0, 2, 0, 3, 0], bad, 0.1, 4),
+    () => checked.dtftBandU([1, 0, 2, 0, 3, 0], bad, 0, 0.1, 4),
+  ]) rejects(call, typeof bad === 'number' || bad.some(v => !Number.isFinite(v)) ? 'InvalidInput' : 'Length', 'std_dev', '');
+}
+for (const bad of [-1, Infinity, NaN, [], [0.1, 0.2], [0.1, NaN, 0.2]]) {
+  for (const call of [
+    () => checked.zoomFftU([1, 2, 3], bad, 0, 1, 2, false, 4),
+    () => checked.dtftBandU([1, 2, 3], bad, 0, 0.1, 4, true),
+  ]) rejects(call, typeof bad === 'number' || bad.some(v => !Number.isFinite(v)) ? 'InvalidInput' : 'Length', 'std_dev', '');
+}
+rejects(() => checked.frft([1, 0], NaN), 'InvalidInput', 'alpha', 'finite');
+rejects(() => checked.cztBatch([1, 0, 2, 0], 0, 0, 0.1, 2), 'Length', 'n', 'rows');
+rejects(() => checked.cztBatch([1, 0, 2, 0], 3, 0, 0.1, 2), 'Length', 'n', 'rows');
+assert.equal(checked.cztU([1, 0], 0, 0, 0.1, 0).values.length, 0);
+assert.equal(protocol.retained(), 0);
+console.log('WASM extension validation and memory release PASS');

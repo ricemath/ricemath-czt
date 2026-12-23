@@ -122,3 +122,16 @@ The replay also compares native Rust and WebAssembly bits.
 It checks errors, buffer release, the public function list, and this example.
 
 MIT OR Apache-2.0. See `LICENSE-MIT` and `LICENSE-APACHE`.
+
+## Fractional sums, bands, batches and uncertainty
+
+`frft`, `frftInverse`, `dtftBand` and `cztBatch` use the private FFT.
+The fractional sum is not the optics transform.
+`dtftBand` uses cycles per sample. Its last flag selects real input.
+`czt`, `frft`, `dtftBand` and `zoomFft` accept optional `stdDev` after the output count.
+They then return `{ values, variance }`, where `variance` has triples
+of real variance, imaginary variance and covariance for each output.
+Samples and their components are independent. Uncertainties must be finite and nonnegative.
+The explicit `cztU`, `frftU`, `dtftBandU` and `zoomFftU` forms take `stdDev` after `x`.
+`amplitudePhaseU` gives first derivative estimates, or an error for an unresolved output.
+See [the Fourier extension guide](../../docs/fourier-extensions.md) for formulas and buffer rules.
