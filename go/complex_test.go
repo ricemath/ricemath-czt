@@ -17,7 +17,7 @@ func TestComplexArithmetic(t *testing.T) {
 		t.Errorf("mul %v", got)
 	}
 	f := NewComplex[float32](0.5, 0.25).Mul(NewComplex[float32](2, 4))
-	if f != NewComplex[float32](0, 2) {
+	if f != NewComplex[float32](0, 2.5) {
 		t.Errorf("float32 mul %v", f)
 	}
 	if z := (Complex[float64]{}); z.Re != 0 || z.Im != 0 {

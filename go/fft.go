@@ -30,7 +30,7 @@ func fft[T Float](data []Complex[T], forward bool) {
 func fftStage[T Float](data []Complex[T], size int, forward bool) {
 	half := size / 2
 	step := 1.0 / float64(size)
-	tau := float64(math.Tau)
+	tau := 2 * math.Pi
 	var twiddles [64]Complex[T]
 	turns := 0.0
 	for offset := 0; offset < half; {

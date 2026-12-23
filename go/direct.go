@@ -4,7 +4,7 @@ import "math"
 
 // unit is e^(-2 pi i turns), with the whole turns removed first.
 func unit[T Float](turns T) Complex[T] {
-	tau := fromF64[T](math.Tau)
+	tau := fromF64[T](2 * math.Pi)
 	angle := T(tau * (turns - round(turns)))
 	sin, cos := sinCos(angle)
 	return NewComplex(cos, -sin)
