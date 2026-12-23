@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- Faster fast transform: the sine and cosine of the twiddles are computed once per 64 twiddles, not once per butterfly. The results are bit-identical.
 - `fortran/`: iso_c_binding module for all C functions in both precisions, with optional uncertainty and status errors.
 - Prebuilt C library archives for Linux, macOS and Windows (x86_64 and aarch64) on each `v*` or `c-v*` tag.
 - `frft` and `frft_inverse`: fractional Fourier sums and the inverse DFT.
