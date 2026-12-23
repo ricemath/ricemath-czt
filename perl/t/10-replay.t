@@ -43,8 +43,10 @@ for my $name ( @{$names} ) {
 }
 
 note scalar( @{$rows} ) . ' lines replayed, ' . scalar(@diff) . ' differences';
-my $last = @diff > 10 ? 9 : $#diff;
-note $diff[$_] for 0 .. $last;
+my $upto = @diff > 10 ? 9 : $#diff;
+note $diff[$_] for 0 .. $upto;
 is( \@diff, [], 'every R line has the same status, bits and detail' );
 
 done_testing;
+
+1;

@@ -37,9 +37,11 @@ sub float_of {
 
 sub read_results {
     my ($path) = @_;
-    open my $fh, '<', $path or croak "cannot read $path: $!";
+    open my $fh, q{<}, $path or croak "cannot read $path: $!";
+    my @lines = <$fh>;
+    close $fh or croak "cannot close $path: $!";
     my ( @rows, $end );
-    while ( my $line = <$fh> ) {
+    for my $line (@lines) {
         chomp $line;
         next if $line eq q{};
         my @f = split /\t/xms, $line, -1;
@@ -60,7 +62,6 @@ sub read_results {
             $end = $1;
         }
     }
-    close $fh or croak "cannot close $path: $!";
     return ( \@rows, $end );
 }
 
@@ -96,16 +97,15 @@ sub decode_args {
         }
         elsif ( $kind eq 'i' ) {
             my $t = shift @tok;
-            croak "bad integer $t" if $t !~ /^i(-?\d+)$/xms;
-            push @out, $1 + 0;
+            my ($v) = $t =~ /^i(-?\d+)$/xms or croak "bad integer $t";
+            push @out, $v + 0;
         }
         elsif ( $kind eq 'c' ) {
             push @out, _complex( $bits, \@tok );
         }
         else {
             my $t = shift @tok;
-            croak "bad slice $t" if $t !~ /^n(\d+)$/xms;
-            my $n = $1;
+            my ($n) = $t =~ /^n(\d+)$/xms or croak "bad slice $t";
             if ( $kind eq 'sx' ) {
                 push @out, [ map { _complex( $bits, \@tok ) } 1 .. $n ];
             }
@@ -147,10 +147,6 @@ sub call_row {
     return [ 0, ( $text eq q{} ? q{-} : $text ), q{-} ];
 }
 
-1;
-
-__END__
-
 =head1 NAME
 
 Replay - helpers of the fixture replay test 10-replay.t
@@ -161,3 +157,5 @@ Reads the fixture results file of the Rust core, decodes the bits of each
 row and calls the public subs of Math::RiceMath::Czt.
 
 =cut
+
+1;
