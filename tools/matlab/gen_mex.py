@@ -346,7 +346,10 @@ def make_swrapper(base: str, entry: dict) -> str:
         f"% {base.upper()}  {entry['doc']}",
         "%",
         f"%   {head} = ricemath.czt.{base}({ins})",
-        f"%   [{', '.join(out_names)}, err] = ricemath.czt.{base}({ins})  (err form: no throw on a C status)",
+        (
+            f"%   [{', '.join(out_names)}, err] = ricemath.czt.{base}({ins})"
+            "  (err form: no throw on a C status)"
+        ),
         "%",
         "%   A slice argument is a real vector (a complex slice may be complex); it can be empty",
         "%   where the C library allows an empty slice. Scalar arguments are real numbers.",
