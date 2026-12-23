@@ -2,14 +2,14 @@ package main;
 
 use strict;
 use warnings;
-use Carp qw(croak);
-use Cwd ();
+use Carp           qw(croak);
+use Cwd            ();
 use File::Basename ();
-use File::Copy ();
-use File::Find ();
-use File::Path ();
-use File::Spec ();
-use File::Temp ();
+use File::Copy     ();
+use File::Find     ();
+use File::Path     ();
+use File::Spec     ();
+use File::Temp     ();
 use Test2::V0;
 
 # Run a command and return its status and its output.
