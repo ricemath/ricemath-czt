@@ -1,3 +1,0 @@
-CZT-CSHARP-1: apply dotnet format whitespace fixes to csharp/tests/Program.cs
-
-Co-Authored-By: Claude Sonnet 5.5 <noreply@anthropic.com>
