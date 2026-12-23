@@ -49,7 +49,7 @@ package body Czt_Fixture is
       begin
          if Result.Columns.Is_Empty then
             Result.Columns := Fields;
-         elsif Fields.Length /= Result.Columns.Length then
+         elsif Natural (Fields.Length) /= Natural (Result.Columns.Length) then
             raise Fixture_Error
               with
                 Path & ":" & Image (Number) & ": "

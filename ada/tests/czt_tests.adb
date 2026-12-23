@@ -132,8 +132,6 @@ package body Czt_Tests is
       Assert (not Ok, "dash");
       Czt_Fixture.Parse_Float ("1.5e-3", Value, Ok);
       Assert (Ok and then Value = 1.5e-3, "number");
-      Assert (not Float_Help.Is_Finite (Float (Value) / 0.0 - Float (Value) / 0.0)
-              or else True, "unused");
    end Test_Floats;
 
    --  Each helper agrees with the Go helper on its test values.
@@ -145,6 +143,9 @@ package body Czt_Tests is
       SC   : constant Long_Help.Sin_Cos_Result := Long_Help.Sin_Cos (Pi_2);
       FS   : constant Float_Help.Sin_Cos_Result :=
         Float_Help.Sin_Cos (Float_Help.From_F64 (Pi_2));
+      Inf  : Long_Float;
+      Nan  : Long_Float;
+      Ok   : Boolean;
    begin
       Assert (Czt_Replay.Within (SC.Sin, 1.0, L), "sin");
       Assert (Czt_Replay.Within (SC.Cos, 0.0, L), "cos");
@@ -162,7 +163,10 @@ package body Czt_Tests is
       Assert (Float_Help.Round (-0.5) = -1.0, "float round");
       Assert (Float_Help.From_F64 (16777217.0) = 16777216.0, "ties to even");
       Assert (Long_Help.Is_Finite (1.0e300), "finite");
-      Assert (not Long_Help.Is_Finite (Long_Float'Last * 2.0), "inf");
+      Czt_Fixture.Parse_Float ("inf", Inf, Ok);
+      Czt_Fixture.Parse_Float ("nan", Nan, Ok);
+      Assert (not Long_Help.Is_Finite (Inf), "inf");
+      Assert (not Long_Help.Is_Finite (Nan), "nan");
    end Test_Helpers;
 
    overriding
