@@ -134,4 +134,12 @@ of real variance, imaginary variance and covariance for each output.
 Samples and their components are independent. Uncertainties must be finite and nonnegative.
 The explicit `cztU`, `frftU`, `dtftBandU` and `zoomFftU` forms take `stdDev` after `x`.
 `amplitudePhaseU` gives first derivative estimates, or an error for an unresolved output.
+Example with uncertainty:
+
+```js
+const { values, variance } = czt.czt([1, 0, 1, 0], 0, 0.5, 2, 0.5);
+const [ampU] = czt.amplitudePhaseU([values[0], values[1]], [variance[0], variance[1], variance[2]]);
+console.log(`${Math.hypot(values[0], values[1]).toFixed(3)} +- ${ampU.toFixed(3)}`);
+```
+
 See [the Fourier extension guide](../../docs/fourier-extensions.md) for formulas and buffer rules.
