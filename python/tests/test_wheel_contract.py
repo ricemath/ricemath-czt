@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import asyncio
 import importlib.util
 import os
 import shutil
@@ -27,12 +28,11 @@ def _built_library() -> Path | None:
 
 def _run(args: list[str], cwd: Path, env: dict[str, str]) -> int:
     """Run Python with `args` in `cwd` and return the exit status."""
-    here = Path.cwd()
-    os.chdir(cwd)
-    try:
-        return os.spawnve(os.P_WAIT, sys.executable, [sys.executable, *args], env)
-    finally:
-        os.chdir(here)
+    async def go() -> int:
+        proc = await asyncio.create_subprocess_exec(sys.executable, *args, cwd=cwd, env=env)
+        return await proc.wait()
+
+    return asyncio.run(go())
 
 
 class PackageData(unittest.TestCase):
