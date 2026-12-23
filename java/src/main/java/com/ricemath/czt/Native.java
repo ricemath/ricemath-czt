@@ -46,44 +46,112 @@ final class Native {
     private Native() {
     }
 
-    private static String fileName() {
-        String os = System.getProperty("os.name", "").toLowerCase(Locale.ROOT);
+    /**
+     * The operating system name of the jar folder.
+     *
+     * @param osName the value of the property os.name
+     * @return linux, macos or windows; any other system gives its lower-case name
+     */
+    static String osKey(String osName) {
+        String os = osName.toLowerCase(Locale.ROOT);
         if (os.contains("win")) {
+            return "windows";
+        }
+        if (os.contains("mac") || os.contains("darwin")) {
+            return "macos";
+        }
+        if (os.contains("linux")) {
+            return "linux";
+        }
+        return os.replace(' ', '_');
+    }
+
+    /**
+     * The processor name of the jar folder.
+     *
+     * @param archName the value of the property os.arch
+     * @return x86_64, aarch64; any other processor gives its lower-case name
+     */
+    static String archKey(String archName) {
+        String arch = archName.toLowerCase(Locale.ROOT);
+        if (arch.equals("amd64") || arch.equals("x86_64") || arch.equals("x64")) {
+            return "x86_64";
+        }
+        if (arch.equals("arm64") || arch.equals("aarch64")) {
+            return "aarch64";
+        }
+        return arch;
+    }
+
+    /**
+     * The file name of the C library.
+     *
+     * @param os the operating system name from {@link #osKey}
+     * @return the file name
+     */
+    static String fileName(String os) {
+        if (os.equals("windows")) {
             return "ricemath_czt_capi.dll";
         }
-        if (os.contains("mac")) {
+        if (os.equals("macos")) {
             return "libricemath_czt_capi.dylib";
         }
         return "libricemath_czt_capi.so";
     }
 
+    /**
+     * The message for a platform that no file serves.
+     *
+     * @param platform the platform name, for example linux-x86_64
+     * @param file the file name of the C library
+     * @return the message
+     */
+    static String missingMessage(String platform, String file) {
+        return "Cannot load the C library for the platform " + platform + ". The jar holds no file"
+                + " native/" + platform + "/" + file + ". Set the system property ricemath.czt.lib"
+                + " or the environment variable RICEMATH_CZT_LIB to the file " + file + ".";
+    }
+
+    /**
+     * Load the C library.
+     *
+     * @param path the path from the property or the environment, or null
+     * @param osName the value of os.name
+     * @param archName the value of os.arch
+     * @return the symbols of the library
+     */
     @SuppressWarnings("restricted")
-    private static SymbolLookup load() {
-        String file = fileName();
-        String path = System.getProperty("ricemath.czt.lib");
-        if (path == null || path.isEmpty()) {
-            path = System.getenv("RICEMATH_CZT_LIB");
-        }
+    static SymbolLookup load(String path, String osName, String archName) {
+        String os = osKey(osName);
+        String platform = os + "-" + archKey(archName);
+        String file = fileName(os);
         try {
             if (path != null && !path.isEmpty()) {
                 return SymbolLookup.libraryLookup(Path.of(path), Arena.global());
             }
-            try (InputStream in = Native.class.getResourceAsStream("/native/" + file)) {
+            try (InputStream in = Native.class.getResourceAsStream("/native/" + platform + "/" + file)) {
                 if (in != null) {
                     Path dir = Files.createTempDirectory("ricemath-czt");
                     Path target = dir.resolve(file);
-                    Files.copy(in, target);
-                    target.toFile().deleteOnExit();
+                    // The exit hook removes the last registered path first: the folder goes first in the list.
                     dir.toFile().deleteOnExit();
+                    target.toFile().deleteOnExit();
+                    Files.copy(in, target);
                     return SymbolLookup.libraryLookup(target, Arena.global());
                 }
             }
             return SymbolLookup.libraryLookup(file, Arena.global());
         } catch (IOException | IllegalArgumentException error) {
-            throw new IllegalStateException("Cannot load the C library. Set the system property"
-                    + " ricemath.czt.lib or the environment variable RICEMATH_CZT_LIB to the file "
-                    + file + ".", error);
+            throw new IllegalStateException(missingMessage(platform, file), error);
         }
+    }
+
+    private static SymbolLookup load() {
+        String path = System.getProperty("ricemath.czt.lib");
+        if (path == null || path.isEmpty()) {
+            path = System.getenv("RICEMATH_CZT_LIB");
+        }
+        return load(path, System.getProperty("os.name", ""), System.getProperty("os.arch", ""));
     }
 
     private static MemoryLayout layoutOf(Object arg) {

@@ -5,6 +5,7 @@
 - Faster fast transform: the sine and cosine of the twiddles are computed once per 64 twiddles, not once per butterfly. The results are bit-identical.
 - `fortran/`: iso_c_binding module for all C functions in both precisions, with optional uncertainty and status errors.
 - Prebuilt C library archives for Linux, macOS and Windows (x86_64 and aarch64) on each `v*` or `c-v*` tag.
+- `java/`: Maven jar `com.ricemath:ricemath-czt` with the C library for six platforms, and the workflow `maven.yml` that publishes on a `v*` tag.
 - `frft` and `frft_inverse`: fractional Fourier sums and the inverse DFT.
 - `dtft_band`: a spectrum in cycles per sample for real or complex input.
 - `czt_batch`: consecutive rows share chirps and the kernel FFT.

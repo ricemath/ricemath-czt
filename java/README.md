@@ -12,7 +12,34 @@ It needs Java 22 or later. It uses no JNI and no other package.
 
 ## Install
 
-Build the C library from the repository root, then compile the package:
+Add one dependency. The jar holds the C library, so you install no C library.
+
+Maven:
+
+```xml
+<dependency>
+  <groupId>com.ricemath</groupId>
+  <artifactId>ricemath-czt</artifactId>
+  <version>0.0.0</version>
+</dependency>
+```
+
+Gradle:
+
+```groovy
+implementation 'com.ricemath:ricemath-czt:0.0.0'
+```
+
+The jar holds the C library for these platforms, in `native/<os>-<arch>/`:
+
+- `linux-x86_64`, `linux-aarch64`
+- `macos-x86_64`, `macos-aarch64`
+- `windows-x86_64`, `windows-aarch64`
+
+The loader writes the file to a private temporary folder, loads it and removes it at the end.
+On another platform the error names the platform and the property `ricemath.czt.lib`.
+
+To build from the sources, build the C library from the repository root, then compile the package:
 
 ```sh
 cargo build --offline --locked --release --manifest-path capi/Cargo.toml
@@ -24,7 +51,7 @@ The library finds the C library file in this order:
 
 1. The system property `ricemath.czt.lib`, a path to the file.
 2. The environment variable `RICEMATH_CZT_LIB`, a path to the file.
-3. A file packed in the jar, under `/native/`.
+3. The file of your platform in the jar, under `/native/<os>-<arch>/`.
 4. The system library path.
 
 The file is `libricemath_czt_capi.so` on Linux, `libricemath_czt_capi.dylib` on macOS
