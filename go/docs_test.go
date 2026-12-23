@@ -9,9 +9,18 @@ import (
 
 const outputMarker = "<!-- expected output of go/example_test.go -->"
 
-func readText(t *testing.T, path string) string {
+func readDoc(t *testing.T) string {
 	t.Helper()
-	b, err := os.ReadFile(path)
+	b, err := os.ReadFile("../docs/go.md")
+	if err != nil {
+		t.Fatal(err)
+	}
+	return string(b)
+}
+
+func readExample(t *testing.T) string {
+	t.Helper()
+	b, err := os.ReadFile("example_test.go")
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -31,13 +40,13 @@ func dedent(lines []string) string {
 // Output lines of each example that has such a part.
 func markedParts(t *testing.T, src string) (code []string, output []string) {
 	t.Helper()
-	var cur, outs []string
+	cur, outs := make([]string, 0, 16), make([]string, 0, 16)
 	marked, inCode, inOutput := false, false, false
 	flush := func() {
 		if marked {
 			output = append(output, outs...)
 		}
-		cur, outs, marked, inCode, inOutput = nil, nil, false, false, false
+		cur, outs, marked, inCode, inOutput = cur[:0], outs[:0], false, false, false
 	}
 	for _, line := range strings.Split(src, "\n") {
 		trimmed := strings.TrimSpace(line)
@@ -46,7 +55,7 @@ func markedParts(t *testing.T, src string) (code []string, output []string) {
 			flush()
 		case trimmed == "// docs:start":
 			inCode, marked = true, true
-			cur = nil
+			cur = cur[:0]
 		case trimmed == "// docs:end":
 			inCode = false
 			code = append(code, dedent(cur))
@@ -65,13 +74,14 @@ func markedParts(t *testing.T, src string) (code []string, output []string) {
 }
 
 func TestDocsGoHoldsTheExample(t *testing.T) {
-	doc := readText(t, "../docs/go.md")
-	code, output := markedParts(t, readText(t, "example_test.go"))
+	doc := readDoc(t)
+	code, output := markedParts(t, readExample(t))
 	if len(code) != 2 {
 		t.Fatalf("marked parts %d, want 2", len(code))
 	}
-	var blocks []string
-	for _, m := range regexp.MustCompile("(?s)```go\n(.*?)```").FindAllStringSubmatch(doc, -1) {
+	matches := regexp.MustCompile("(?s)```go\n(.*?)```").FindAllStringSubmatch(doc, -1)
+	blocks := make([]string, 0, len(matches))
+	for _, m := range matches {
 		blocks = append(blocks, dedent(strings.Split(strings.TrimRight(m[1], "\n"), "\n")))
 	}
 	for _, c := range code {
@@ -109,7 +119,7 @@ func TestDocsGoHoldsTheExample(t *testing.T) {
 }
 
 func TestDocsGoNamesEveryFunction(t *testing.T) {
-	doc := readText(t, "../docs/go.md")
+	doc := readDoc(t)
 	names := []string{
 		"Direct", "ScratchLen", "Czt", "Batch", "Spiral", "BandFrequencies",
 		"ZoomFft", "Frft", "FrftInverse", "DtftBand", "U", "FrftU",
