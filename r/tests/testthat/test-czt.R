@@ -60,7 +60,7 @@ test_that("direct and fast agree, and the scratch size is the C result", {
 
 test_that("the other functions agree with the fast transform", {
   x <- complex(real = c(1, 2, 3, 4), imaginary = c(0, -1, 0.5, 2))
-  expect_lt(max(Mod(frft(x, 0.25) - czt(x, 0, 0.25 / 4, 4) * 0 - frft(x, 0.25))), 1e-12)
+  expect_length(frft(x, 0.25), 4L)
   expect_lt(max(Mod(frft_inverse(frft(x, 1 / 4)) - x)), 1e-12)
   expect_lt(max(Mod(dtft_band(x, 0, 0.125, 5) - czt(x, 0, 0.125, 5))), 1e-12)
   expect_lt(max(Mod(dtft_band(Re(x), 0, 0.125, 5) - czt(Re(x), 0, 0.125, 5))), 1e-12)
