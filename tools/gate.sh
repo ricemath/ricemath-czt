@@ -319,7 +319,7 @@ need octave
 need mkoctfile
 cargo build --offline --locked $J --release -p ricemath-czt-capi
 mkdir -p target/matlab
-CFLAGS="-std=c99 -Wall -Wextra -Werror" mkoctfile --mex -Icapi/include -Imatlab/src -Imatlab/generated matlab/src/mex_core.c target/release/libricemath_czt_capi.a -ldl -lpthread -lm -o target/matlab/ricemath_czt_mex.mex
+CFLAGS="-std=c99 -O2 -Wall -Wextra -Werror" mkoctfile --mex -Icapi/include -Imatlab/src -Imatlab/generated matlab/src/mex_core.c target/release/libricemath_czt_capi.a -ldl -lpthread -lm -o target/matlab/ricemath_czt_mex.mex
 cargo run --offline --locked $J --quiet -p ricemath-czt-wasm --example fixture_results > target/matlab/fixture_results.tsv
 RICEMATH_CZT_RESULTS="$PWD/target/matlab/fixture_results.tsv" octave --no-gui --no-window-system --norc --quiet --eval "addpath('matlab/src', 'matlab/generated', 'target/matlab', 'matlab/tests'); exit(run_tests())"
 
