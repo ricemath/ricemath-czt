@@ -1,6 +1,19 @@
 # ricemath-czt
 
-Chirp z-transform for f32 and f64: the spectrum on any arc or spiral of the z-plane, and a zoom into one frequency band with as many points as you want. no_std, no allocation, bit-identical on every platform through libm.
+This library finds which [frequencies](https://en.wikipedia.org/wiki/Frequency) a sampled signal contains, and it lets you pick the frequencies yourself. You can look at a narrow band in fine detail, or follow a spiral in the [complex plane](https://en.wikipedia.org/wiki/Complex_plane), and not only the usual evenly spaced list of the [discrete Fourier transform](https://en.wikipedia.org/wiki/Discrete_Fourier_transform).
+
+It is a [chirp z-transform](https://en.wikipedia.org/wiki/Chirp_Z-transform) for f32 and f64. It is no_std, uses no allocation and gives the same bits on every platform through libm.
+
+**What you can do with it:**
+- Find the spectrum of a signal at any list of equally spaced frequencies: `czt`, or `czt_direct` for a short input.
+- Zoom into one band of a real signal with as many points as you want: `zoom_fft`, with `band_frequencies` for the axis.
+- Get the discrete Fourier transform and its inverse: `frft` and `frft_inverse`.
+- Take the spectrum of real or complex samples on a band: `dtft_band`.
+- Transform many signals of the same length in one call: `czt_batch`.
+- Look at points on a spiral: `czt_spiral`.
+- Find the uncertainty of each output value: `czt_u`, `zoom_fft_u`, `frft_u`, `dtft_band_u` and `amplitude_phase_u`.
+
+See the [library page](docs/pages/functions.md) for plain-words explanations, drawings and the details of each function.
 
 ## Status
 

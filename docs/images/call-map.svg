@@ -1,0 +1,49 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 640 430" width="640" height="430" role="img" font-family="sans-serif" font-size="14" fill="currentColor">
+<title>Which function builds on which</title>
+<desc>A map of the functions of the library. czt is in the centre. dtft_band, frft, frft_inverse and zoom_fft call czt. czt_batch gives the same result as czt for each row. czt_direct gives the same result as czt, slowly. band_frequencies gives the frequency grid of zoom_fft. czt_scratch_len sizes the scratch buffer of czt. The functions that end in _u call the plain function and add uncertainties. amplitude_phase_u takes one result of them. czt_spiral is a separate function for a spiral. Illustration, not to scale.</desc>
+<defs><marker id="ah" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0 L10 5 L0 10 z" fill="#8a8a8a"/></marker></defs>
+<g fill="none" stroke="#8a8a8a" stroke-width="1.8" marker-end="url(#ah)">
+<path d="M 150 120 L 250 170"/>
+<path d="M 150 180 L 250 182"/>
+<path d="M 150 240 L 250 195"/>
+<path d="M 490 120 L 390 170"/>
+<path d="M 320 76 L 320 160"/>
+<path d="M 320 284 L 320 206"/>
+</g>
+<g fill="none" stroke="#8a8a8a" stroke-width="1.8" stroke-dasharray="6 4" marker-end="url(#ah)">
+<path d="M 490 180 L 392 182"/>
+<path d="M 85 300 L 252 198"/>
+<path d="M 555 70 L 555 98"/>
+<path d="M 320 340 L 320 360"/>
+</g>
+<g fill="none" stroke="currentColor" stroke-width="1.5">
+<rect x="250" y="160" width="140" height="44" rx="6" stroke="#e08a00" stroke-width="3"/>
+<rect x="250" y="36" width="140" height="40" rx="6"/>
+<rect x="20" y="100" width="130" height="40" rx="6"/>
+<rect x="20" y="160" width="130" height="40" rx="6"/>
+<rect x="20" y="220" width="130" height="40" rx="6"/>
+<rect x="490" y="100" width="130" height="40" rx="6"/>
+<rect x="490" y="160" width="130" height="40" rx="6"/>
+<rect x="490" y="30" width="130" height="40" rx="6"/>
+<rect x="20" y="300" width="130" height="40" rx="6"/>
+<rect x="490" y="300" width="130" height="40" rx="6"/>
+<rect x="170" y="284" width="300" height="56" rx="6"/>
+<rect x="240" y="362" width="160" height="40" rx="6"/>
+</g>
+<g text-anchor="middle">
+<text x="320" y="187" font-weight="bold">czt</text>
+<text x="320" y="61">czt_scratch_len</text>
+<text x="85" y="125">dtft_band</text>
+<text x="85" y="185">frft</text>
+<text x="85" y="245">frft_inverse</text>
+<text x="555" y="125">zoom_fft</text>
+<text x="555" y="185">czt_batch</text>
+<text x="555" y="55">band_frequencies</text>
+<text x="85" y="325">czt_direct</text>
+<text x="555" y="325">czt_spiral</text>
+<text x="320" y="308">czt_u, frft_u,</text>
+<text x="320" y="328">dtft_band_u, zoom_fft_u</text>
+<text x="320" y="387">amplitude_phase_u</text>
+</g>
+<text x="20" y="420">Solid arrow: calls. Dashed arrow: same result, same grid, or takes its input from.</text>
+</svg>
