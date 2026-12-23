@@ -40,7 +40,7 @@ func TestErrors(t *testing.T) {
 			t.Errorf("text %q, want %q", c.err.Error(), c.text)
 		}
 		for _, s := range sentinels {
-			if got, want := errors.Is(w, s), s == c.self; got != want {
+			if got, want := errors.Is(w, s), errors.Is(c.self, s); got != want {
 				t.Errorf("%v Is %v = %v", c.err, s, got)
 			}
 		}

@@ -6,6 +6,7 @@ import (
 	"fmt"
 	"math"
 	"os"
+	"path/filepath"
 	"strconv"
 	"strings"
 )
@@ -18,7 +19,7 @@ type Table struct {
 
 // Read reads a fixture file. Lines that start with # are skipped.
 func Read(path string) (*Table, error) {
-	f, err := os.Open(path) //nolint:gosec // the path comes from the test code
+	f, err := os.Open(filepath.Clean(path))
 	if err != nil {
 		return nil, err
 	}
