@@ -105,6 +105,16 @@ python3 -I java/check_pom.py "$PWD"
 JAVADOC_LOG="$(javadoc -Xdoclint:all -d "$JAVA_OUT/doc" -sourcepath java/src/main/java com.ricemath.czt 2>&1)" || { echo "$JAVADOC_LOG"; exit 1; }
 if printf '%s\n' "$JAVADOC_LOG" | grep -qi 'warning'; then printf '%s\n' "$JAVADOC_LOG"; exit 1; fi
 
+step "C# assembly RiceMath.Czt (dotnet build, format, tests)"
+command -v dotnet >/dev/null 2>&1 || { echo "ERROR: required tool dotnet is not installed"; exit 1; }
+cargo build --offline --locked $J --release --manifest-path capi/Cargo.toml
+case "$(uname -s)" in Darwin) CS_EXT=dylib ;; *) CS_EXT=so ;; esac
+# The nuget.config of csharp/ lists no package source, so the restore needs no network.
+dotnet build csharp/tests/RiceMath.Czt.Tests.csproj -c Release --nologo -warnaserror
+dotnet format csharp/src/RiceMath.Czt.csproj --verify-no-changes --no-restore
+dotnet format csharp/tests/RiceMath.Czt.Tests.csproj --verify-no-changes --no-restore
+RICEMATH_CZT_LIB="$PWD/target/release/libricemath_czt_capi.$CS_EXT" dotnet target/csharp/bin/RiceMath.Czt.Tests/Release/net10.0/RiceMath.Czt.Tests.dll "$PWD"
+
 step "shell lint v1"
 for f in $(find tools -name '*.sh' | sort); do bash -n "$f"; done
 

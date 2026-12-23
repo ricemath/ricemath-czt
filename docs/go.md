@@ -14,7 +14,7 @@ For plain-words explanations of each function, see [docs/pages/functions.md](pag
 | 2 | `Czt`, `Batch`, `ScratchLen` | done |
 | 3 | Band, spiral, zoom and uncertainty functions | done |
 | 4 | This document, a checked example, the README line | done |
-| 5 | A cgo package | planned |
+| 5 | A cgo package | done |
 
 ## Use
 
@@ -147,3 +147,24 @@ out[3] = 0.6173165676 +0.9238795325i
 invalid input: start (must be from -1 to 1 cycles for each sample)
 length: x has 0, expected 1
 ```
+
+## cgo package
+
+The optional package `cztcgo` (directory `go/cgo/`) gives the Rust results themselves through the C library of `capi/`.
+
+- Import path: `github.com/ricemath/ricemath-czt/go/cgo`.
+- It needs cgo and a C compiler. Build the static library first: `cargo build --release -p ricemath-czt-capi`.
+- It has the names and signatures of package `czt`; the `float32` forms have the suffix `F32`.
+- With `CGO_ENABLED=0` only the package comment is built.
+- A test checks that cgo and pure Go agree on every row of `tests/fixtures/values.tsv`.
+
+Benchmarks of one run (`go test -bench . ./cgo/`, Intel Xeon E5-2699 v4):
+
+| Benchmark | ns/op |
+|---|---|
+| BenchmarkFrftGo | 4893 |
+| BenchmarkFrftCgo | 5812 |
+| BenchmarkCztDirectGo | 423 |
+| BenchmarkCztDirectCgo | 981 |
+
+Which package to choose: use the pure Go package `czt` by default. It is faster on these sizes and needs no C build. Use `cztcgo` only when you need the exact Rust results.
