@@ -1,4 +1,5 @@
 --  The Ada port of the ricemath-czt crate. An error is a value, not an exception.
+
 package Ricemath_Czt
   with SPARK_Mode => On
 is
@@ -37,7 +38,8 @@ is
    end record;
 
    function Invalid_Input_Error (Name, Reason : String) return Error;
-   function Length_Error (Name : String; Expected, Found : Natural) return Error;
+   function Length_Error
+     (Name : String; Expected, Found : Natural) return Error;
    function Overflow_Error (Function_Name : String) return Error;
    function Write_Error return Error;
 

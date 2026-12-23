@@ -1,8 +1,9 @@
 --  The public structs of the crate, generic over the float type.
+
 generic
    type Real is digits <>;
-package Ricemath_Czt.Generic_Types
-  with SPARK_Mode => Off  --  float arithmetic is not proved
+package Ricemath_Czt.Generic_Types with
+    SPARK_Mode => Off  --  float arithmetic is not proved
 is
 
    --  A complex number: the real part first.

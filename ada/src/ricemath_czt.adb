@@ -1,6 +1,7 @@
 with Ada.Strings.Fixed;
 
 --  The body uses string images of numbers, which SPARK does not prove.
+
 package body Ricemath_Czt
   with SPARK_Mode => Off
 is
@@ -30,7 +31,8 @@ is
          Input_Reason => Make (Reason, Max_Reason_Length));
    end Invalid_Input_Error;
 
-   function Length_Error (Name : String; Expected, Found : Natural) return Error is
+   function Length_Error
+     (Name : String; Expected, Found : Natural) return Error is
    begin
       return
         (Kind        => Length,
@@ -57,16 +59,18 @@ is
          when Invalid_Input =>
             return Image (E.Input_Name) & ": " & Image (E.Input_Reason);
 
-         when Length =>
+         when Length        =>
             return
               Image (E.Length_Name)
-              & ": length " & Number (E.Found)
-              & ", expected " & Number (E.Expected);
+              & ": length "
+              & Number (E.Found)
+              & ", expected "
+              & Number (E.Expected);
 
-         when Overflow =>
+         when Overflow      =>
             return Image (E.Function_Name) & ": the value does not fit";
 
-         when Write =>
+         when Write         =>
             return "the writer reported an error";
       end case;
    end Message;
