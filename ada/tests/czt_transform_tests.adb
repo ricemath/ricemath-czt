@@ -45,20 +45,26 @@ package body Czt_Transform_Tests is
       Data   : constant Table := Read (Values_Path);
       Rows   : constant Row_Vectors.Vector := Czt_Replay.Rows (Data, "czt");
       Factor : constant Long_Float :=
-        (if Use_Direct then Czt_Replay.Direct_Factor
+        (if Use_Direct
+         then Czt_Replay.Direct_Factor
          else Czt_Replay.Czt_Factor);
    begin
       Assert (Natural (Rows.Length) > 25, "enough czt rows");
       for Row of Rows loop
          declare
-            Args    : constant Field_Vectors.Vector := Split (Field (Row, 2), ';');
+            Args    : constant Field_Vectors.Vector :=
+              Split (Field (Row, 2), ';');
             M       : constant Natural := Natural'Value (Field_Of (Args, 3));
             X       : constant Complex_Array := Signal_Of (Field_Of (Args, 4));
-            Start   : constant Real := Help.From_F64 (Number (Field_Of (Args, 1)));
-            Step    : constant Real := Help.From_F64 (Number (Field_Of (Args, 2)));
+            Start   : constant Real :=
+              Help.From_F64 (Number (Field_Of (Args, 1)));
+            Step    : constant Real :=
+              Help.From_F64 (Number (Field_Of (Args, 2)));
             Output  : Complex_Array (0 .. M - 1) := [others => Zeros_Cache];
-            Scratch : Complex_Array
-              (0 .. Natural'Max (Fast.Czt_Scratch_Len (X'Length, M), 1) - 1) :=
+            Scratch :
+              Complex_Array
+                (0
+                 .. Natural'Max (Fast.Czt_Scratch_Len (X'Length, M), 1) - 1) :=
                 [others => Zeros_Cache];
             Done    : Outcome;
             Expect  : constant Field_Vectors.Vector :=
@@ -83,11 +89,10 @@ package body Czt_Transform_Tests is
                     (Help.To_F64 (Output (K).Re),
                      Number (Field (Expect, 2 * K + 1)),
                      Limit)
-                  and then
-                    Czt_Replay.Within
-                      (Help.To_F64 (Output (K).Im),
-                       Number (Field (Expect, 2 * K + 2)),
-                       Limit),
+                  and then Czt_Replay.Within
+                             (Help.To_F64 (Output (K).Im),
+                              Number (Field (Expect, 2 * K + 2)),
+                              Limit),
                   "a value is outside the limit");
             end loop;
          end;
@@ -111,12 +116,19 @@ package body Czt_Transform_Tests is
       Output  : Complex_Array (0 .. 1) := [others => Zero];
       Scratch : Complex_Array (0 .. 7) := [others => Zero];
       Short   : Complex_Array (0 .. 2) := [others => Zero];
+      Empty   : Complex_Array (1 .. 0) := [others => Zero];
       Done    : Outcome;
    begin
       Done := Direct.Czt_Direct (None, 0.0, 0.5, Output);
-      Assert (not Done.Ok and then Message (Done.Failure) = "x: length 0, expected 1", "direct empty");
-      Done := Direct.Czt_Direct ([0 => (Re => Nan, Im => 0.0)], 0.0, 0.5, Output);
-      Assert (not Done.Ok and then Message (Done.Failure) = "x: must be finite", "direct nan");
+      Assert
+        (not Done.Ok
+         and then Message (Done.Failure) = "x: length 0, expected 1",
+         "direct empty");
+      Done :=
+        Direct.Czt_Direct ([0 => (Re => Nan, Im => 0.0)], 0.0, 0.5, Output);
+      Assert
+        (not Done.Ok and then Message (Done.Failure) = "x: must be finite",
+         "direct nan");
       Done := Direct.Czt_Direct (One, 1.5, 0.5, Output);
       Assert
         (not Done.Ok
@@ -132,12 +144,16 @@ package body Czt_Transform_Tests is
       Assert (Output = [Zero, Zero], "direct output unchanged");
       Done := Fast.Czt (None, 0.0, 0.5, Output, Scratch);
       Assert (not Done.Ok and then Done.Failure.Kind = Length, "czt empty");
-      Done := Fast.Czt ([0 => (Re => Nan, Im => 0.0)], 0.0, 0.5, Output, Scratch);
-      Assert (not Done.Ok and then Done.Failure.Kind = Invalid_Input, "czt nan");
+      Done :=
+        Fast.Czt ([0 => (Re => Nan, Im => 0.0)], 0.0, 0.5, Output, Scratch);
+      Assert
+        (not Done.Ok and then Done.Failure.Kind = Invalid_Input, "czt nan");
       Done := Fast.Czt (One, 2.0, 0.5, Output, Scratch);
-      Assert (not Done.Ok and then Done.Failure.Kind = Invalid_Input, "czt start");
+      Assert
+        (not Done.Ok and then Done.Failure.Kind = Invalid_Input, "czt start");
       Done := Fast.Czt (One, 0.0, -2.0, Output, Scratch);
-      Assert (not Done.Ok and then Done.Failure.Kind = Invalid_Input, "czt step");
+      Assert
+        (not Done.Ok and then Done.Failure.Kind = Invalid_Input, "czt step");
       Done := Fast.Czt (One, 0.0, 0.5, Output, Short);
       Assert
         (not Done.Ok
@@ -148,7 +164,7 @@ package body Czt_Transform_Tests is
       Assert (Fast.Czt_Scratch_Len (2, 2) = 8, "scratch length 2");
       Assert (Fast.Czt_Scratch_Len (0, 2) = 0, "scratch length of 0");
       Assert (Fast.Czt_Scratch_Len (Natural'Last, 2) = 0, "scratch overflow");
-      Done := Fast.Czt (One, 0.0, 0.5, Short (1 .. 0), Short);
+      Done := Fast.Czt (One, 0.0, 0.5, Empty, Scratch);
       Assert (Done.Ok, "an empty output is valid");
    end Input_Rules;
 
@@ -187,11 +203,19 @@ package body Czt_Transform_Tests is
          Assert (Row = Output (4 * R .. 4 * R + 3), "row has the bits of czt");
       end loop;
       Done := Fast.Czt_Batch (X, 0, 0.1, 0.3, Output, Scratch);
-      Assert (not Done.Ok and then Message (Done.Failure) = "n: must be positive", "n");
+      Assert
+        (not Done.Ok and then Message (Done.Failure) = "n: must be positive",
+         "n");
       Done := Fast.Czt_Batch (X (0 .. 6), 5, 0.1, 0.3, Output, Scratch);
-      Assert (not Done.Ok and then Message (Done.Failure) = "x: length 7, expected 5", "x");
+      Assert
+        (not Done.Ok
+         and then Message (Done.Failure) = "x: length 7, expected 5",
+         "x");
       Done := Fast.Czt_Batch (X, 5, 0.1, 0.3, Output (0 .. 4), Scratch);
-      Assert (not Done.Ok and then Message (Done.Failure) = "out: length 5, expected 3", "out");
+      Assert
+        (not Done.Ok
+         and then Message (Done.Failure) = "out: length 5, expected 3",
+         "out");
       Done := Fast.Czt_Batch (X, 5, 0.1, 0.3, Output, Scratch (0 .. 9));
       Assert
         (not Done.Ok
@@ -215,35 +239,48 @@ package body Czt_Transform_Tests is
          begin
             for Case_Index in Starts'Range loop
                declare
-                  M    : constant Natural := Counts (Case_Index);
+                  M        : constant Natural := Counts (Case_Index);
                   Fast_Out : Complex_Array (0 .. M - 1) := [others => Zero];
-                  Slow : Complex_Array (0 .. M - 1) := [others => Zero];
-                  Work : Complex_Array (0 .. Fast.Czt_Scratch_Len (N, M) - 1);
+                  Slow     : Complex_Array (0 .. M - 1) := [others => Zero];
+                  Work     :
+                    Complex_Array (0 .. Fast.Czt_Scratch_Len (N, M) - 1);
                begin
-                  Done := Fast.Czt (X, Starts (Case_Index), Steps (Case_Index), Fast_Out, Work);
+                  Done :=
+                    Fast.Czt
+                      (X,
+                       Starts (Case_Index),
+                       Steps (Case_Index),
+                       Fast_Out,
+                       Work);
                   Assert (Done.Ok, "fast is valid");
-                  Done := Direct.Czt_Direct (X, Starts (Case_Index), Steps (Case_Index), Slow);
+                  Done :=
+                    Direct.Czt_Direct
+                      (X, Starts (Case_Index), Steps (Case_Index), Slow);
                   Assert (Done.Ok, "direct is valid");
                   for K in Slow'Range loop
-                     Assert (Close (Fast_Out (K), Slow (K), 1.0e-11), "fast and direct differ");
+                     Assert
+                       (Close (Fast_Out (K), Slow (K), 1.0e-11),
+                        "fast and direct differ");
                   end loop;
                end;
             end loop;
          end;
       end loop;
       declare
-         X    : constant Complex_Array := Signal (4096, 7);
-         Step : constant Real := 0.0002;
+         X        : constant Complex_Array := Signal (4096, 7);
+         Step     : constant Real := 0.0002;
          Fast_Out : Complex_Array (0 .. 4095) := [others => Zero];
-         Slow : Complex_Array (0 .. 2) := [others => Zero];
-         Work : Complex_Array (0 .. Fast.Czt_Scratch_Len (4096, 4096) - 1);
+         Slow     : Complex_Array (0 .. 2) := [others => Zero];
+         Work     : Complex_Array (0 .. Fast.Czt_Scratch_Len (4096, 4096) - 1);
       begin
          Done := Fast.Czt (X, 0.1, Step, Fast_Out, Work);
          Assert (Done.Ok, "fast 4096 is valid");
          Done := Direct.Czt_Direct (X, 0.1 + 4093.0 * Step, Step, Slow);
          Assert (Done.Ok, "direct 4096 is valid");
          for K in Slow'Range loop
-            Assert (Close (Fast_Out (4093 + K), Slow (K), 1.0e-9), "the phase is lost");
+            Assert
+              (Close (Fast_Out (4093 + K), Slow (K), 1.0e-9),
+               "the phase is lost");
          end loop;
       end;
    end Agrees_With_Direct;
@@ -281,7 +318,8 @@ package body Czt_Transform_Tests is
                      P  : constant Natural := Data'First + Block * Size + J;
                      Q  : constant Natural := P + Size / 2;
                      SC : constant Help.Sin_Cos_Result :=
-                       Help.Sin_Cos (Help.From_F64 (2.0 * Ada.Numerics.Pi * Turns));
+                       Help.Sin_Cos
+                         (Help.From_F64 (2.0 * Ada.Numerics.Pi * Turns));
                      T  : constant Complex :=
                        Data (Q)
                        * Complex'

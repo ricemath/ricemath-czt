@@ -135,12 +135,12 @@ is
       Source : Natural;
       Target : Natural;
    begin
-      if Len < 2 or else (Len and (Len - 1)) /= 0 then
-         return;
-      end if;
       while 2**Bits < Len loop
          Bits := Bits + 1;
       end loop;
+      if Len < 2 or else 2**Bits /= Len then
+         return;
+      end if;
       for I in 0 .. Len - 1 loop
          Source := I;
          Target := 0;
@@ -163,7 +163,8 @@ is
                SC : constant Help.Sin_Cos_Result :=
                  Help.Sin_Cos (Help.From_F64 (Tau_64 * Turns));
             begin
-               Twin := (Re => SC.Cos, Im => (if Forward then -SC.Sin else SC.Sin));
+               Twin :=
+                 (Re => SC.Cos, Im => (if Forward then -SC.Sin else SC.Sin));
             end;
             Turns := Turns + Step;
             for Block in 0 .. Len / Size - 1 loop
@@ -244,8 +245,7 @@ is
       Scratch (A0 .. A0 + Len - 1) := [others => Zero];
       for N in 0 .. X'Length - 1 loop
          Scratch (A0 + N) :=
-           X (X'First + N)
-           * Cis (0 - (Product (N, S * 2) + Square (N, T)));
+           X (X'First + N) * Cis (0 - (Product (N, S * 2) + Square (N, T)));
       end loop;
       Fill_Kernel (Scratch, B0, Len, X'Length, M, T);
       Fft (Scratch (A0 .. A0 + Len - 1), True);
@@ -265,8 +265,9 @@ is
 
    --  Validate the flat row layout without division by zero.
    procedure Batch_Shape
-     (Length, N, Output : Natural; Rows, M : out Natural; Failure : out Outcome)
-   is
+     (Length, N, Output : Natural;
+      Rows, M           : out Natural;
+      Failure           : out Outcome) is
    begin
       Rows := 0;
       M := 0;
@@ -318,12 +319,16 @@ is
          return Success;
       end if;
       Work := Czt_Scratch_Len (N, M);
-      Total := Long_Long_Integer (Work) + Long_Long_Integer (N) + Long_Long_Integer (M);
+      Total :=
+        Long_Long_Integer (Work)
+        + Long_Long_Integer (N)
+        + Long_Long_Integer (M);
       if Work = 0 or else Total > Long_Long_Integer (Natural'Last) then
          return Failed (Overflow_Error ("czt_batch"));
       end if;
       if Long_Long_Integer (Scratch'Length) < Total then
-         return Failed (Length_Error ("scratch", Natural (Total), Scratch'Length));
+         return
+           Failed (Length_Error ("scratch", Natural (Total), Scratch'Length));
       end if;
       Len := Work / 2;
       Out_Base := S0 + N;

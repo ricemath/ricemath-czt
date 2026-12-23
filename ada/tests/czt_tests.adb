@@ -32,15 +32,24 @@ package body Czt_Tests is
 
    package Float_Transform is new
      Czt_Transform_Tests
-       (Float, Float_Types, Float_Help, Float_Direct, Float_Fast);
+       (Float,
+        Float_Types,
+        Float_Help,
+        Float_Direct,
+        Float_Fast);
    package Long_Transform is new
      Czt_Transform_Tests
-       (Long_Float, Long_Types, Long_Help, Long_Direct, Long_Fast);
+       (Long_Float,
+        Long_Types,
+        Long_Help,
+        Long_Direct,
+        Long_Fast);
 
    Values_Path : constant String := "tests/fixtures/values.tsv";
 
    --  Rust tests/direct.rs czt_direct_replays_the_fixtures (f64 and f32).
-   procedure Test_Direct_Replay (T : in out AUnit.Test_Cases.Test_Case'Class) is
+   procedure Test_Direct_Replay (T : in out AUnit.Test_Cases.Test_Case'Class)
+   is
       pragma Unreferenced (T);
    begin
       Long_Transform.Replay_Direct;
