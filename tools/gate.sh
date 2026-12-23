@@ -201,6 +201,7 @@ RICEMATH_CZT_WASM="$PWD/wasm/js/ricemath_czt.wasm" RICEMATH_CZT_RESULTS="$PWD/ta
 step "Excel: add-in build"
 if [ -f excel/tools/addin.mjs ]; then need tsc; node excel/tools/addin.mjs build target/excel/dist; else echo "SKIPPED: excel/tools/addin.mjs does not exist yet"; fi
 
+<<<<<<< HEAD
 XLL_CC=x86_64-w64-mingw32-gcc
 XLL_TARGET=x86_64-pc-windows-gnu
 XLL_LIB="target/$XLL_TARGET/release/libricemath_czt_capi.a"
@@ -235,5 +236,59 @@ need wine
 export WINEPREFIX="$PWD/target/xll/wine" WINEDEBUG=-all WINEDLLOVERRIDES="mscoree,mshtml=" XDG_RUNTIME_DIR="$PWD/target/xll/run"
 mkdir -p "$XDG_RUNTIME_DIR" && chmod 700 "$XDG_RUNTIME_DIR"
 wine target/xll/harness.exe target/xll/ricemath_czt.xll
+=======
+export PATH="$PATH:$HOME/.local/go/bin:$HOME/.local/bin:$HOME/go/bin"
+export GOTOOLCHAIN=local GOPROXY=off GOWORK=off GOFLAGS=
+have_go() {
+  if command -v go >/dev/null 2>&1; then return 0; fi
+  echo "SKIPPED: go is not installed; $1"
+  return 1
+}
+
+if have_go "Go build and vet"; then
+  step "Go: build, vet, standard library only (go/)"
+  test ! -e go/go.sum
+  ! grep -q '^require' go/go.mod
+  (cd go && go build ./... && go vet ./...)
+fi
+
+if have_go "Go format check"; then
+  step "Go: gofumpt -l and goimports -l print nothing"
+  for tool in gofumpt goimports; do
+    if ! command -v "$tool" >/dev/null 2>&1; then
+      echo "SKIPPED: $tool is not installed"
+    else
+      out=$("$tool" -l go)
+      if [ -n "$out" ]; then echo "FAILED: $tool lists:"; echo "$out"; exit 1; fi
+    fi
+  done
+fi
+
+if have_go "Go lint"; then
+  step "Go: staticcheck and golangci-lint"
+  if command -v staticcheck >/dev/null 2>&1; then (cd go && staticcheck ./...); else echo "SKIPPED: staticcheck is not installed"; fi
+  if command -v golangci-lint >/dev/null 2>&1; then (cd go && golangci-lint run ./...); else echo "SKIPPED: golangci-lint is not installed"; fi
+fi
+
+if have_go "Go tests"; then
+  step "Go: tests with the race detector, benchmarks once"
+  if command -v cc >/dev/null 2>&1; then
+    (cd go && CGO_ENABLED=1 go test -race -count=1 ./... && CGO_ENABLED=1 go test -run '^$' -bench . -benchtime 1x ./...)
+  else
+    echo "SKIPPED: cc is not installed; Go race detector and cgo package"
+    (cd go && CGO_ENABLED=0 go test -count=1 ./... && CGO_ENABLED=0 go test -run '^$' -bench . -benchtime 1x ./...)
+  fi
+fi
+
+if have_go "Go cross builds"; then
+  step "Go: cross builds linux/arm64 darwin/arm64 windows/amd64 js/wasm, big-endian linux/s390x"
+  for pair in linux/arm64 darwin/arm64 windows/amd64 js/wasm linux/s390x; do
+    goos=$(dirname "$pair")
+    goarch=$(basename "$pair")
+    (cd go && CGO_ENABLED=0 GOOS=$goos GOARCH=$goarch go build ./...)
+  done
+  (cd go && CGO_ENABLED=0 GOOS=linux GOARCH=s390x go vet ./...)
+fi
+>>>>>>> origin/dev-001
 
 printf '\nGATE GREEN\n'
