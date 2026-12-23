@@ -19,4 +19,5 @@ jobs:
       library-stem: ricemath_czt_capi
       package-kind: ctypes
       c-library-dir: capi
-      test-command: python -I -m unittest discover -s python/tests -v
+      test-command: >-
+        python -I -c 'import pyrmathczt, runpy; runpy.run_path("python/tests/test_czt.py", run_name="__main__")'

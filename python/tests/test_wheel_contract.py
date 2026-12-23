@@ -51,7 +51,7 @@ class WheelBuild(unittest.TestCase):
         library = _built_library()
         if library is None:
             self.skipTest("the C library is not built")
-        for tool in ("setuptools", "wheel"):
+        for tool in ("pip", "setuptools", "wheel"):
             if importlib.util.find_spec(tool) is None:
                 self.skipTest(f"build tool missing: {tool}")
         with tempfile.TemporaryDirectory() as tmp:
@@ -66,8 +66,7 @@ class WheelBuild(unittest.TestCase):
                 "-I", "-m", "pip", "wheel", "--no-deps",
                 "--no-build-isolation", "--no-index", "-w", str(out), str(work),
             ]
-            if _run(command, Path(tmp), os.environ.copy()) != 0:
-                self.skipTest("wheel build not possible offline")
+            self.assertEqual(_run(command, Path(tmp), os.environ.copy()), 0)
             wheels = list(out.glob("*.whl"))
             self.assertEqual(len(wheels), 1)
             empty = Path(tmp) / "empty"

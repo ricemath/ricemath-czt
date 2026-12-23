@@ -33,4 +33,6 @@ fn given_wheels_workflow_when_read_then_test_command_is_passed() {
     let text = read(".github/workflows/wheels.yml");
     assert!(text.contains("test-command:"));
     assert!(text.contains("package-kind: ctypes"));
+    assert!(text.contains("import pyrmathczt, runpy"));
+    assert!(text.contains("runpy.run_path(\"python/tests/test_czt.py\", run_name=\"__main__\")"));
 }
