@@ -95,9 +95,9 @@ fn given_maven_workflow_when_read_then_only_a_v_tag_publishes_and_actions_are_pi
     assert!(text.contains("tags: ['v*']"));
     assert!(text.contains("workflow_dispatch:"));
     assert!(text.contains("environment: maven-central"));
-    assert!(text.contains(
-        "if: github.event_name == 'push' && startsWith(github.ref, 'refs/tags/v')"
-    ));
+    assert!(
+        text.contains("if: github.event_name == 'push' && startsWith(github.ref, 'refs/tags/v')")
+    );
     assert_eq!(text.matches("environment:").count(), 1);
     assert!(text.contains("is not set in the environment maven-central"));
     assert!(text.contains("repo1.maven.org/maven2/com/ricemath/ricemath-czt"));
@@ -110,7 +110,10 @@ fn given_maven_workflow_when_read_then_only_a_v_tag_publishes_and_actions_are_pi
         assert!(!action.starts_with("ricemath/"), "{line}");
         let (_, id) = action.split_once('@').expect(line);
         let id = id.split_whitespace().next().unwrap();
-        assert!(id.len() == 40 && id.bytes().all(|b| b.is_ascii_hexdigit()), "{line}");
+        assert!(
+            id.len() == 40 && id.bytes().all(|b| b.is_ascii_hexdigit()),
+            "{line}"
+        );
     }
     assert!(uses >= 5);
 }
