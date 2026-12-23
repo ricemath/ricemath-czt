@@ -92,6 +92,17 @@ mkdir -p "$JAVA_OUT/classes" "$JAVA_OUT/test" "$JAVA_OUT/doc"
 javac --release 22 -Xlint:all -Werror -d "$JAVA_OUT/classes" $(find java/src/main/java -name '*.java' | sort)
 javac --release 22 -Xlint:all -Werror -cp "$JAVA_OUT/classes" -d "$JAVA_OUT/test" $(find java/src/test/java -name '*.java' | sort)
 java --enable-native-access=ALL-UNNAMED -Dricemath.czt.lib="$PWD/target/release/libricemath_czt_capi.so" -Drepo.root="$PWD" -cp "$JAVA_OUT/classes:$JAVA_OUT/test" CztTest
+java -cp "$JAVA_OUT/classes:$JAVA_OUT/test" com.ricemath.czt.NativeTest
+# Jar for this platform: classes plus native/<os>-<arch>/<file>. The replay runs from the jar alone.
+case "$(uname -s)" in Darwin) JAR_OS=macos; JAR_EXT=dylib ;; *) JAR_OS=linux; JAR_EXT=so ;; esac
+case "$(uname -m)" in arm64|aarch64) JAR_ARCH=aarch64 ;; *) JAR_ARCH=x86_64 ;; esac
+command -v jar >/dev/null 2>&1 || { echo "ERROR: required tool jar is not installed"; exit 1; }
+JAR_STAGE="$JAVA_OUT/jar-stage"
+mkdir -p "$JAR_STAGE/native/$JAR_OS-$JAR_ARCH"
+cp "target/release/libricemath_czt_capi.$JAR_EXT" "$JAR_STAGE/native/$JAR_OS-$JAR_ARCH/"
+jar --create --file "$JAVA_OUT/ricemath-czt.jar" -C "$JAVA_OUT/classes" . -C "$JAR_STAGE" native
+env -u RICEMATH_CZT_LIB -u LD_LIBRARY_PATH -u DYLD_LIBRARY_PATH java --enable-native-access=ALL-UNNAMED -Drepo.root="$PWD" -cp "$JAVA_OUT/ricemath-czt.jar:$JAVA_OUT/test" CztTest
+python3 -I java/check_pom.py "$PWD"
 JAVADOC_LOG="$(javadoc -Xdoclint:all -d "$JAVA_OUT/doc" -sourcepath java/src/main/java com.ricemath.czt 2>&1)" || { echo "$JAVADOC_LOG"; exit 1; }
 if printf '%s\n' "$JAVADOC_LOG" | grep -qi 'warning'; then printf '%s\n' "$JAVADOC_LOG"; exit 1; fi
 
