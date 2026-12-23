@@ -99,6 +99,32 @@ and the errors of each function.
 A bad `std_dev` (negative, not finite, or of the wrong length) gives `RM_CZT_INVALID_INPUT` or the length status,
 and `detail.name` is `std_dev`.
 
+## Fixture results file
+
+The program `wasm/examples/fixture_results.rs` runs every row of `tests/fixtures/values.tsv` through the Rust core.
+It prints the results to standard output. The Perl, MATLAB/Octave and XLL replays compare their result bits with it.
+Run it from the repository root:
+
+    cargo run --offline --locked --quiet -p ricemath-czt-wasm --example fixture_results
+
+The fields of a line are separated by tabs. A row has one `R` line:
+
+    R  type  function-number  name:case  arguments  results  status  detail
+
+The last line is `END` and the number of `R` lines.
+
+- `type` is `f64`, `f32`, or `text` (a function with text or integers only). The program writes `f64`.
+- `function-number` is the position of the function name in the sorted list of the names in the fixture file, from 0.
+- `name:case` has the function name and the case. The fixture file has no case name, so the case is the line number of the row.
+- A floating-point number is its bits as 16 (`f64`) or 8 (`f32`) hexadecimal digits.
+  An integer is `i` and its decimal digits. A text is `t` and its UTF-8 bytes as hexadecimal digits.
+  A complex number is two numbers. An empty list is `-`.
+- A slice argument is `n` and its length, then its elements.
+- `status` is the C status number (0 is success). `detail` is the name of the detail field that the C function sets, or `-`.
+
+A row that no public Rust function can run is listed by exact name in the constant `EXCEPTIONS` of the program, with the reason.
+The list is empty now. The program ends with a failure status when a result is outside the tolerance of the Rust tests.
+
 ## Example with uncertainty
 
 This snippet is not run by the gate. It prints the value and its uncertainty of one output:
