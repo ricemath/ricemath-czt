@@ -40,7 +40,8 @@ func ptr[P, T any](s []T) *P {
 	if len(s) == 0 {
 		return nil
 	}
-	return (*P)(unsafe.Pointer(&s[0]))}
+	return (*P)(unsafe.Pointer(&s[0]))
+}
 
 // ln gives the length of a slice as a C size.
 func ln[T any](s []T) C.size_t { return C.size_t(len(s)) }
