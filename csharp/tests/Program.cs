@@ -233,7 +233,7 @@ public static class Program
         Rejects(() => Spectrum.BandFrequencies(-1.0, 1.0, true, 3), CztErrorKind.InvalidInput, "low");
         Rejects(() => Spectrum.ZoomFft(new[] { 1.0 }, 0.0, 1.0, 0.0, false, 3), CztErrorKind.InvalidInput, "rate");
         Rejects(() => Spectrum.Czt(two, 0.0, 0.5, -1), CztErrorKind.InvalidInput, "m");
-        Rejects(() => Spectrum.Czt(one, 0.0, 0.5, 1), CztErrorKind.Length, "x");
+        Rejects(() => Spectrum.Czt(Array.Empty<Complex64>(), 0.0, 0.5, 1), CztErrorKind.Length, "x");
         Check(Spectrum.CztScratchLen(nuint.MaxValue / 2, nuint.MaxValue / 2) == null, "overflow gives null");
         Check(Spectrum.CztScratchLen(5, 4) == 16, "scratch of 5 and 4");
     }
