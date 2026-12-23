@@ -76,7 +76,7 @@ module ricemath_czt
   end interface
   public :: dtft_band
   interface dtft_band
-    module procedure dtft_band_impl, dtft_band_f32_impl
+    module procedure dtft_band_impl, dtft_band_f32_impl, dtft_band_real_impl, dtft_band_real_f32_impl
   end interface
   public :: dtft_band_real
   interface dtft_band_real
@@ -96,7 +96,7 @@ module ricemath_czt
   end interface
   public :: dtft_band_u
   interface dtft_band_u
-    module procedure dtft_band_u_impl, dtft_band_u_f32_impl
+    module procedure dtft_band_u_impl, dtft_band_u_f32_impl, dtft_band_real_u_impl, dtft_band_real_u_f32_impl
   end interface
   public :: dtft_band_real_u
   interface dtft_band_real_u
