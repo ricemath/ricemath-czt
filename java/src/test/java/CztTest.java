@@ -130,7 +130,7 @@ public final class CztTest {
                         v.add(Double.parseDouble(t));
                     }
                 }
-                double scale = Double.parseDouble(row[4]);
+                double scale = row[4].isEmpty() ? 0.0 : Double.parseDouble(row[4]);
                 double[] expected = numbers(row[3]);
                 double[] got;
                 double bound;
@@ -242,9 +242,9 @@ public final class CztTest {
         check(Czt.frftU(x, new double[8], 0.25).values().length == 8, "frftU");
         check(Czt.zoomFftU(new double[] {1, 2, 3, 4}, new double[4], 0.0, 0.25, 1.0, false, 2).values().length == 4,
                 "zoomFftU");
-        AmplitudePhase p = Czt.amplitudePhaseU(3.0, 4.0, 0.01, 0.01, 0.0);
-        check(Math.abs(p.amplitude() - 5.0) < 1e-12, "amplitude of 3+4i is 5");
-        check(Math.abs(Czt.amplitudePhaseU(3f, 4f, 0.01f, 0.01f, 0f).amplitude() - 5f) < 1e-5, "float amplitude");
+        AmplitudePhase p = Czt.amplitudePhaseU(10.0, 0.0, 0.01, 0.04, 0.0);
+        check(Math.abs(p.amplitude() - 0.1) < 1e-12 && Math.abs(p.phase() - 0.02) < 1e-12, "uncertainty of 10");
+        check(Math.abs(Czt.amplitudePhaseU(10f, 0f, 0.01f, 0.04f, 0f).amplitude() - 0.1f) < 1e-5, "float amplitude");
     }
 
     /** Given 4 threads, when each calls the library many times, then every result is the same. */

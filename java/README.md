@@ -103,7 +103,7 @@ and returns `Uncertain` (or `Uncertain32` for floats): `values()` and `variance(
 - `dtftBandU(x, sd, start, step, m)`: the band transform of complex samples with the variance of each output.
 - `dtftBandRealU(x, sd, start, step, m)`: the band transform of real samples with the variance of each output.
 - `zoomFftU(x, sd, low, high, rate, includeHigh, m)`: the transform of a real signal in a band with the variance of each output.
-- `amplitudePhaseU(re, im, varRe, varIm, cov)`: the amplitude and the phase of a value from its variance. It returns `AmplitudePhase` (or `AmplitudePhase32`).
+- `amplitudePhaseU(re, im, varRe, varIm, cov)`: the uncertainty of the amplitude and of the phase of a value from its variance. It returns `AmplitudePhase` (or `AmplitudePhase32`).
 
 ### Functions that Java cannot call this way
 

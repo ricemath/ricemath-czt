@@ -144,14 +144,14 @@ public final class Czt {
     }
 
     /**
-     * Compute the amplitude and the phase of a value from its variance.
+     * Compute the uncertainty of the amplitude and of the phase of a value from its variance.
      *
      * @param re the real part of the value
      * @param im the imaginary part of the value
      * @param varRe the variance of the real part
      * @param varIm the variance of the imaginary part
      * @param cov the covariance of the two parts
-     * @return the amplitude and the phase
+     * @return the uncertainty of the amplitude and of the phase
      * @throws CztException when the C library rejects an input
      */
     public static AmplitudePhase amplitudePhaseU(double re, double im, double varRe, double varIm,
@@ -167,14 +167,14 @@ public final class Czt {
     }
 
     /**
-     * Compute the amplitude and the phase of a value from its variance, for floats.
+     * Compute the uncertainty of the amplitude and of the phase of a value from its variance, for floats.
      *
      * @param re the real part of the value
      * @param im the imaginary part of the value
      * @param varRe the variance of the real part
      * @param varIm the variance of the imaginary part
      * @param cov the covariance of the two parts
-     * @return the amplitude and the phase
+     * @return the uncertainty of the amplitude and of the phase
      * @throws CztException when the C library rejects an input
      */
     public static AmplitudePhase32 amplitudePhaseU(float re, float im, float varRe, float varIm,
