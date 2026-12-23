@@ -1,7 +1,8 @@
-function [out, variance] = frft_u(x, std_dev, alpha, out_len)
+function varargout = frft_u(x, std_dev, alpha, out_len)
 % FRFT_U  The fractional Fourier sum of `x` with the variance of each output, for `f64` (`frft_u`).
 %
 %   [out, variance] = ricemath.czt.frft_u(x, std_dev, alpha, out_len)
+%   [out, variance, err] = ricemath.czt.frft_u(x, std_dev, alpha, out_len)  (err form: no throw on a C status)
 %
 %   A slice argument is a real vector (a complex slice may be complex); it can be empty
 %   where the C library allows an empty slice. Scalar arguments are real numbers.
@@ -16,5 +17,5 @@ function [out, variance] = frft_u(x, std_dev, alpha, out_len)
 %   Errors: ricemath:czt:<kind name> with the detail text of the C library.
 %
 %   Copyright (c) 2026 Kevin J. Rice (MIT License)
-  [out, variance] = ricemath_czt_call('frft_u', x, std_dev, alpha, out_len);
+  [varargout{1:max(nargout, 1)}] = ricemath_czt_call('frft_u', x, std_dev, alpha, out_len);
 end
