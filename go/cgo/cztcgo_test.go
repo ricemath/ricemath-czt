@@ -360,23 +360,13 @@ func agreement[T czt.Float](t *testing.T, pure, cgo *impl[T]) {
 				t.Errorf("%s: expected error %s, got a value", where, r.err)
 				continue
 			}
-			values++
-			scale, _ := strconv.ParseFloat(r.scale, 64)
-			limit := o.factor * (float64(len(d.x)) + 1) * epsilon[T]() * math.Max(scale, 1)
-			if len(gotC) != len(gotG) {
-				t.Errorf("%s: %d values, expected %d", where, len(gotC), len(gotG))
+			n, ok := compareRow(t, where, o, r, d, gotC, gotG)
+			if !ok {
 				continue
 			}
-			var want []float64
-			if o.exact {
-				want = fixtureList(r.value)
-				if len(want) != len(gotG) {
-					t.Errorf("%s: %d values, fixture has %d", where, len(gotG), len(want))
-					continue
-				}
-			}
+			values++
 			total += len(gotC)
-			equal += compareValues(t, where, gotC, gotG, want, limit)
+			equal += n
 		}
 		if values == 0 {
 			t.Errorf("%s: no row gave a value", o.name)
@@ -384,6 +374,27 @@ func agreement[T czt.Float](t *testing.T, pure, cgo *impl[T]) {
 		t.Logf("%s: %d rows, %d values, %d errors", o.name, len(rows), values, errRows)
 	}
 	t.Logf("rows with equal bits: %d of %d result numbers", equal, total)
+}
+
+// compareRow checks one value row; it gives the count of equal bits and
+// false when the row fails.
+func compareRow[T czt.Float](t *testing.T, where string, o op[T], r fixtureRow, d *data[T], gotC, gotG []float64) (int, bool) {
+	t.Helper()
+	scale, _ := strconv.ParseFloat(r.scale, 64)
+	limit := o.factor * (float64(len(d.x)) + 1) * epsilon[T]() * math.Max(scale, 1)
+	if len(gotC) != len(gotG) {
+		t.Errorf("%s: %d values, expected %d", where, len(gotC), len(gotG))
+		return 0, false
+	}
+	var want []float64
+	if o.exact {
+		want = fixtureList(r.value)
+		if len(want) != len(gotG) {
+			t.Errorf("%s: %d values, fixture has %d", where, len(gotG), len(want))
+			return 0, false
+		}
+	}
+	return compareValues(t, where, gotC, gotG, want, limit)
 }
 
 // compareValues checks the two results against each other (twice the limit)
