@@ -1,3 +1,5 @@
+package main;
+
 use strict;
 use warnings;
 use Math::RiceMath::Czt qw(czt_direct czt dtft_band czt_spiral band_frequencies);
@@ -29,3 +31,5 @@ my $ok = eval { czt_direct( \@ones, 0, 2, 4 ); 1 };
 if ( !$ok && ref $@ && $@->isa('Math::RiceMath::Czt::Error') ) {
     print 'error: ', ref $@, q{ }, $@->kind_name, "\n";
 }
+
+1;
