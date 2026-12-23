@@ -19,3 +19,4 @@ jobs:
       library-stem: ricemath_czt_capi
       package-kind: ctypes
       c-library-dir: capi
+      test-command: python -I -m unittest discover -s python/tests -v

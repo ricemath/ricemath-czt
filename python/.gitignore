@@ -1,5 +1,8 @@
 /pyrmathczt/*.so
 /pyrmathczt/*.dylib
 /pyrmathczt/*.dll
+/pyrmathczt/_lib/*.so
+/pyrmathczt/_lib/*.dylib
+/pyrmathczt/_lib/*.dll
 *.egg-info/
 __pycache__/
