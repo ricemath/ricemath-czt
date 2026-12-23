@@ -13,6 +13,7 @@ from pathlib import Path
 
 PYTHON = Path(__file__).resolve().parents[1]
 ROOT = PYTHON.parent
+__all__ = ["PackageData", "WheelBuild"]
 SUFFIXES = (".so", ".dylib", ".dll")
 
 
@@ -65,7 +66,7 @@ class WheelBuild(unittest.TestCase):
                 "-I", "-m", "pip", "wheel", "--no-deps",
                 "--no-build-isolation", "--no-index", "-w", str(out), str(work),
             ]
-            if _run(command, Path(tmp), dict(os.environ)) != 0:
+            if _run(command, Path(tmp), os.environ.copy()) != 0:
                 self.skipTest("wheel build not possible offline")
             wheels = list(out.glob("*.whl"))
             self.assertEqual(len(wheels), 1)
