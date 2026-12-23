@@ -180,6 +180,11 @@ contains
           call check(status == expected_status, op, bad)
           call check(all(abs(out%re - expected%re) < 1e-12_c_double), op, bad)
           call check(all(abs(variance%cov - expected_variance%cov) < 1e-12_c_double), op, bad)
+          call check(all(abs(out%im - expected%im) < 1e-12_c_double), op, bad)
+          call check(all(abs(variance%re - expected_variance%re) < 1e-12_c_double), op, bad)
+          call check(all(abs(variance%im - expected_variance%im) < 1e-12_c_double), op, bad)
+          out = complex64(-99.0_c_double, -99.0_c_double)
+          variance = variance64(-99.0_c_double, -99.0_c_double, -99.0_c_double)
           status = czt( &
             x(:n), &
             0.125_c_double, &
@@ -202,6 +207,11 @@ contains
           call check(status == expected_status, op, bad)
           call check(all(abs(out%re - expected%re) < 1e-12_c_double), op, bad)
           call check(all(abs(variance%cov - expected_variance%cov) < 1e-12_c_double), op, bad)
+          call check(all(abs(out%im - expected%im) < 1e-12_c_double), op, bad)
+          call check(all(abs(variance%re - expected_variance%re) < 1e-12_c_double), op, bad)
+          call check(all(abs(variance%im - expected_variance%im) < 1e-12_c_double), op, bad)
+          out = complex64(-99.0_c_double, -99.0_c_double)
+          variance = variance64(-99.0_c_double, -99.0_c_double, -99.0_c_double)
           status = frft( &
             x(:n), &
             0.25_c_double, &
@@ -224,6 +234,11 @@ contains
           call check(status == expected_status, op, bad)
           call check(all(abs(out%re - expected%re) < 1e-12_c_double), op, bad)
           call check(all(abs(variance%cov - expected_variance%cov) < 1e-12_c_double), op, bad)
+          call check(all(abs(out%im - expected%im) < 1e-12_c_double), op, bad)
+          call check(all(abs(variance%re - expected_variance%re) < 1e-12_c_double), op, bad)
+          call check(all(abs(variance%im - expected_variance%im) < 1e-12_c_double), op, bad)
+          out = complex64(-99.0_c_double, -99.0_c_double)
+          variance = variance64(-99.0_c_double, -99.0_c_double, -99.0_c_double)
           status = dtft_band( &
             x(:n), &
             0.125_c_double, &
@@ -247,6 +262,11 @@ contains
           call check(status == expected_status, op, bad)
           call check(all(abs(out%re - expected%re) < 1e-12_c_double), op, bad)
           call check(all(abs(variance%cov - expected_variance%cov) < 1e-12_c_double), op, bad)
+          call check(all(abs(out%im - expected%im) < 1e-12_c_double), op, bad)
+          call check(all(abs(variance%re - expected_variance%re) < 1e-12_c_double), op, bad)
+          call check(all(abs(variance%im - expected_variance%im) < 1e-12_c_double), op, bad)
+          out = complex64(-99.0_c_double, -99.0_c_double)
+          variance = variance64(-99.0_c_double, -99.0_c_double, -99.0_c_double)
           status = dtft_band_real( &
             real_x(:n), &
             0.125_c_double, &
@@ -272,6 +292,11 @@ contains
           call check(status == expected_status, op, bad)
           call check(all(abs(out%re - expected%re) < 1e-12_c_double), op, bad)
           call check(all(abs(variance%cov - expected_variance%cov) < 1e-12_c_double), op, bad)
+          call check(all(abs(out%im - expected%im) < 1e-12_c_double), op, bad)
+          call check(all(abs(variance%re - expected_variance%re) < 1e-12_c_double), op, bad)
+          call check(all(abs(variance%im - expected_variance%im) < 1e-12_c_double), op, bad)
+          out = complex64(-99.0_c_double, -99.0_c_double)
+          variance = variance64(-99.0_c_double, -99.0_c_double, -99.0_c_double)
           status = zoom_fft( &
             real_x(:n), &
             merge(0.5_c_double, -1.0_c_double, bad == 0), &
@@ -444,6 +469,11 @@ contains
           call check(status == expected_status, op, bad)
           call check(all(abs(out%re - expected%re) < 1e-5_c_float), op, bad)
           call check(all(abs(variance%cov - expected_variance%cov) < 1e-5_c_float), op, bad)
+          call check(all(abs(out%im - expected%im) < 1e-5_c_float), op, bad)
+          call check(all(abs(variance%re - expected_variance%re) < 1e-5_c_float), op, bad)
+          call check(all(abs(variance%im - expected_variance%im) < 1e-5_c_float), op, bad)
+          out = complex32(-99.0_c_float, -99.0_c_float)
+          variance = variance32(-99.0_c_float, -99.0_c_float, -99.0_c_float)
           status = czt( &
             x(:n), &
             0.125_c_float, &
@@ -466,6 +496,11 @@ contains
           call check(status == expected_status, op, bad)
           call check(all(abs(out%re - expected%re) < 1e-5_c_float), op, bad)
           call check(all(abs(variance%cov - expected_variance%cov) < 1e-5_c_float), op, bad)
+          call check(all(abs(out%im - expected%im) < 1e-5_c_float), op, bad)
+          call check(all(abs(variance%re - expected_variance%re) < 1e-5_c_float), op, bad)
+          call check(all(abs(variance%im - expected_variance%im) < 1e-5_c_float), op, bad)
+          out = complex32(-99.0_c_float, -99.0_c_float)
+          variance = variance32(-99.0_c_float, -99.0_c_float, -99.0_c_float)
           status = frft( &
             x(:n), &
             0.25_c_float, &
@@ -488,6 +523,11 @@ contains
           call check(status == expected_status, op, bad)
           call check(all(abs(out%re - expected%re) < 1e-5_c_float), op, bad)
           call check(all(abs(variance%cov - expected_variance%cov) < 1e-5_c_float), op, bad)
+          call check(all(abs(out%im - expected%im) < 1e-5_c_float), op, bad)
+          call check(all(abs(variance%re - expected_variance%re) < 1e-5_c_float), op, bad)
+          call check(all(abs(variance%im - expected_variance%im) < 1e-5_c_float), op, bad)
+          out = complex32(-99.0_c_float, -99.0_c_float)
+          variance = variance32(-99.0_c_float, -99.0_c_float, -99.0_c_float)
           status = dtft_band( &
             x(:n), &
             0.125_c_float, &
@@ -511,6 +551,11 @@ contains
           call check(status == expected_status, op, bad)
           call check(all(abs(out%re - expected%re) < 1e-5_c_float), op, bad)
           call check(all(abs(variance%cov - expected_variance%cov) < 1e-5_c_float), op, bad)
+          call check(all(abs(out%im - expected%im) < 1e-5_c_float), op, bad)
+          call check(all(abs(variance%re - expected_variance%re) < 1e-5_c_float), op, bad)
+          call check(all(abs(variance%im - expected_variance%im) < 1e-5_c_float), op, bad)
+          out = complex32(-99.0_c_float, -99.0_c_float)
+          variance = variance32(-99.0_c_float, -99.0_c_float, -99.0_c_float)
           status = dtft_band_real( &
             real_x(:n), &
             0.125_c_float, &
@@ -536,6 +581,11 @@ contains
           call check(status == expected_status, op, bad)
           call check(all(abs(out%re - expected%re) < 1e-5_c_float), op, bad)
           call check(all(abs(variance%cov - expected_variance%cov) < 1e-5_c_float), op, bad)
+          call check(all(abs(out%im - expected%im) < 1e-5_c_float), op, bad)
+          call check(all(abs(variance%re - expected_variance%re) < 1e-5_c_float), op, bad)
+          call check(all(abs(variance%im - expected_variance%im) < 1e-5_c_float), op, bad)
+          out = complex32(-99.0_c_float, -99.0_c_float)
+          variance = variance32(-99.0_c_float, -99.0_c_float, -99.0_c_float)
           status = zoom_fft( &
             real_x(:n), &
             merge(0.5_c_float, -1.0_c_float, bad == 0), &

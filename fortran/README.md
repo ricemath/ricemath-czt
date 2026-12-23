@@ -134,6 +134,8 @@ Frequencies are in cycles for each sample unless a function says otherwise.
 All sample parts must be finite. Each transform returns its values in `out`.
 Each numeric function returns a status. The sections below state its other results.
 
+<a id="czt"></a>
+
 ### czt(x, start, step, out, scratch, detail, std_dev, variance)
 
 Finds the spectrum of a signal at frequencies that you choose, and does it fast. Use it for long inputs.
@@ -153,6 +155,8 @@ Finds the spectrum of a signal at frequencies that you choose, and does it fast.
 With both, this calls the `_u` function described below.
 A missing partner returns `status_length` before the C call.
 
+<a id="czt_direct"></a>
+
 ### czt_direct(x, start, step, out, detail)
 
 Finds the spectrum of a signal at frequencies that you choose, by adding up the plain sum. Use it for short inputs, for a few frequencies, or to check [czt](#czt).
@@ -167,6 +171,8 @@ Finds the spectrum of a signal at frequencies that you choose, by adding up the 
 
 **It fails when:** `x` is empty (a length error); `x`, `start` or `step` is not finite, or `start` or `step` is outside -1 to 1 (an input error). `out` is then unchanged.
 
+<a id="czt_scratch_len"></a>
+
 ### czt_scratch_len(n, m, out, detail)
 
 Tells you how long the `scratch` buffer must be for [czt](#czt). Call it before you make the buffer.
@@ -178,6 +184,8 @@ Tells you how long the `scratch` buffer must be for [czt](#czt). Call it before 
 **Result:** The scalar integer `out` is twice the smallest power of two that is at least `n + m - 1`. For example, `n = 5` and `m = 4` give 16. The length counts complex items.
 
 **It fails when:** `n` or `m` is zero, or the count does not fit. The status is an error and `out` is unchanged.
+
+<a id="czt_batch"></a>
 
 ### czt_batch(x, n, start, step, out, scratch, detail)
 
@@ -194,6 +202,8 @@ Finds the spectrum of many signals of the same length in one call. Use it when y
 
 **It fails when:** `n` is 0 (an input error); `x` or `out` has a wrong length, or `scratch` is too short (length errors); the sizes do not fit in `c_size_t` (an overflow error). The rules for samples and frequencies are those of [czt](#czt). The output is unchanged.
 
+<a id="czt_spiral"></a>
+
 ### czt_spiral(x, a, w, out, scratch, detail)
 
 Finds the spectrum of a signal at points on a spiral. Use it when the signal grows or decays and you need points off the unit circle.
@@ -209,6 +219,8 @@ Finds the spectrum of a signal at points on a spiral. Use it when the signal gro
 
 **It fails when:** `x` is empty, or `scratch` is too short (a length error); a part of `x`, `a` or `w` is not finite, or `a` or `w` is zero (an input error); a needed inverse, power, term or sum is not finite (an overflow error). `out` is then unchanged.
 
+<a id="band_frequencies"></a>
+
 ### band_frequencies(low, high, include_high, out, detail)
 
 Writes the list of frequencies of a band, equally spaced. Use it as the axis of a plot of a [zoom_fft](#zoom_fft) result.
@@ -216,12 +228,14 @@ Writes the list of frequencies of a band, equally spaced. Use it as the axis of 
 **Inputs:**
 - `low`: the first frequency. Finite, not negative.
 - `high`: the last frequency. Finite, greater than `low`.
-- `include_high`: true if the last output must be `high`.
+- `include_high`: nonzero if the last output must be `high`.
 - `out`: the output slice. An empty slice does nothing.
 
 **Result:** `out[k] = low + (high - low) k / d`, where `d = m - 1` if `include_high` and `d = m` if not (`m` is `size(out)`). One output is `low`. The last output is exactly `high` if `include_high` and `m > 1`. Example: `low = 1`, `high = 3`, 3 outputs, with `include_high` gives `[1, 2, 3]`.
 
 **It fails when:** `low` is not finite or is negative, or `high` is not finite or not greater than `low` (an input error). `out` is then unchanged.
+
+<a id="zoom_fft"></a>
 
 ### zoom_fft(x, low, high, rate, include_high, out, scratch, detail, std_dev, variance)
 
@@ -232,7 +246,7 @@ Zooms into one band of a real signal. It gives the spectrum between two frequenc
 - `low`: the first frequency of the band. Finite, not negative.
 - `high`: the last frequency. Greater than `low` and not above `rate`.
 - `rate`: the sampling rate. Finite, positive. Same unit as `low` and `high`.
-- `include_high`: true if the last output must be at `high`.
+- `include_high`: nonzero if the last output must be at `high`.
 - `out`: the complex output. Its length is the number of points.
 - `scratch`: at least `size(x) + czt_scratch_len(size(x), size(out))` complex items for a nonempty output.
 
@@ -243,6 +257,8 @@ Zooms into one band of a real signal. It gives the spectrum between two frequenc
 `std_dev` and `variance` are optional. Give both or neither.
 With both, this calls the `_u` function described below.
 A missing partner returns `status_length` before the C call.
+
+<a id="dtft_band"></a>
 
 ### dtft_band(x, start, step, out, scratch, detail, std_dev, variance)
 
@@ -265,6 +281,8 @@ A missing partner returns `status_length` before the C call.
 
 Real input selects the real C function. `dtft_band_real` is an alias with the same arguments.
 
+<a id="frft"></a>
+
 ### frft(x, alpha, out, scratch, detail, std_dev, variance)
 
 Finds the spectrum with one frequency step `alpha`. At `alpha = 1/n` it gives the usual discrete Fourier transform.
@@ -283,6 +301,8 @@ Finds the spectrum with one frequency step `alpha`. At `alpha = 1/n` it gives th
 With both, this calls the `_u` function described below.
 A missing partner returns `status_length` before the C call.
 
+<a id="frft_inverse"></a>
+
 ### frft_inverse(x, out, scratch, detail)
 
 Goes back from a spectrum to the signal. It inverts [frft](#frft) at `alpha = 1/n`.
@@ -295,6 +315,8 @@ Goes back from a spectrum to the signal. It inverts [frft](#frft) at `alpha = 1/
 **Result:** The inverse discrete Fourier transform: the sum with `alpha = -1/n`, with each output divided by `n`.
 
 **It fails when:** `out` has another length than `x` (a length error that names `out`), or a rule of [czt](#czt) is broken. The output is unchanged.
+
+<a id="czt_u"></a>
 
 ### czt_u(x, std_dev, start, step, out, variance, scratch, detail)
 
@@ -311,6 +333,8 @@ Does [czt](#czt) and also tells how uncertain each output value is, when the sam
 
 **It fails when:** a rule of [czt](#czt) is broken; `std_dev` has a wrong length or a negative or not finite item; `variance` has a wrong length. The output is unchanged for an input error.
 
+<a id="frft_u"></a>
+
 ### frft_u(x, std_dev, alpha, out, variance, scratch, detail)
 
 Does [frft](#frft) and also tells how uncertain each output value is.
@@ -325,6 +349,8 @@ Does [frft](#frft) and also tells how uncertain each output value is.
 **Result:** The values of [frft](#frft) with their variances, as in [czt_u](#czt_u).
 
 **It fails when:** a rule of [frft](#frft) or [czt_u](#czt_u) is broken. The output is unchanged for an input error.
+
+<a id="dtft_band_u"></a>
 
 ### dtft_band_u(x, std_dev, start, step, out, variance, scratch, detail)
 
@@ -343,6 +369,8 @@ Does [dtft_band](#dtft_band) and also tells how uncertain each output value is.
 
 `dtft_band_real_u` is the explicit real-input alias.
 
+<a id="zoom_fft_u"></a>
+
 ### zoom_fft_u(x, std_dev, low, high, rate, include_high, out, variance, scratch, detail)
 
 Does [zoom_fft](#zoom_fft) and also tells how uncertain each output value is.
@@ -357,6 +385,8 @@ Does [zoom_fft](#zoom_fft) and also tells how uncertain each output value is.
 **Result:** The values of [zoom_fft](#zoom_fft) with their variances.
 
 **It fails when:** a rule of [zoom_fft](#zoom_fft) or [czt_u](#czt_u) is broken. The output is unchanged for an input error.
+
+<a id="amplitude_phase_u"></a>
 
 ### amplitude_phase_u(value, variance, amplitude, phase, detail)
 

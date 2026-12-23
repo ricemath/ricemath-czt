@@ -78,8 +78,8 @@ cargo build --offline --locked $J --release --manifest-path capi/Cargo.toml
 (
   cd fortran
   F_LINK="-L$PWD/../target/release -Wl,-rpath,$PWD/../target/release"
-  fpm test --compiler gfortran --profile debug --flag '-Wall -Wextra -Werror -fcheck=all' --link-flag "$F_LINK"
-  fpm run --example spectrum --compiler gfortran --profile debug --flag '-Wall -Wextra -Werror -fcheck=all' --link-flag "$F_LINK"
+  fpm test --compiler gfortran --profile debug --flag '-Wall -Wextra -Werror -fcheck=all' --c-flag '-std=c99 -Wall -Wextra -Werror -Wpedantic' --link-flag "$F_LINK"
+  fpm run --example spectrum --compiler gfortran --profile debug --flag '-Wall -Wextra -Werror -fcheck=all' --c-flag '-std=c99 -Wall -Wextra -Werror -Wpedantic' --link-flag "$F_LINK"
 )
 
 step "shell lint v1"

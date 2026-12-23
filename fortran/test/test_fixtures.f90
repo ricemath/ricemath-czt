@@ -6,8 +6,8 @@ program test_fixtures
   character(32768) :: fields(5), args(6)
   type(complex64), allocatable :: x(:), out(:), scratch(:), expected(:)
   type(complex32), allocatable :: x32(:), out32(:), scratch32(:)
-  real(c_double), allocatable :: numbers(:), frequencies(:), want(:)
-  real(c_float), allocatable :: frequencies32(:)
+  real(c_double), allocatable :: numbers(:), frequencies(:), want(:), real_x(:)
+  real(c_float), allocatable :: frequencies32(:), real_x32(:)
   real(c_double) :: start, step, low, high, rate, ar, ai, wr, wi, scale, bound
   type(error_detail) :: detail
   integer(c_int32_t) :: status, include_high
@@ -69,6 +69,8 @@ program test_fixtures
         x(i) = complex64(numbers(2*i-1), numbers(2*i))
         x32(i) = complex32(real(x(i)%re, c_float), real(x(i)%im, c_float))
       end do
+      real_x = x%re
+      real_x32 = x32%re
       deallocate(numbers)
       call parse_numbers(trim(fields(4)), numbers)
       do i = 1, m
@@ -80,7 +82,7 @@ program test_fixtures
       case ('czt_spiral')
         status = czt_spiral(x, complex64(ar, ai), complex64(wr, wi), out, scratch, detail)
       case ('zoom_fft')
-        status = zoom_fft(x%re, low, high, rate, include_high, out, scratch, detail)
+        status = zoom_fft(real_x, low, high, rate, include_high, out, scratch, detail)
       end select
       call require(status == status_ok, 'transform f64 status')
       bound = max(1.0_c_double, scale) * 32 * (n+1) * (m+1) * epsilon(1.0_c_double)
@@ -99,7 +101,7 @@ program test_fixtures
         status = czt_spiral(x32, complex32(real(ar, c_float), real(ai, c_float)), &
           complex32(real(wr, c_float), real(wi, c_float)), out32, scratch32, detail)
       case ('zoom_fft')
-        status = zoom_fft(x32%re, real(low, c_float), real(high, c_float), real(rate, c_float), &
+        status = zoom_fft(real_x32, real(low, c_float), real(high, c_float), real(rate, c_float), &
           include_high, out32, scratch32, detail)
       end select
       call require(status == status_ok, 'transform f32 status')
@@ -112,7 +114,7 @@ program test_fixtures
         call require(all(abs(real(out32%re, c_double) - expected%re) <= bound), 'direct f32 real')
         call require(all(abs(real(out32%im, c_double) - expected%im) <= bound), 'direct f32 imaginary')
       end if
-      deallocate(x, x32, out, out32, scratch, scratch32, expected, numbers)
+      deallocate(x, x32, out, out32, scratch, scratch32, expected, numbers, real_x, real_x32)
     end if
     rows = rows + 1
   end do

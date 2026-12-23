@@ -38,74 +38,117 @@ module ricemath_czt
   integer(c_int32_t), parameter, public :: status_overflow = 3
   integer(c_int32_t), parameter, public :: status_null_pointer = 4
   integer(c_int32_t), parameter, public :: status_internal = 5
+  ! Example, tested in test/test_binding.f90 (or test/test_edges.f90):
+  ! status = czt_scratch_len( merge(2_c_size_t, 0_c_size_t, bad == 0), 4_c_size_t, count, detail)
   public :: czt_scratch_len
   interface czt_scratch_len
     module procedure czt_scratch_len_impl
   end interface
+  ! Example, tested in test/test_binding.f90 (or test/test_edges.f90):
+  ! needed = status_message(status_length, text)
   public :: status_message
   interface status_message
     module procedure status_message_impl
   end interface
+  ! Example, tested in test/test_binding.f90 (or test/test_edges.f90):
+  ! status = czt_direct( x(:n), 0.125_c_double, 0.0625_c_double, out, detail)
   public :: czt_direct
   interface czt_direct
     module procedure czt_direct_impl, czt_direct_f32_impl
   end interface
+  ! Example, tested in test/test_binding.f90 (or test/test_edges.f90):
+  ! status = czt( x(:n), 0.125_c_double, 0.0625_c_double, out, scratch, detail)
   public :: czt
   interface czt
     module procedure czt_impl, czt_f32_impl
   end interface
+  ! Example, tested in test/test_binding.f90 (or test/test_edges.f90):
+  ! status = czt_spiral( x(:n), complex64(merge(1.1_c_double, 0.0_c_double, bad == 0), 0.0_c_double),
+  ! complex64(0.9_c_double, 0.1_c_double), out, scratch, detail)
   public :: czt_spiral
   interface czt_spiral
     module procedure czt_spiral_impl, czt_spiral_f32_impl
   end interface
+  ! Example, tested in test/test_binding.f90 (or test/test_edges.f90):
+  ! status = band_frequencies( merge(0.5_c_double, -1.0_c_double, bad == 0), 1.5_c_double, 1_c_int32_t,
+  ! values, detail)
   public :: band_frequencies
   interface band_frequencies
     module procedure band_frequencies_impl, band_frequencies_f32_impl
   end interface
+  ! Example, tested in test/test_binding.f90 (or test/test_edges.f90):
+  ! status = zoom_fft( real_x(:n), merge(0.5_c_double, -1.0_c_double, bad == 0), 1.5_c_double, 4.0_c_double,
+  ! 1_c_int32_t, out, scratch, detail)
   public :: zoom_fft
   interface zoom_fft
     module procedure zoom_fft_impl, zoom_fft_f32_impl
   end interface
+  ! Example, tested in test/test_binding.f90 (or test/test_edges.f90):
+  ! status = frft( x(:n), 0.25_c_double, out, scratch, detail)
   public :: frft
   interface frft
     module procedure frft_impl, frft_f32_impl
   end interface
+  ! Example, tested in test/test_binding.f90 (or test/test_edges.f90):
+  ! status = frft_inverse( x(:n), out, scratch, detail)
   public :: frft_inverse
   interface frft_inverse
     module procedure frft_inverse_impl, frft_inverse_f32_impl
   end interface
+  ! Example, tested in test/test_binding.f90 (or test/test_edges.f90):
+  ! status = dtft_band( x(:n), 0.125_c_double, 0.0625_c_double, out, scratch, detail)
   public :: dtft_band
   interface dtft_band
     module procedure dtft_band_impl, dtft_band_f32_impl, dtft_band_real_impl, dtft_band_real_f32_impl
   end interface
+  ! Example, tested in test/test_binding.f90 (or test/test_edges.f90):
+  ! status = dtft_band_real( real_x(:n), 0.125_c_double, 0.0625_c_double, out, scratch, detail)
   public :: dtft_band_real
   interface dtft_band_real
     module procedure dtft_band_real_impl, dtft_band_real_f32_impl
   end interface
+  ! Example, tested in test/test_binding.f90 (or test/test_edges.f90):
+  ! status = czt_batch( x(:n), merge(2_c_size_t, 0_c_size_t, bad == 0), 0.125_c_double, 0.0625_c_double, out,
+  ! scratch, detail)
   public :: czt_batch
   interface czt_batch
     module procedure czt_batch_impl, czt_batch_f32_impl
   end interface
+  ! Example, tested in test/test_binding.f90 (or test/test_edges.f90):
+  ! status = czt_u( x(:n), sigma, 0.125_c_double, 0.0625_c_double, out, variance, scratch, detail)
   public :: czt_u
   interface czt_u
     module procedure czt_u_impl, czt_u_f32_impl
   end interface
+  ! Example, tested in test/test_binding.f90 (or test/test_edges.f90):
+  ! status = frft_u( x(:n), sigma, 0.25_c_double, out, variance, scratch, detail)
   public :: frft_u
   interface frft_u
     module procedure frft_u_impl, frft_u_f32_impl
   end interface
+  ! Example, tested in test/test_binding.f90 (or test/test_edges.f90):
+  ! status = dtft_band_u( x(:n), sigma, 0.125_c_double, 0.0625_c_double, out, variance, scratch, detail)
   public :: dtft_band_u
   interface dtft_band_u
     module procedure dtft_band_u_impl, dtft_band_u_f32_impl, dtft_band_real_u_impl, dtft_band_real_u_f32_impl
   end interface
+  ! Example, tested in test/test_binding.f90 (or test/test_edges.f90):
+  ! status = dtft_band_real_u( real_x(:n), real_sigma, 0.125_c_double, 0.0625_c_double, out, variance,
+  ! scratch, detail)
   public :: dtft_band_real_u
   interface dtft_band_real_u
     module procedure dtft_band_real_u_impl, dtft_band_real_u_f32_impl
   end interface
+  ! Example, tested in test/test_binding.f90 (or test/test_edges.f90):
+  ! status = zoom_fft_u( real_x(:n), real_sigma, merge(0.5_c_double, -1.0_c_double, bad == 0), 1.5_c_double,
+  ! 4.0_c_double, 1_c_int32_t, out, variance, scratch, detail)
   public :: zoom_fft_u
   interface zoom_fft_u
     module procedure zoom_fft_u_impl, zoom_fft_u_f32_impl
   end interface
+  ! Example, tested in test/test_binding.f90 (or test/test_edges.f90):
+  ! status = amplitude_phase_u( complex64(merge(10.0_c_double, 0.0_c_double, bad == 0), 0.0_c_double),
+  ! variance64(0.01_c_double, 0.04_c_double, 0.0_c_double), values(1), values(2), detail)
   public :: amplitude_phase_u
   interface amplitude_phase_u
     module procedure amplitude_phase_u_impl, amplitude_phase_u_f32_impl
@@ -909,7 +952,8 @@ contains
   end function
 
   ! Write the text of a status into a buffer.
-  ! Errors return a status and fill detail; no call stops the process.
+  ! Return its needed size with the zero end. An empty buffer is a size query.
+  ! No error is raised. A short buffer gets text cut to fit with a zero end.
   ! See fortran/example/spectrum.f90 and test/test_binding.f90 for calls.
   function status_message_impl( &
       status, &

@@ -53,6 +53,8 @@ int32_t oracle32(int32_t op, int32_t bad, rm_czt_complex32 *out,
     rm_czt_variance32 *variance, float *values, size_t *count, rm_czt_detail *detail, char *text);
 int32_t oracle32(int32_t op, int32_t bad, rm_czt_complex32 *out,
     rm_czt_variance32 *variance, float *values, size_t *count, rm_czt_detail *detail, char *text) {
+  (void)count;
+  (void)text;
   const rm_czt_complex32 x[4] = {{1, 0}, {2, -1}, {3, 0.5}, {4, 2}};
   const float real_x[4] = {1, 2, 3, 4};
   const rm_czt_complex32 sigma[4] = {{0.1, 0.2}, {0.2, 0.3}, {0.3, 0.4}, {0.4, 0.5}};
