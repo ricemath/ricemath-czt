@@ -18,7 +18,65 @@ package body Czt_Tests is
    package Float_Help is new Ricemath_Czt.Generic_Float (Float);
    package Long_Help is new Ricemath_Czt.Generic_Float (Long_Float);
 
+   package Float_Direct is new
+     Ricemath_Czt.Generic_Direct (Float, Float_Types, Float_Help);
+   package Long_Direct is new
+     Ricemath_Czt.Generic_Direct (Long_Float, Long_Types, Long_Help);
+   package Float_Fast is new
+     Ricemath_Czt.Generic_Fast (Float, Float_Types, Float_Help);
+   package Long_Fast is new
+     Ricemath_Czt.Generic_Fast (Long_Float, Long_Types, Long_Help);
+
+   package Float_Transform is new
+     Czt_Transform_Tests
+       (Float, Float_Types, Float_Help, Float_Direct, Float_Fast);
+   package Long_Transform is new
+     Czt_Transform_Tests
+       (Long_Float, Long_Types, Long_Help, Long_Direct, Long_Fast);
+
    Values_Path : constant String := "tests/fixtures/values.tsv";
+
+   --  Rust tests/direct.rs czt_direct_replays_the_fixtures (f64 and f32).
+   procedure Test_Direct_Replay (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      pragma Unreferenced (T);
+   begin
+      Long_Transform.Replay_Direct;
+      Float_Transform.Replay_Direct;
+   end Test_Direct_Replay;
+
+   --  Rust tests/fast.rs czt_replays_the_fixtures (f64 and f32).
+   procedure Test_Czt_Replay (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      pragma Unreferenced (T);
+   begin
+      Long_Transform.Replay_Czt;
+      Float_Transform.Replay_Czt;
+   end Test_Czt_Replay;
+
+   --  Rust input_rules in tests/direct.rs and tests/fast.rs.
+   procedure Test_Input_Rules (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      pragma Unreferenced (T);
+   begin
+      Long_Transform.Input_Rules;
+      Float_Transform.Input_Rules;
+      Long_Transform.Batch_Rules;
+      Float_Transform.Batch_Rules;
+   end Test_Input_Rules;
+
+   --  Rust czt_agrees_with_czt_direct_for_lengths_1_to_70 and
+   --  czt_keeps_the_phase_for_n_4096 (f64 only).
+   procedure Test_Agrees (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      pragma Unreferenced (T);
+   begin
+      Long_Transform.Agrees_With_Direct;
+   end Test_Agrees;
+
+   --  Rust src/fft.rs table_matches_old_fft_bits.
+   procedure Test_Fft (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      pragma Unreferenced (T);
+   begin
+      Long_Transform.Fft_Matches_Old_Fft;
+      Float_Transform.Fft_Matches_Old_Fft;
+   end Test_Fft;
 
    function Cargo_Version return String is
       File : Ada.Text_IO.File_Type;
