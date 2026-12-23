@@ -965,7 +965,8 @@ pub unsafe extern "C" fn rm_czt_dtft_band_u(
         let variance = unsafe { output(variance, variance_len, "variance") }?;
         // SAFETY: the contract of this function.
         let scratch = unsafe { output(scratch, scratch_len, "scratch") }?;
-        ricemath_czt::dtft_band_u(x, std_dev, start, step, out, variance, scratch).map_err(Fail::from)
+        ricemath_czt::dtft_band_u(x, std_dev, start, step, out, variance, scratch)
+            .map_err(Fail::from)
     };
     finish(detail, run())
 }
@@ -1002,7 +1003,8 @@ pub unsafe extern "C" fn rm_czt_dtft_band_u_f32(
         let variance = unsafe { output(variance, variance_len, "variance") }?;
         // SAFETY: the contract of this function.
         let scratch = unsafe { output(scratch, scratch_len, "scratch") }?;
-        ricemath_czt::dtft_band_u(x, std_dev, start, step, out, variance, scratch).map_err(Fail::from)
+        ricemath_czt::dtft_band_u(x, std_dev, start, step, out, variance, scratch)
+            .map_err(Fail::from)
     };
     finish(detail, run())
 }
@@ -1039,7 +1041,8 @@ pub unsafe extern "C" fn rm_czt_dtft_band_real_u(
         let variance = unsafe { output(variance, variance_len, "variance") }?;
         // SAFETY: the contract of this function.
         let scratch = unsafe { output(scratch, scratch_len, "scratch") }?;
-        ricemath_czt::dtft_band_u(x, std_dev, start, step, out, variance, scratch).map_err(Fail::from)
+        ricemath_czt::dtft_band_u(x, std_dev, start, step, out, variance, scratch)
+            .map_err(Fail::from)
     };
     finish(detail, run())
 }
@@ -1076,7 +1079,8 @@ pub unsafe extern "C" fn rm_czt_dtft_band_real_u_f32(
         let variance = unsafe { output(variance, variance_len, "variance") }?;
         // SAFETY: the contract of this function.
         let scratch = unsafe { output(scratch, scratch_len, "scratch") }?;
-        ricemath_czt::dtft_band_u(x, std_dev, start, step, out, variance, scratch).map_err(Fail::from)
+        ricemath_czt::dtft_band_u(x, std_dev, start, step, out, variance, scratch)
+            .map_err(Fail::from)
     };
     finish(detail, run())
 }
@@ -1115,8 +1119,17 @@ pub unsafe extern "C" fn rm_czt_zoom_fft_u(
         let variance = unsafe { output(variance, variance_len, "variance") }?;
         // SAFETY: the contract of this function.
         let scratch = unsafe { output(scratch, scratch_len, "scratch") }?;
-        ricemath_czt::zoom_fft_u(x, std_dev, low, high, rate, include_high != 0, (out, variance), scratch)
-            .map_err(Fail::from)
+        ricemath_czt::zoom_fft_u(
+            x,
+            std_dev,
+            low,
+            high,
+            rate,
+            include_high != 0,
+            (out, variance),
+            scratch,
+        )
+        .map_err(Fail::from)
     };
     finish(detail, run())
 }
@@ -1155,8 +1168,17 @@ pub unsafe extern "C" fn rm_czt_zoom_fft_u_f32(
         let variance = unsafe { output(variance, variance_len, "variance") }?;
         // SAFETY: the contract of this function.
         let scratch = unsafe { output(scratch, scratch_len, "scratch") }?;
-        ricemath_czt::zoom_fft_u(x, std_dev, low, high, rate, include_high != 0, (out, variance), scratch)
-            .map_err(Fail::from)
+        ricemath_czt::zoom_fft_u(
+            x,
+            std_dev,
+            low,
+            high,
+            rate,
+            include_high != 0,
+            (out, variance),
+            scratch,
+        )
+        .map_err(Fail::from)
     };
     finish(detail, run())
 }
@@ -1220,4 +1242,3 @@ pub unsafe extern "C" fn rm_czt_amplitude_phase_u_f32(
     };
     finish(detail, run())
 }
-
