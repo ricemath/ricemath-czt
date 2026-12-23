@@ -4,6 +4,22 @@ import path from 'node:path';
 const tools = process.env.RICEMATH_JS_TOOLS ?? path.join(process.env.HOME ?? '', '.local/share/ricemath-js-tools');
 const require = createRequire(path.join(tools, 'node_modules', 'x.js'));
 const tseslint = require('typescript-eslint');
+const ts = require('typescript');
+
+const here = import.meta.dirname;
+const cfg = ts.getParsedCommandLineOfConfigFile(path.join(here, 'tsconfig.json'), {}, {
+  ...ts.sys,
+  onUnRecoverableConfigFileDiagnostic: () => undefined,
+});
+const testFiles = ts.sys.readDirectory(path.join(here, 'tests'), ['.ts']);
+const program = ts.createProgram({
+  rootNames: [...(cfg?.fileNames ?? []), ...testFiles],
+  options: {
+    ...cfg?.options,
+    types: ['node'],
+    typeRoots: [path.join(tools, 'node_modules', '@types')],
+  },
+});
 
 export default tseslint.config(
   { files: ['src/**/*.ts', 'tests/**/*.ts'] },
@@ -12,10 +28,7 @@ export default tseslint.config(
   {
     languageOptions: {
       parserOptions: {
-        projectService: {
-          allowDefaultProject: ['tests/*.ts'],
-          defaultProject: 'tsconfig.json',
-        },
+        programs: [program],
         tsconfigRootDir: import.meta.dirname,
       },
     },
