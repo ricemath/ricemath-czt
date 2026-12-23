@@ -22,7 +22,8 @@ program test_fixtures
     call require(count == 5, 'fixture columns')
     call require(len_trim(fields(3)) == 0, 'unexpected error fixture')
     call split(trim(fields(2)), ';', args, parts)
-    read(fields(5), *) scale
+    scale = 1.0_c_double
+    if (len_trim(fields(5)) > 0) read(fields(5), *) scale
     if (trim(fields(1)) == 'band_frequencies') then
       read(args(1), *) low
       read(args(2), *) high

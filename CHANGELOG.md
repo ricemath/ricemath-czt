@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- `fortran/`: iso_c_binding module for all C functions in both precisions, with optional uncertainty and status errors.
+
 - `frft` and `frft_inverse`: fractional Fourier sums and the inverse DFT.
 - `dtft_band`: a spectrum in cycles per sample for real or complex input.
 - `czt_batch`: consecutive rows share chirps and the kernel FFT.
