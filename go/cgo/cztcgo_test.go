@@ -109,7 +109,6 @@ type data[T czt.Float] struct {
 	x           []czt.Complex[T]
 	xr          []T
 	start, step T
-	alpha       T
 	m           int
 	a, w        czt.Complex[T]
 	low, high   T
@@ -385,6 +384,25 @@ func agreement[T czt.Float](t *testing.T, pure, cgo *impl[T]) {
 		t.Logf("%s: %d rows, %d values, %d errors", o.name, len(rows), values, errRows)
 	}
 	t.Logf("rows with equal bits: %d of %d result numbers", equal, total)
+}
+
+// compareValues checks the two results against each other (twice the limit)
+// and against the fixture values (the limit). It gives the count of equal bits.
+func compareValues(t *testing.T, where string, gotC, gotG, want []float64, limit float64) int {
+	t.Helper()
+	equal := 0
+	for k := range gotC {
+		if math.Float64bits(gotC[k]) == math.Float64bits(gotG[k]) {
+			equal++
+		}
+		if !(math.Abs(gotC[k]-gotG[k]) <= 2*limit) {
+			t.Errorf("%s item %d: cgo %v, pure Go %v, limit %v", where, k, gotC[k], gotG[k], 2*limit)
+		}
+		if want != nil && !(math.Abs(gotC[k]-want[k]) <= limit && math.Abs(gotG[k]-want[k]) <= limit) {
+			t.Errorf("%s item %d: cgo %v, pure Go %v, fixture %v, limit %v", where, k, gotC[k], gotG[k], want[k], limit)
+		}
+	}
+	return equal
 }
 
 func TestAgreementFloat64(t *testing.T) { agreement(t, pureImpl[float64](), cgoImpl64()) }
