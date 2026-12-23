@@ -1,0 +1,3 @@
+# The C library of capi/ is built first: cargo build --release --manifest-path capi/Cargo.toml
+PKG_CPPFLAGS = -I../../capi/include
+PKG_LIBS = ../../target/release/libricemath_czt_capi.a -ldl -lpthread -lm

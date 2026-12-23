@@ -3,7 +3,7 @@
 # Offline on purpose: nothing here may reach the network. The last line of a green run is
 # "GATE GREEN".
 set -euo pipefail
-export PATH="$HOME/.local/bin:$HOME/.cargo/bin:$PATH"
+export PATH="$HOME/.local/bin:$HOME/.cargo/bin:$HOME/.local/rlang/bin:$PATH"
 cd "$(dirname "$0")/.."
 export CARGO_NET_OFFLINE=true
 J="-j 2"
@@ -61,6 +61,14 @@ if have ruff; then ruff check --config python/ruff.toml python; fi
 if have mypy; then mypy --config-file python/pyproject.toml python/pyrmathczt; fi
 python3 -I python/tests/test_czt.py
 python3 -I python/tests/test_wheel_contract.py
+
+step "R package ricemathczt (local build, testthat)"
+if have Rscript; then
+  cargo build --offline --locked $J --release --manifest-path capi/Cargo.toml
+  R_LIB="$(mktemp -d)"
+  R CMD INSTALL --no-docs --library="$R_LIB" r >/dev/null
+  RICEMATH_ROOT="$PWD" R_LIBS="$R_LIB" Rscript -e 'library(testthat); library(ricemathczt); test_dir("r/tests/testthat", reporter = "summary", stop_on_failure = TRUE)'
+fi
 
 step "shell lint v1"
 for f in $(find tools -name '*.sh' | sort); do bash -n "$f"; done
