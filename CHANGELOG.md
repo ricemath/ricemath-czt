@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- `fortran/`: iso_c_binding module for all C functions in both precisions, with optional uncertainty and status errors.
 - Prebuilt C library archives for Linux, macOS and Windows (x86_64 and aarch64) on each `v*` or `c-v*` tag.
 - `frft` and `frft_inverse`: fractional Fourier sums and the inverse DFT.
 - `dtft_band`: a spectrum in cycles per sample for real or complex input.

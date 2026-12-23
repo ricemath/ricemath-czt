@@ -70,6 +70,18 @@ if have Rscript; then
   RICEMATH_ROOT="$PWD" R_LIBS="$R_LIB" Rscript -e 'library(testthat); library(ricemathczt); test_dir("r/tests/testthat", reporter = "summary", stop_on_failure = TRUE)'
 fi
 
+step "Fortran module (fpm, both precisions and C comparisons)"
+for tool in gfortran fpm; do
+  command -v "$tool" >/dev/null 2>&1 || { echo "ERROR: required tool $tool is not installed"; exit 1; }
+done
+cargo build --offline --locked $J --release --manifest-path capi/Cargo.toml
+(
+  cd fortran
+  F_LINK="-L$PWD/../target/release -Wl,-rpath,$PWD/../target/release"
+  fpm test --compiler gfortran --profile debug --flag '-Wall -Wextra -Werror -fcheck=all' --c-flag '-std=c99 -Wall -Wextra -Werror -Wpedantic' --link-flag "$F_LINK"
+  fpm run --example spectrum --compiler gfortran --profile debug --flag '-Wall -Wextra -Werror -fcheck=all' --c-flag '-std=c99 -Wall -Wextra -Werror -Wpedantic' --link-flag "$F_LINK"
+)
+
 step "shell lint v1"
 for f in $(find tools -name '*.sh' | sort); do bash -n "$f"; done
 
