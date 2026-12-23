@@ -1,7 +1,8 @@
-function [out, variance] = dtft_band_u(x, std_dev, start, step, out_len)
+function varargout = dtft_band_u(x, std_dev, start, step, out_len)
 % DTFT_BAND_U  The band transform of complex samples with the variance of each output, for `f64` (`dtft_band_u`).
 %
 %   [out, variance] = ricemath.czt.dtft_band_u(x, std_dev, start, step, out_len)
+%   [out, variance, err] = ricemath.czt.dtft_band_u(x, std_dev, start, step, out_len)  (err form: no throw on a C status)
 %
 %   A slice argument is a real vector (a complex slice may be complex); it can be empty
 %   where the C library allows an empty slice. Scalar arguments are real numbers.
@@ -17,5 +18,5 @@ function [out, variance] = dtft_band_u(x, std_dev, start, step, out_len)
 %   Errors: ricemath:czt:<kind name> with the detail text of the C library.
 %
 %   Copyright (c) 2026 Kevin J. Rice (MIT License)
-  [out, variance] = ricemath_czt_call('dtft_band_u', x, std_dev, start, step, out_len);
+  [varargout{1:max(nargout, 1)}] = ricemath_czt_call('dtft_band_u', x, std_dev, start, step, out_len);
 end
