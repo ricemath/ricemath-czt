@@ -73,7 +73,7 @@ fn given_uncertainties_all_variants_match_direct_squares_and_value_bits() {
             1 => { frft(&x, step, &mut plain, &mut scratch).unwrap(); frft_u(&x, &sigma, step, &mut value, &mut variance, &mut scratch).unwrap(); }
             2 => { dtft_band(&x, start, step, &mut plain, &mut scratch).unwrap(); dtft_band_u(&x, &sigma, start, step, &mut value, &mut variance, &mut scratch).unwrap(); }
             3 => { dtft_band(&real, start, step, &mut plain, &mut scratch).unwrap(); dtft_band_u(&real, &sr, start, step, &mut value, &mut variance, &mut scratch).unwrap(); }
-            _ => { zoom_fft(&real, 2.0, 9.0, 10.0, false, &mut plain, &mut scratch).unwrap(); zoom_fft_u(&real, &sr, 2.0, 9.0, 10.0, false, &mut value, &mut variance, &mut scratch).unwrap(); }
+            _ => { zoom_fft(&real, 2.0, 9.0, 10.0, false, &mut plain, &mut scratch).unwrap(); zoom_fft_u(&real, &sr, 2.0, 9.0, 10.0, false, (&mut value, &mut variance), &mut scratch).unwrap(); }
         }
         for (k, ((v, p), got)) in value.iter().zip(plain).zip(variance).enumerate() {
             assert_eq!((v.re.to_bits(), v.im.to_bits()), (p.re.to_bits(), p.im.to_bits()));
@@ -103,7 +103,7 @@ fn given_bad_std_dev_errors_name_argument_and_preserve_outputs() {
             assert_eq!(out, [Complex::new(9.0, 8.0); 4]);
         }
         let bad_real: Vec<_> = bad.iter().map(|v| if v.im.is_nan() { f64::NAN } else { v.re }).collect();
-        assert!(zoom_fft_u(&[1.0; 3], &bad_real, 0.0, 1.0, 2.0, false, &mut out, &mut var, &mut scratch).unwrap_err().to_string().contains("std_dev"));
+        assert!(zoom_fft_u(&[1.0; 3], &bad_real, 0.0, 1.0, 2.0, false, (&mut out, &mut var), &mut scratch).unwrap_err().to_string().contains("std_dev"));
     }
 }
 

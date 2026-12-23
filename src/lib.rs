@@ -4,6 +4,8 @@
 #![no_std]
 #![forbid(unsafe_code)]
 
+mod band;
+mod uncertainty;
 mod complex;
 mod direct;
 mod error;
@@ -16,8 +18,11 @@ mod zoom;
 pub use complex::Complex;
 pub use direct::czt_direct;
 pub use error::Error;
-pub use fast::czt;
+pub use fast::{czt, czt_batch};
 pub use fast::czt_scratch_len;
 pub use float::Float;
 pub use spiral::czt_spiral;
 pub use zoom::{band_frequencies, zoom_fft};
+
+pub use band::{Sample, dtft_band, frft, frft_inverse};
+pub use uncertainty::{Variance, amplitude_phase_u, czt_u, dtft_band_u, frft_u, zoom_fft_u};
