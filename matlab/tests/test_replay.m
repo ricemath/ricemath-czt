@@ -112,7 +112,8 @@ end
 %!    [r, err] = call_row(parts{1}, s, slice);
 %!    status = str2double(f{7});
 %!    if status == 0
-%!      ok = isempty(err) && isequal(result_bits(r, ~strcmp(parts{1}, 'band_frequencies')), strsplit(f{6}, ','));
+%!      bits = result_bits(r, ~strcmp(parts{1}, 'band_frequencies'));
+%!      ok = isempty(err) && isequal(bits, strsplit(f{6}, ','));
 %!    else
 %!      ok = same_failure(err, status, f{8});
 %!    end
