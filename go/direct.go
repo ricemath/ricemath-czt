@@ -42,6 +42,8 @@ func checkSpectrumInput[T Float](x []Complex[T], start, step T) error {
 // len(x)*len(out). It returns a LengthError when x is empty, and an
 // InvalidInputError when x, start or step is not finite or when start or
 // step is outside -1..=1. out is then unchanged.
+//
+// Rust function: czt_direct.
 func Direct[T Float](x []Complex[T], start T, step T, out []Complex[T]) error {
 	if err := checkSpectrumInput(x, start, step); err != nil {
 		return err

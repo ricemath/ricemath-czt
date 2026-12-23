@@ -116,6 +116,8 @@ func square(k int, t u128) u128 {
 // inputs and m outputs: twice the smallest power of two that is at least
 // n + m - 1. ok is false when n or m is not positive, or when the length
 // does not fit in int.
+//
+// Rust function: czt_scratch_len.
 func ScratchLen(n, m int) (length int, ok bool) {
 	if n <= 0 || m <= 0 {
 		return 0, false
@@ -163,6 +165,8 @@ func invertedLength[T Float](length int) T {
 // (named scratch), an InvalidInputError when x, start or step is not finite
 // or when start or step is outside -1..=1, and an OverflowError when the
 // scratch length does not fit in int. out is then unchanged.
+//
+// Rust function: czt.
 func Czt[T Float](x []Complex[T], start T, step T, out []Complex[T], scratch []Complex[T]) error {
 	if err := checkSpectrumInput(x, start, step); err != nil {
 		return err
@@ -253,6 +257,8 @@ func batchScratchLen(n, m int) (int, bool) {
 // gives an InvalidInputError named n or a LengthError named x or out. A
 // short scratch gives a LengthError named scratch, and a size that does not
 // fit in int gives an OverflowError. out is then unchanged.
+//
+// Rust function: czt_batch.
 func Batch[T Float](x []Complex[T], n int, start T, step T, out []Complex[T], scratch []Complex[T]) error {
 	rows, m, err := batchShape(len(x), n, len(out))
 	if err != nil {
