@@ -15,6 +15,7 @@ is
    Zero : constant Complex := (Re => 0.0, Im => 0.0);
 
    type Complex_Array is array (Natural range <>) of Complex;
+   type Real_Array is array (Natural range <>) of Real;
 
    --  The same operations and order as the Rust impls of Add, Sub and Mul.
    function "+" (A, B : Complex) return Complex
@@ -32,5 +33,7 @@ is
       Im  : Real;
       Cov : Real;
    end record;
+
+   type Variance_Array is array (Natural range <>) of Variance;
 
 end Ricemath_Czt.Generic_Types;
