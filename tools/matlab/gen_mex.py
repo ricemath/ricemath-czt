@@ -16,7 +16,7 @@ ROOT = Path(__file__).resolve().parent.parent.parent
 HEADER = ROOT / "capi" / "include" / "ricemath_czt.h"
 OUT = ROOT / "matlab" / "generated"
 COPYRIGHT = "Copyright (c) 2026 Kevin J. Rice (MIT License)"
-SCALARS = {"double": 1, "float": 1, "int32_t": 1, "size_t": 1}
+SCALARS = {"double", "float", "int32_t", "size_t"}
 STRUCTS = {
     "rm_czt_complex64": ("re", "im"),
     "rm_czt_complex32": ("re", "im"),
@@ -25,194 +25,243 @@ STRUCTS = {
 }
 KIND_NAMES = ["ok", "invalid_input", "length", "overflow", "null_pointer", "internal"]
 UNITS = {"alpha": "radians", "start": "cycles per sample", "step": "cycles per sample"}
+FUNC_RE = re.compile(r"/\*\s*(.*?)\s*\*/\s*(\w+)\s+(rm_czt_\w+)\(([^)]*)\);", re.DOTALL)
+PARAM_RE = re.compile(r"^(?:const )?(\w+) (\*?)(\w+)$")
 
 
-def parse_header(text):
-    """Return a list of (comment, name, params) for each function."""
-    found = []
-    pat = re.compile(r"/\*\s*(.*?)\s*\*/\s*(\w+)\s+(rm_czt_\w+)\(([^)]*)\);", re.S)
-    for m in pat.finditer(text):
-        params = []
-        for raw in m.group(4).split(","):
-            raw = " ".join(raw.split())
-            pm = re.match(r"^(const )?([\w]+) (\*?)(\w+)$", raw)
-            if pm is None:
-                raise SystemExit("cannot parse parameter: " + raw)
-            params.append((pm.group(2), bool(pm.group(3)), pm.group(4)))
-        found.append((" ".join(m.group(1).split()), m.group(3), params))
-    return found
+def parse_param(raw: str) -> tuple[str, bool, str]:
+    """Return (C type, is pointer, name) of one parameter text."""
+    match = PARAM_RE.match(" ".join(raw.split()))
+    if match is None:
+        message = f"cannot parse parameter: {raw}"
+        raise SystemExit(message)
+    return match.group(1), bool(match.group(2)), match.group(3)
 
 
-def classify(params):
-    """Return (inputs, outputs, reason). reason is None when the function binds."""
-    inputs, outputs = [], []
+def parse_header(text: str) -> list[tuple[str, str, list[tuple[str, bool, str]]]]:
+    """Return a list of (comment, C name, parameters) for each function."""
+    return [
+        (" ".join(m.group(1).split()), m.group(3), [parse_param(p) for p in m.group(4).split(",")])
+        for m in FUNC_RE.finditer(text)
+    ]
+
+
+def classify(params: list[tuple[str, bool, str]]) -> tuple[list, list, str | None]:
+    """Return (inputs, outputs, reason). The reason is None when the function binds."""
+    inputs: list[tuple[str, str]] = []
+    outputs: list[tuple[str, str]] = []
     for i, (ctype, ptr, name) in enumerate(params):
         if name == "detail":
             continue
-        nxt = params[i + 1][2] if i + 1 < len(params) else ""
-        if ptr and (nxt in (name + "_len", "size", "len") or ctype == "char"):
-            return None, None, "buffer or slice argument " + name
-        if ptr:
-            if ctype not in SCALARS:
-                return None, None, "pointer argument " + name
+        following = params[i + 1][2] if i + 1 < len(params) else ""
+        if ptr and (following in (f"{name}_len", "size", "len") or ctype == "char"):
+            return [], [], f"buffer or slice argument {name}"
+        if ptr and ctype in SCALARS:
             outputs.append((ctype, name))
+        elif ptr:
+            return [], [], f"pointer argument {name}"
         elif ctype in SCALARS:
-            inputs.append((ctype, name, None))
+            inputs.append((ctype, name))
         elif ctype in STRUCTS:
-            for field in STRUCTS[ctype]:
-                inputs.append((ctype, name + "_" + field, field))
+            inputs.extend((ctype, f"{name}_{field}") for field in STRUCTS[ctype])
         else:
-            return None, None, "type " + ctype
+            return [], [], f"type {ctype}"
     if not outputs:
-        return None, None, "no scalar output"
+        return [], [], "no scalar output"
     return inputs, outputs, None
 
 
-def collect():
+def collect() -> tuple[dict, list[tuple[str, str]]]:
     """Return (bound, skipped): bound maps a base name to its exports."""
-    bound, skipped = {}, []
+    bound: dict = {}
+    skipped: list[tuple[str, str]] = []
     for comment, cname, params in parse_header(HEADER.read_text()):
-        short = cname[len("rm_czt_"):]
+        short = cname.removeprefix("rm_czt_")
         ins, outs, why = classify(params)
         if why:
             skipped.append((short, why))
             continue
         single = short.endswith("_f32")
-        base = short[:-4] if single else short
+        base = short.removesuffix("_f32")
         entry = bound.setdefault(base, {"doc": comment, "f64": None, "f32": None})
         entry["f32" if single else "f64"] = (cname, params, ins, outs)
     return bound, skipped
 
 
-def cast(ctype, expr):
-    return "(%s)(%s)" % (ctype, expr)
-
-
-def make_caller(cname, params, ins, outs):
+def make_caller(cname: str, params: list[tuple[str, bool, str]], outs: list) -> str:
     """Return the C text of one generated caller."""
-    lines = ["static int call_%s(const double *in, double *out, rm_czt_detail *detail)" % cname[7:], "{"]
-    args, k = [], 0
+    lines = [f"static int call_{cname[7:]}(const double *in, double *out, rm_czt_detail *detail)", "{"]
+    args: list[str] = []
+    k = 0
     for ctype, ptr, name in params:
         if name == "detail":
             args.append("detail")
         elif ptr:
-            args.append("&o_" + name)
-            lines.append("    %s o_%s = 0;" % (ctype, name))
+            args.append(f"&o_{name}")
+            lines.append(f"    {ctype} o_{name} = 0;")
         elif ctype in STRUCTS:
-            fields = STRUCTS[ctype]
             ftype = "float" if ctype.endswith("32") else "double"
-            vals = []
-            for _ in fields:
-                vals.append(cast(ftype, "in[%d]" % k))
-                k += 1
-            lines.append("    %s v_%s = {%s};" % (ctype, name, ", ".join(vals)))
-            args.append("v_" + name)
+            vals = [f"({ftype})(in[{k + j}])" for j in range(len(STRUCTS[ctype]))]
+            k += len(vals)
+            lines.append(f"    {ctype} v_{name} = {{{', '.join(vals)}}};")
+            args.append(f"v_{name}")
         else:
-            args.append(cast(ctype, "in[%d]" % k))
+            args.append(f"({ctype})(in[{k}])")
             k += 1
-    lines.append("    const int32_t status = %s(%s);" % (cname, ", ".join(args)))
+    lines.append(f"    const int32_t status = {cname}({', '.join(args)});")
     lines.append("    if (status == RM_CZT_STATUS_OK) {")
-    for j, (_, name) in enumerate(outs):
-        lines.append("        out[%d] = (double)o_%s;" % (j, name))
-    lines.append("    }")
-    lines += ["    return (int)status;", "}"]
+    lines.extend(f"        out[{j}] = (double)o_{name};" for j, (_, name) in enumerate(outs))
+    lines.extend(["    }", "    return (int)status;", "}"])
     return "\n".join(lines)
 
 
-def version():
+def version() -> str:
+    """Return the version of Cargo.toml."""
     for line in (ROOT / "Cargo.toml").read_text().splitlines():
-        m = re.match(r'^version\s*=\s*"([^"]+)"', line)
-        if m:
-            return m.group(1)
-    raise SystemExit("no version in Cargo.toml")
+        match = re.match(r'^version\s*=\s*"([^"]+)"', line)
+        if match:
+            return match.group(1)
+    message = "no version in Cargo.toml"
+    raise SystemExit(message)
 
 
-def make_table(bound):
-    out = ["/* Generated by tools/matlab/gen_mex.py from capi/include/ricemath_czt.h. Do not edit. */",
-           "#ifndef RICEMATH_CZT_MEX_TABLE_H", "#define RICEMATH_CZT_MEX_TABLE_H", "",
-           '#include "ricemath_czt.h"', "",
-           '#define RM_MEX_VERSION "%s"' % version(), ""]
-    names = ", ".join('"%s"' % n for n in KIND_NAMES)
-    out += ["static const char *const rm_kind_names[] = {%s};" % names, ""]
+def make_table(bound: dict) -> str:
+    """Return the text of the gateway table header."""
+    out = [
+        "/* Generated by tools/matlab/gen_mex.py from capi/include/ricemath_czt.h. Do not edit. */",
+        "#ifndef RICEMATH_CZT_MEX_TABLE_H",
+        "#define RICEMATH_CZT_MEX_TABLE_H",
+        "",
+        '#include "ricemath_czt.h"',
+        "",
+        f'#define RM_MEX_VERSION "{version()}"',
+        "",
+    ]
+    names = ", ".join(f'"{n}"' for n in KIND_NAMES)
+    out.extend([f"static const char *const rm_kind_names[] = {{{names}}};", ""])
     rows = []
     for base in sorted(bound):
         for key in ("f64", "f32"):
             ex = bound[base][key]
             if ex is None:
                 continue
-            out += [make_caller(*ex), ""]
-            rows.append('    {"%s", %d, %d, %d, call_%s},'
-                        % (base, key == "f32", len(ex[2]), len(ex[3]), ex[0][7:]))
-    out += ["typedef int (*rm_caller)(const double *in, double *out, rm_czt_detail *detail);", "",
-            "typedef struct rm_entry {", "    const char *name;", "    int single;",
-            "    int n_in;", "    int n_out;", "    rm_caller call;", "} rm_entry;", "",
-            "static const rm_entry rm_table[] = {"] + rows + ["};", "",
-            "#endif /* RICEMATH_CZT_MEX_TABLE_H */", ""]
+            out.extend([make_caller(ex[0], ex[1], ex[3]), ""])
+            rows.append(
+                f'    {{"{base}", {int(key == "f32")}, {len(ex[2])}, {len(ex[3])}, '
+                f"call_{ex[0][7:]}}},"
+            )
+    out.extend(
+        [
+            "typedef int (*rm_caller)(const double *in, double *out, rm_czt_detail *detail);",
+            "",
+            "typedef struct rm_entry {",
+            "    const char *name;",
+            "    int single;",
+            "    int n_in;",
+            "    int n_out;",
+            "    rm_caller call;",
+            "} rm_entry;",
+            "",
+            "static const rm_entry rm_table[] = {",
+            *rows,
+            "};",
+            "",
+            "#endif /* RICEMATH_CZT_MEX_TABLE_H */",
+            "",
+        ]
+    )
     return "\n".join(out)
 
 
-def make_wrapper(base, entry):
+def make_wrapper(base: str, entry: dict) -> str:
+    """Return the text of one wrapper file."""
     ex = entry["f64"] or entry["f32"]
-    ins, outs = ex[2], ex[3]
-    in_names = [n for _, n, _ in ins]
-    out_names = [n for _, n in outs]
-    head = "[%s]" % ", ".join(out_names) if len(out_names) > 1 else out_names[0]
-    lines = ["function %s = %s(%s)" % (head, base, ", ".join(in_names)),
-             "%% %s  %s" % (base.upper(), entry["doc"]),
-             "%", "%%   %s = ricemath.czt.%s(%s)" % (head, base, ", ".join(in_names)),
-             "%", "%   Inputs: real arrays, broadcast; the shape of the input is kept.",
-             "%   A single input calls the f32 export and gives single."]
-    for n in in_names:
-        unit = UNITS.get(n, "as in the C library")
-        lines.append("%%     %s  real array (%s)" % (n, unit))
-    for n in out_names:
-        lines.append("%%     %s  real array result" % n)
-    lines += ["%", "%   Errors: ricemath:czt:<kind name> with the detail text of the C library.",
-              "%", "%   " + COPYRIGHT,
-              "  [%s] = ricemath_czt_call('%s', %s);" % (", ".join(out_names), base, ", ".join(in_names)),
-              "end", ""]
+    in_names = [n for _, n in ex[2]]
+    out_names = [n for _, n in ex[3]]
+    outs = ", ".join(out_names)
+    head = f"[{outs}]" if len(out_names) > 1 else outs
+    ins = ", ".join(in_names)
+    lines = [
+        f"function {head} = {base}({ins})",
+        f"% {base.upper()}  {entry['doc']}",
+        "%",
+        f"%   {head} = ricemath.czt.{base}({ins})",
+        "%",
+        "%   Inputs: real arrays, broadcast; the shape of the input is kept.",
+        "%   A single input calls the f32 export and gives single.",
+    ]
+    lines.extend(f"%     {n}  real array ({UNITS.get(n, 'as in the C library')})" for n in in_names)
+    lines.extend(f"%     {n}  real array result" for n in out_names)
+    lines.extend(
+        [
+            "%",
+            "%   Errors: ricemath:czt:<kind name> with the detail text of the C library.",
+            "%",
+            f"%   {COPYRIGHT}",
+            f"  [{outs}] = ricemath_czt_call('{base}', {ins});",
+            "end",
+            "",
+        ]
+    )
     return "\n".join(lines)
 
 
-def make_version():
-    return "\n".join([
-        "function v = version()", "% VERSION  The version of the ricemath czt library.", "%",
-        "%   v = ricemath.czt.version()", "%", "%   " + COPYRIGHT,
-        "  v = ricemath_czt_call('version');", "end", ""])
+def make_version() -> str:
+    """Return the text of the version wrapper."""
+    return "\n".join(
+        [
+            "function v = version()",
+            "% VERSION  The version of the ricemath czt library.",
+            "%",
+            "%   v = ricemath.czt.version()",
+            "%",
+            f"%   {COPYRIGHT}",
+            "  v = ricemath_czt_call('version');",
+            "end",
+            "",
+        ]
+    )
 
 
-def expected_files():
+def expected_files() -> dict[str, str]:
+    """Return the text of every generated file, by path under matlab/generated."""
     bound, _ = collect()
-    files = {"ricemath_czt_mex_table.h": make_table(bound),
-             "miss_hit.cfg": "enable: false\n",
-             "+ricemath/+czt/version.m": make_version()}
+    files = {
+        "ricemath_czt_mex_table.h": make_table(bound),
+        "miss_hit.cfg": "enable: false\n",
+        "+ricemath/+czt/version.m": make_version(),
+    }
     for base, entry in bound.items():
-        files["+ricemath/+czt/%s.m" % base] = make_wrapper(base, entry)
+        files[f"+ricemath/+czt/{base}.m"] = make_wrapper(base, entry)
     return files
 
 
-def present_files():
+def present_files() -> dict[str, Path]:
+    """Return the generated files that exist."""
     return {str(p.relative_to(OUT)): p for p in OUT.rglob("*") if p.is_file()}
 
 
-def check():
+def check() -> int:
+    """Print a diff for each stale file; return 1 when one is stale."""
     want, have = expected_files(), present_files()
     bad = False
     for rel in sorted(set(want) | set(have)):
         old = have[rel].read_text() if rel in have else ""
-        new = want.get(rel)
-        if new is None or old != new:
+        new = want.get(rel, "")
+        if rel not in want or old != new:
             bad = True
-            diff = difflib.unified_diff(old.splitlines(), (new or "").splitlines(),
-                                        "a/" + rel, "b/" + rel, lineterm="")
-            print("\n".join(diff) or "stale file: " + rel)
+            diff = difflib.unified_diff(
+                old.splitlines(), new.splitlines(), f"a/{rel}", f"b/{rel}", lineterm=""
+            )
+            print("\n".join(diff) or f"stale file: {rel}")
     if bad:
         print("matlab/generated/ is stale: run python3 -I tools/matlab/gen_mex.py")
         return 1
     return 0
 
 
-def write():
+def write() -> int:
+    """Write every generated file and remove the others."""
     want = expected_files()
     for rel, path in present_files().items():
         if rel not in want:
@@ -224,7 +273,8 @@ def write():
     return 0
 
 
-def main(argv):
+def main(argv: list[str]) -> int:
+    """Run the command that argv names."""
     bound, skipped = collect()
     if "--check" in argv:
         return check()
@@ -232,7 +282,7 @@ def main(argv):
         print("\n".join(sorted(bound)))
         return 0
     if "--list-skipped" in argv:
-        print("\n".join("%s: %s" % s for s in skipped))
+        print("\n".join(f"{name}: {why}" for name, why in skipped))
         return 0
     return write()
 
