@@ -97,6 +97,6 @@ test_that("a rejected input gives an R error and R goes on", {
   expect_error(czt(c(1, 1), 0, 0.5, 1, std_dev = -1), class = "ricemathczt_error")
   expect_error(czt_batch(c(1, 1), 0, 0, 0.5, 1), class = "ricemathczt_error")
   expect_error(amplitude_phase_u(0, c(1, 1, 0)), class = "ricemathczt_error")
-  expect_error(band_frequencies(0, 1, TRUE, 1), class = "ricemathczt_error")
+  expect_error(band_frequencies(NaN, 1, TRUE, 3), class = "ricemathczt_error")
   expect_equal(czt(c(1, 1), 0, 0.5, 2), c(2 + 0i, 0 + 0i))
 })
