@@ -56,14 +56,19 @@ function sameBits(got: number[], want: ArrayLike<number>): void {
 function close(got: number[], want: number[], limit: number): void {
   assert.equal(got.length, want.length);
   got.forEach((g, i) => {
-    assert.ok(Math.abs(g - (want[i] ?? 0)) <= limit, `${String(g)} ${String(want[i])} ${String(limit)}`);
+    assert.ok(
+      Math.abs(g - (want[i] ?? 0)) <= limit,
+      `${String(g)} ${String(want[i])} ${String(limit)}`,
+    );
   });
 }
 
 const fixtures = readFixtures(new URL("../../tests/fixtures/values.tsv", import.meta.url).pathname);
 
 void test("every wrapper member has one custom function or is in the exact unbound list", () => {
-  const members = Object.keys(api).filter((k) => typeof (api as unknown as Record<string, unknown>)[k] === "function");
+  const members = Object.keys(api).filter(
+    (k) => typeof (api as unknown as Record<string, unknown>)[k] === "function",
+  );
   const missing = members.filter((m) => !(m in BOUND) && !UNBOUND.includes(m));
   assert.deepEqual(missing, [], `no custom function for member: ${missing.join(", ")}`);
   for (const member of UNBOUND) {
@@ -71,64 +76,99 @@ void test("every wrapper member has one custom function or is in the exact unbou
   }
   for (const [member, name] of Object.entries(BOUND)) {
     assert.ok(members.includes(member), `${member} is not a wrapper member`);
-    assert.equal(typeof (fns as Record<string, unknown>)[name], "function", `no custom function for ${member}`);
+    assert.equal(
+      typeof (fns as Record<string, unknown>)[name],
+      "function",
+      `no custom function for ${member}`,
+    );
   }
 });
 
-let replayed = 0;
+type Row = (typeof fixtures)[number];
+
+function num(row: Row, i: number): number {
+  return Number(row.args[i]);
+}
+
+function replayCzt(row: Row): void {
+  const x = list(row.args[3] ?? "");
+  const [start, step, m] = [num(row, 0), num(row, 1), num(row, 2)];
+  const got = flat(fns.czt(pairsOf(x), start, step, m));
+  sameBits(got, api.czt(x, start, step, m));
+  close(got, row.value, 16 * (x.length / 2 + 1) * EPS * row.scale);
+}
+
+function replaySpiral(row: Row): void {
+  const x = list(row.args[5] ?? "");
+  const a = [num(row, 0), num(row, 1)];
+  const w = [num(row, 2), num(row, 3)];
+  const m = num(row, 4);
+  const got = flat(fns.cztSpiral(pairsOf(x), [a], [w], m));
+  sameBits(got, api.cztSpiral(x, a, w, m));
+  close(got, row.value, 16 * (x.length / 2) * (m + 1) * EPS * row.scale);
+}
+
+function replayZoom(row: Row): void {
+  const x = list(row.args[5] ?? "");
+  const [low, high, rate, m] = [num(row, 0), num(row, 1), num(row, 2), num(row, 3)];
+  const include = row.args[4] === "1";
+  const got = flat(
+    fns.zoomFft(
+      x.map((v) => [v]),
+      low,
+      high,
+      rate,
+      include,
+      m,
+    ),
+  );
+  sameBits(got, api.zoomFft(x, low, high, rate, include, m));
+  close(got, row.value, 32 * (x.length + 1) * EPS * row.scale);
+}
+
+function replayFrequencies(row: Row): void {
+  const [low, high, m] = [num(row, 0), num(row, 1), num(row, 2)];
+  const include = row.args[3] === "1";
+  const got = flat(fns.bandFrequencies(low, high, include, m));
+  sameBits(got, api.bandFrequencies(low, high, include, m));
+  close(got, row.value, 4 * EPS * high);
+}
+
+const REPLAYS: Record<string, (row: Row) => void> = {
+  czt: replayCzt,
+  czt_spiral: replaySpiral,
+  zoom_fft: replayZoom,
+  band_frequencies: replayFrequencies,
+};
 
 void test("every fixture row of a bound function replays", () => {
+  let replayed = 0;
   for (const row of fixtures) {
-    const { args } = row;
-    if (row.error !== "") {
-      assert.throws(() => run(row), /#NUM!|#VALUE!/);
-      replayed += 1;
+    const replay = REPLAYS[row.function];
+    if (replay === undefined) {
       continue;
     }
-    if (row.function === "czt") {
-      const x = list(args[3] ?? "");
-      const got = flat(fns.czt(pairsOf(x), Number(args[0]), Number(args[1]), Number(args[2])));
-      sameBits(got, api.czt(x, Number(args[0]), Number(args[1]), Number(args[2])));
-      close(got, row.value, 16 * (x.length / 2 + 1) * EPS * row.scale);
-    } else if (row.function === "czt_spiral") {
-      const x = list(args[5] ?? "");
-      const a = [Number(args[0]), Number(args[1])];
-      const w = [Number(args[2]), Number(args[3])];
-      const m = Number(args[4]);
-      const got = flat(fns.cztSpiral(pairsOf(x), [a], [w], m));
-      sameBits(got, api.cztSpiral(x, a, w, m));
-      close(got, row.value, 16 * (x.length / 2) * (m + 1) * EPS * row.scale);
-    } else if (row.function === "zoom_fft") {
-      const x = list(args[5] ?? "");
-      const [low, high, rate, m] = [0, 1, 2, 3].map((i) => Number(args[i]));
-      const include = args[4] === "1";
-      const got = flat(fns.zoomFft(x.map((v) => [v]), low ?? 0, high ?? 0, rate ?? 0, include, m ?? 0));
-      sameBits(got, api.zoomFft(x, low ?? 0, high ?? 0, rate ?? 0, include, m ?? 0));
-      close(got, row.value, 32 * (x.length + 1) * EPS * row.scale);
-    } else if (row.function === "band_frequencies") {
-      const [low, high, m] = [0, 1, 2].map((i) => Number(args[i]));
-      const include = args[3] === "1";
-      const got = flat(fns.bandFrequencies(low ?? 0, high ?? 0, include, m ?? 0));
-      sameBits(got, api.bandFrequencies(low ?? 0, high ?? 0, include, m ?? 0));
-      close(got, row.value, 4 * EPS * (high ?? 0));
+    if (row.error !== "") {
+      assert.throws(() => {
+        replay(row);
+      }, /#NUM!|#VALUE!/);
     } else {
-      continue;
+      replay(row);
     }
     replayed += 1;
   }
+  assert.equal(replayed, fixtures.length, "every fixture function has a custom function");
   assert.ok(replayed >= 98, `replayed ${String(replayed)} rows`);
-  console.log(`replayed ${String(replayed)} of ${String(fixtures.length)} fixture rows`);
+  console.log(`replayed ${String(replayed)} fixture rows`);
 });
-
-function run(row: (typeof fixtures)[number]): unknown {
-  const x = list(row.args[row.args.length - 1] ?? "");
-  return fns.czt(pairsOf(x), Number(row.args[0]), Number(row.args[1]), Number(row.args[2]));
-}
 
 void test("uncertainty functions equal the wrapper bit for bit", () => {
   const x = [1, 0, 0.5, -0.25, 2, 1, -1, 0.5];
   const xr = pairsOf(x);
-  const triple = (u: { values: ArrayLike<number>; variance: ArrayLike<number> }, i: number): number[] => [
+  const triple = (
+    u: { values: ArrayLike<number>; variance: ArrayLike<number> },
+    i: number,
+  ): number[] => [
     u.values[2 * i] ?? 0,
     u.values[2 * i + 1] ?? 0,
     u.variance[3 * i] ?? 0,

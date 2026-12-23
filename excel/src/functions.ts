@@ -242,7 +242,9 @@ export function dtftBandU(
   step: number,
   m: number,
 ): number[][] {
-  return call(() => uncertain(engine().f64.dtftBandU(x.flat(), stdDev, start, step, count("m", m))));
+  return call(() =>
+    uncertain(engine().f64.dtftBandU(x.flat(), stdDev, start, step, count("m", m))),
+  );
 }
 
 /**
