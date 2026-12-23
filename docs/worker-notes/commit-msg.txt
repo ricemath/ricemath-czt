@@ -1,8 +1,0 @@
-CZT-ADA-3-DIRECT-AND-FAST: Ada ports of czt_direct, czt, czt_batch, czt_scratch_len and the FFT
-
-Generic_Direct and Generic_Fast packages with fixture replay (Float and
-Long_Float) and ports of the Rust tests. Errors are values (Outcome).
-The test binary could not be run in this session (run needs approval);
-the build is clean with warnings as errors and gnatformat applied.
-
-Co-Authored-By: Claude Sonnet 5.5 <noreply@anthropic.com>
