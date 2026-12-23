@@ -1,6 +1,5 @@
 package czt
 
-
 // Sample is a real or complex sample of a supported float type (the trait
 // Sample of src/band.rs). Complex[T] and Real[T] implement it.
 type Sample[T Float] interface {
@@ -100,4 +99,3 @@ func checkSamples[T Float, S Sample[T]](x []S) error {
 	}
 	return nil
 }
-
