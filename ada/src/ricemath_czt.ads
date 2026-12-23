@@ -43,6 +43,21 @@ is
    function Overflow_Error (Function_Name : String) return Error;
    function Write_Error return Error;
 
+   --  The result of a function that returns no value: Ok, or an error.
+   type Outcome (Ok : Boolean := True) is record
+      case Ok is
+         when True =>
+            null;
+
+         when False =>
+            Failure : Error;
+      end case;
+   end record;
+
+   Success : constant Outcome;
+
+   function Failed (E : Error) return Outcome;
+
    --  The text of the Rust Display of the error.
    function Message (E : Error) return String;
 
@@ -52,5 +67,7 @@ private
       Used : Natural := 0;
       Data : String (1 .. Capacity) := [others => ' '];
    end record;
+
+   Success : constant Outcome := (Ok => True);
 
 end Ricemath_Czt;

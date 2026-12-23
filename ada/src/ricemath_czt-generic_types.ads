@@ -14,6 +14,18 @@ is
 
    Zero : constant Complex := (Re => 0.0, Im => 0.0);
 
+   type Complex_Array is array (Natural range <>) of Complex;
+
+   --  The same operations and order as the Rust impls of Add, Sub and Mul.
+   function "+" (A, B : Complex) return Complex
+   is (Re => A.Re + B.Re, Im => A.Im + B.Im);
+
+   function "-" (A, B : Complex) return Complex
+   is (Re => A.Re - B.Re, Im => A.Im - B.Im);
+
+   function "*" (A, B : Complex) return Complex
+   is (Re => A.Re * B.Re - A.Im * B.Im, Im => A.Re * B.Im + A.Im * B.Re);
+
    --  Exact variances and covariance of a complex linear output.
    type Variance is record
       Re  : Real;
