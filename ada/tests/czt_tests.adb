@@ -9,6 +9,10 @@ with Czt_Replay;
 with Czt_Transform_Tests;
 with Ricemath_Czt.Generic_Direct;
 with Ricemath_Czt.Generic_Fast;
+with Ricemath_Czt.Generic_Band;
+with Ricemath_Czt.Generic_Spiral;
+with Ricemath_Czt.Generic_Uncertainty;
+with Ricemath_Czt.Generic_Zoom;
 
 package body Czt_Tests is
 
@@ -30,20 +34,57 @@ package body Czt_Tests is
    package Long_Fast is new
      Ricemath_Czt.Generic_Fast (Long_Float, Long_Types, Long_Help);
 
+   package Float_Band is new
+     Ricemath_Czt.Generic_Band (Float, Float_Types, Float_Help, Float_Fast);
+   package Long_Band is new
+     Ricemath_Czt.Generic_Band (Long_Float, Long_Types, Long_Help, Long_Fast);
+   package Float_Spiral is new
+     Ricemath_Czt.Generic_Spiral (Float, Float_Types, Float_Help);
+   package Long_Spiral is new
+     Ricemath_Czt.Generic_Spiral (Long_Float, Long_Types, Long_Help);
+   package Float_Zoom is new
+     Ricemath_Czt.Generic_Zoom (Float, Float_Types, Float_Help, Float_Fast);
+   package Long_Zoom is new
+     Ricemath_Czt.Generic_Zoom (Long_Float, Long_Types, Long_Help, Long_Fast);
+   package Float_Uncert is new
+     Ricemath_Czt.Generic_Uncertainty
+       (Float,
+        Float_Types,
+        Float_Help,
+        Float_Fast,
+        Float_Band,
+        Float_Zoom);
+   package Long_Uncert is new
+     Ricemath_Czt.Generic_Uncertainty
+       (Long_Float,
+        Long_Types,
+        Long_Help,
+        Long_Fast,
+        Long_Band,
+        Long_Zoom);
+
    package Float_Transform is new
      Czt_Transform_Tests
        (Float,
         Float_Types,
         Float_Help,
         Float_Direct,
-        Float_Fast);
+        Float_Fast,
+        Float_Band,
+        Float_Spiral,
+        Float_Zoom,
+        Float_Uncert);
    package Long_Transform is new
      Czt_Transform_Tests
        (Long_Float,
         Long_Types,
         Long_Help,
         Long_Direct,
-        Long_Fast);
+        Long_Fast,
+        Long_Band,
+        Long_Spiral,
+        Long_Zoom,
+        Long_Uncert);
 
    Values_Path : constant String := "tests/fixtures/values.tsv";
 
@@ -89,6 +130,36 @@ package body Czt_Tests is
       Long_Transform.Fft_Matches_Old_Fft;
       Float_Transform.Fft_Matches_Old_Fft;
    end Test_Fft;
+
+   --  Rust tests/spiral.rs.
+   procedure Test_Spiral (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      pragma Unreferenced (T);
+   begin
+      Long_Transform.Replay_Spiral;
+      Float_Transform.Replay_Spiral;
+      Long_Transform.Spiral_Rules;
+      Float_Transform.Spiral_Rules;
+   end Test_Spiral;
+
+   --  Rust tests/zoom.rs.
+   procedure Test_Zoom (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      pragma Unreferenced (T);
+   begin
+      Long_Transform.Replay_Zoom;
+      Float_Transform.Replay_Zoom;
+      Long_Transform.Zoom_Rules;
+      Float_Transform.Zoom_Rules;
+   end Test_Zoom;
+
+   --  Rust tests/extensions.rs, band and uncertainty parts.
+   procedure Test_Extensions (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      pragma Unreferenced (T);
+   begin
+      Long_Transform.Band_Rules;
+      Float_Transform.Band_Rules;
+      Long_Transform.Uncertainty_Rules;
+      Float_Transform.Uncertainty_Rules;
+   end Test_Extensions;
 
    function Cargo_Version return String is
       File : Ada.Text_IO.File_Type;
@@ -277,6 +348,12 @@ package body Czt_Tests is
         (T, Test_Agrees'Access, "czt agrees with czt_direct, n 1 to 70, 4096");
       Register_Routine
         (T, Test_Fft'Access, "fft equals the table-free fft in bits");
+      Register_Routine
+        (T, Test_Spiral'Access, "czt_spiral replays the fixtures and rules");
+      Register_Routine
+        (T, Test_Zoom'Access, "zoom_fft and band_frequencies replay");
+      Register_Routine
+        (T, Test_Extensions'Access, "frft, dtft_band and uncertainty rules");
    end Register_Tests;
 
 end Czt_Tests;
