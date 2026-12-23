@@ -6,7 +6,7 @@ use FindBin qw($Bin);
 use lib "$Bin/lib";
 use Test2::V0;
 use Math::RiceMath::Czt qw();
-use Replay qw(read_results read_function_names call_row);
+use Replay              qw(read_results read_function_names call_row);
 
 my $path = $ENV{RICEMATH_CZT_RESULTS};
 if ( !defined $path || $path eq q{} ) {
@@ -29,12 +29,14 @@ for my $row ( @{$rows} ) {
         push @diff, "$row->{name}: no public sub";
         next;
     }
-    my @want = ( $row->{status}, $row->{results}, $row->{detail} );
+    my @want  = ( $row->{status}, $row->{results}, $row->{detail} );
     my @label = qw(status results detail);
     for my $i ( 0 .. 2 ) {
         next if $want[$i] eq $got->[$i];
         push @diff,
-            "$row->{name}: $label[$i] want " . substr( $want[$i], 0, 80 ) . ' got ' . substr( $got->[$i], 0, 80 );
+              "$row->{name}: $label[$i] want "
+            . substr( $want[$i],  0, 80 ) . ' got '
+            . substr( $got->[$i], 0, 80 );
     }
 }
 

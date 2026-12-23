@@ -12,9 +12,10 @@ our @EXPORT_OK = qw(read_results read_function_names bits_of decode_args call_ro
 # 'order' gives, for each argument of the public sub, the position of the
 # fixture argument.
 my %TABLE = (
-    czt        => { sub => 'czt',        kinds => [qw(f f i sx)], order => [ 3, 0, 1, 2 ] },
-    czt_spiral => { sub => 'czt_spiral', kinds => [qw(c c i sx)], order => [ 3, 0, 1, 2 ] },
-    band_frequencies => { sub => 'band_frequencies', kinds => [qw(f f i i)], order => [ 0, 1, 3, 2 ] },
+    czt              => { sub => 'czt',        kinds => [qw(f f i sx)], order => [ 3, 0, 1, 2 ] },
+    czt_spiral       => { sub => 'czt_spiral', kinds => [qw(c c i sx)], order => [ 3, 0, 1, 2 ] },
+    band_frequencies =>
+        { sub => 'band_frequencies', kinds => [qw(f f i i)], order => [ 0, 1, 3, 2 ] },
     zoom_fft => { sub => 'zoom_fft', kinds => [qw(f f f i i sr)], order => [ 5, 0, 1, 2, 4, 3 ] },
 );
 
@@ -128,14 +129,15 @@ sub flatten {
 sub call_row {
     my ( $module, $row ) = @_;
     my ($function) = split /:/xms, $row->{name};
-    my $entry = $TABLE{$function} or return;
-    my $bits  = $row->{type} eq 'f32' ? 32 : 64;
-    my $name  = $entry->{sub} . ( $bits == 32 ? '_f32' : q{} );
-    my $code  = $module->can($name) or croak "no public sub $name";
-    my $args  = decode_args( $bits, $entry->{kinds}, $row->{args} );
-    my @call  = map { $args->[$_] } @{ $entry->{order} };
-    my $got   = eval { $code->(@call) };
-    my $err   = $@;
+    my $entry      = $TABLE{$function} or return;
+    my $bits       = $row->{type} eq 'f32' ? 32 : 64;
+    my $name       = $entry->{sub} . ( $bits == 32 ? '_f32' : q{} );
+    my $code       = $module->can($name) or croak "no public sub $name";
+    my $args       = decode_args( $bits, $entry->{kinds}, $row->{args} );
+    my @call       = map { $args->[$_] } @{ $entry->{order} };
+    my $got        = eval { $code->(@call) };
+    my $err        = $@;
+
     if ($err) {
         if ( ref $err && $err->isa('Math::RiceMath::Czt::Error') ) {
             my $field = $err->field;
