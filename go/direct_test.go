@@ -62,9 +62,6 @@ func TestCztDirectInputRules(t *testing.T) {
 	if err := CztDirect(one, -1, 1, out); err != nil {
 		t.Errorf("limits are valid: %v", err)
 	}
-	for _, v := range out[:0] {
-		_ = v
-	}
 	bad := make([]Complex[float64], 2)
 	_ = CztDirect(one, 1.5, 0.5, bad)
 	if bad[0] != (Complex[float64]{}) || bad[1] != (Complex[float64]{}) {

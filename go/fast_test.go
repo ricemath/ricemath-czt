@@ -42,8 +42,6 @@ func TestCztScratchLenReplaysTheFixtures(t *testing.T) {
 	}
 	for _, r := range rows {
 		x, _ := pairs[float64](r.args[3])
-		m := len(r.value) // only used for the size below
-		_ = m
 		got, ok := CztScratchLen(len(x), 4)
 		want := 1
 		for want < len(x)+3 {
