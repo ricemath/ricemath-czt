@@ -69,8 +69,7 @@ is
              (Invalid_Input_Error ("rate", "must be finite and positive"));
       end if;
       if High > Rate then
-         return
-           Failed (Invalid_Input_Error ("high", "must not exceed rate"));
+         return Failed (Invalid_Input_Error ("high", "must not exceed rate"));
       end if;
       if X'Length = 0 then
          return Failed (Length_Error ("x", 1, 0));
@@ -110,8 +109,7 @@ is
       end if;
       if Scratch'Length < X'Length + Work then
          return
-           Failed
-             (Length_Error ("scratch", X'Length + Work, Scratch'Length));
+           Failed (Length_Error ("scratch", X'Length + Work, Scratch'Length));
       end if;
       for I in 0 .. X'Length - 1 loop
          Scratch (First + I) := (Re => X (X'First + I), Im => 0.0);

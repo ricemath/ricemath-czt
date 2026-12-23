@@ -22,8 +22,7 @@ is
    end Inverse;
 
    --  The input rules, in the order of the Rust function.
-   function Check
-     (X : Types.Complex_Array; A, W : Complex) return Outcome is
+   function Check (X : Types.Complex_Array; A, W : Complex) return Outcome is
    begin
       if X'Length = 0 then
          return Failed (Length_Error ("x", 1, 0));

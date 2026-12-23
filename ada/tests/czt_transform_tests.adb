@@ -11,6 +11,12 @@ package body Czt_Transform_Tests is
    use Ricemath_Czt;
    use Types;
 
+   --  The reference sums are in Long_Float for both types: a sum in Float
+   --  loses more digits in its phase than the function under test.
+   package Wide_Types is new Ricemath_Czt.Generic_Types (Long_Float);
+   package Wide_Help is new Ricemath_Czt.Generic_Float (Long_Float);
+   package Wide_Direct is new
+     Ricemath_Czt.Generic_Direct (Long_Float, Wide_Types, Wide_Help);
    Values_Path : constant String := "tests/fixtures/values.tsv";
 
    function Number (Text : String) return Long_Float is
@@ -228,6 +234,26 @@ package body Czt_Transform_Tests is
    is (abs (Help.To_F64 (A.Re - B.Re)) < Limit
        and then abs (Help.To_F64 (A.Im - B.Im)) < Limit);
 
+   --  True when Got is within Limit of the Long_Float sum of X at Frequency.
+   function Close_To_Sum
+     (Got       : Complex;
+      X         : Complex_Array;
+      Frequency : Long_Float;
+      K         : Natural;
+      Limit     : Long_Float) return Boolean
+   is
+      Wide : Wide_Types.Complex_Array (X'Range);
+      Sum  : Wide_Types.Complex_Array (0 .. K) := [others => Wide_Types.Zero];
+   begin
+      for I in X'Range loop
+         Wide (I) :=
+           (Re => Help.To_F64 (X (I).Re), Im => Help.To_F64 (X (I).Im));
+      end loop;
+      Assert (Wide_Direct.Czt_Direct (Wide, 0.0, Frequency, Sum).Ok, "sum");
+      return
+        abs (Help.To_F64 (Got.Re) - Sum (K).Re) < Limit
+        and then abs (Help.To_F64 (Got.Im) - Sum (K).Im) < Limit;
+   end Close_To_Sum;
    procedure Agrees_With_Direct is
       Starts : constant array (1 .. 3) of Real := [0.0, -0.3, 0.4];
       Steps  : constant array (1 .. 3) of Real := [0.015_625, 0.0123, -0.37];
@@ -556,10 +582,8 @@ package body Czt_Transform_Tests is
             for M of Nat_List'[1, 2, 19, 37] loop
                for Case_Index in Starts'Range loop
                   declare
-                     Got      : Complex_Array (0 .. M - 1) :=
-                       [others => Zero];
-                     Expected : Complex_Array (0 .. M - 1) :=
-                       [others => Zero];
+                     Got      : Complex_Array (0 .. M - 1) := [others => Zero];
+                     Expected : Complex_Array (0 .. M - 1) := [others => Zero];
                      Scratch  :
                        Complex_Array (0 .. Fast.Czt_Scratch_Len (N, M) - 1) :=
                          [others => Zero];
@@ -605,12 +629,9 @@ package body Czt_Transform_Tests is
             for M of Nat_List'[3, 7, 11] loop
                for W of Ws loop
                   declare
-                     X       : Complex_Array (0 .. N - 1) :=
-                       [others => Zero];
-                     Output  : Complex_Array (0 .. M - 1) :=
-                       [others => Zero];
-                     Scratch : Complex_Array (0 .. M - 1) :=
-                       [others => Zero];
+                     X       : Complex_Array (0 .. N - 1) := [others => Zero];
+                     Output  : Complex_Array (0 .. M - 1) := [others => Zero];
+                     Scratch : Complex_Array (0 .. M - 1) := [others => Zero];
                   begin
                      X (Index) := One;
                      Assert
@@ -625,7 +646,7 @@ package body Czt_Transform_Tests is
                      for K in Output'Range loop
                         declare
                            Radius : constant Long_Float :=
-                             ((W ** K) / 2.0) ** Index;
+                             ((W**K) / 2.0)**Index;
                            R      : constant Real := Help.From_F64 (Radius);
                            Want   : constant Complex :=
                              (case Index mod 4 is
@@ -679,8 +700,7 @@ package body Czt_Transform_Tests is
       for B of Bad loop
          if B /= Zero then
             Assert
-              (Named
-                 (Spiral.Czt_Spiral ([B], One, One, Output, Scratch), "x"),
+              (Named (Spiral.Czt_Spiral ([B], One, One, Output, Scratch), "x"),
                "x is named");
          end if;
       end loop;
@@ -794,13 +814,11 @@ package body Czt_Transform_Tests is
          "empty x");
       Assert
         (Named
-           (Zoom.Zoom_Fft ([Nan], 0.0, 1.0, 1.0, False, Output, Scratch),
-            "x"),
+           (Zoom.Zoom_Fft ([Nan], 0.0, 1.0, 1.0, False, Output, Scratch), "x"),
          "NaN x");
       Assert
         (Named
-           (Zoom.Zoom_Fft ([Inf], 0.0, 1.0, 1.0, False, Output, Scratch),
-            "x"),
+           (Zoom.Zoom_Fft ([Inf], 0.0, 1.0, 1.0, False, Output, Scratch), "x"),
          "infinite x");
       for Len in 0 .. 8 loop
          Assert
@@ -812,8 +830,7 @@ package body Czt_Transform_Tests is
          Assert (Output = [0 .. 2 => Sentinel], "output is unchanged");
       end loop;
       Assert
-        (Zoom.Zoom_Fft
-           ([1.0], 0.0, 1.0, 1.0, True, Output, Scratch (0 .. 8))
+        (Zoom.Zoom_Fft ([1.0], 0.0, 1.0, 1.0, True, Output, Scratch (0 .. 8))
            .Ok,
          "exact scratch");
       Assert
@@ -844,9 +861,8 @@ package body Czt_Transform_Tests is
                X       : Real_Array (0 .. N - 1);
                Output  : Complex_Array (0 .. M - 1) := [others => Zero];
                Scratch :
-                 Complex_Array
-                   (0 .. N + Fast.Czt_Scratch_Len (N, M) - 1) :=
-                     [others => Zero];
+                 Complex_Array (0 .. N + Fast.Czt_Scratch_Len (N, M) - 1) :=
+                   [others => Zero];
                Best    : Natural := 0;
                Power   : Long_Float := -1.0;
             begin
@@ -867,8 +883,9 @@ package body Czt_Transform_Tests is
                for K in Output'Range loop
                   declare
                      P : constant Long_Float :=
-                       Help.To_F64 (Output (K).Re) ** 2
-                       + Help.To_F64 (Output (K).Im) ** 2;
+                       Help.To_F64 (Output (K).Re)
+                       **2
+                       + Help.To_F64 (Output (K).Im)**2;
                   begin
                      if P > Power then
                         Power := P;
@@ -884,6 +901,10 @@ package body Czt_Transform_Tests is
 
    --  Rust other_sizes_agree_with_direct_sums_and_frequency_grid.
    procedure Zoom_Direct is
+      --  Float: the rounded start and step move the phase of 67 samples. The
+      --  largest difference is 4.5e-5, and the Rust f32 code has the same.
+      Zoom_Bound : constant Long_Float :=
+        (if Real'Digits > 10 then 1.0E-11 else 1.0E-4);
    begin
       for N of Nat_List'[1, 7, 23, 67] loop
          for M of Nat_List'[1, 2, 3, 19, 37] loop
@@ -894,9 +915,8 @@ package body Czt_Transform_Tests is
                   Got     : Complex_Array (0 .. M - 1) := [others => Zero];
                   Freqs   : Real_Array (0 .. M - 1) := [others => 0.0];
                   Scratch :
-                    Complex_Array
-                      (0 .. N + Fast.Czt_Scratch_Len (N, M) - 1) :=
-                        [others => Zero];
+                    Complex_Array (0 .. N + Fast.Czt_Scratch_Len (N, M) - 1) :=
+                      [others => Zero];
                begin
                   for I in X'Range loop
                      X (I) := Cos64 (Long_Float (I));
@@ -909,18 +929,14 @@ package body Czt_Transform_Tests is
                     (Zoom.Band_Frequencies (0.7, 6.0, Last, Freqs).Ok,
                      "frequency grid");
                   for K in Freqs'Range loop
-                     declare
-                        Direct_Out : Complex_Array (0 .. 0) :=
-                          [others => Zero];
-                        Done       : constant Outcome :=
-                          Direct.Czt_Direct
-                            (Z, Freqs (K) / 8.0, 0.0, Direct_Out);
-                     begin
-                        Assert (Done.Ok, "direct sum");
-                        Assert
-                          (Close (Got (K), Direct_Out (0), Loose (1.0E-11)),
-                           "zoom and direct sum differ");
-                     end;
+                     Assert
+                       (Close_To_Sum
+                          (Got (K),
+                           Z,
+                           Help.To_F64 (Freqs (K)) / 8.0,
+                           1,
+                           Zoom_Bound),
+                        "zoom and direct sum differ");
                   end loop;
                   Assert (Freqs (0) = Help.From_F64 (0.7), "first frequency");
                   if Last and then M > 1 then
@@ -959,9 +975,10 @@ package body Czt_Transform_Tests is
                  (Re => Sin64 (Long_Float (J)), Im => Cos64 (Long_Float (J)));
             end loop;
             Assert (Band.Frft (X, Alpha, Actual, Scratch).Ok, "frft");
-            Assert (Direct.Czt_Direct (X, 0.0, Alpha, Expected).Ok, "direct");
             for K in X'Range loop
-               Assert (Close (Actual (K), Expected (K), Bound), "frft differs");
+               Assert
+                 (Close_To_Sum (Actual (K), X, Help.To_F64 (Alpha), K, Bound),
+                  "frft differs");
             end loop;
             Assert
               (Band.Frft_Inverse (Actual, Expected, Scratch).Ok, "inverse");
@@ -969,11 +986,10 @@ package body Czt_Transform_Tests is
                Assert (Close (X (K), Expected (K), Bound), "inverse differs");
             end loop;
             Assert (Band.Frft (X, -0.173, Actual, Scratch).Ok, "frft minus");
-            Assert
-              (Direct.Czt_Direct (X, 0.0, -0.173, Expected).Ok, "direct minus");
             for K in X'Range loop
                Assert
-                 (Close (Actual (K), Expected (K), Bound), "minus differs");
+                 (Close_To_Sum (Actual (K), X, Help.To_F64 (-0.173), K, Bound),
+                  "minus differs");
             end loop;
          end;
       end loop;
@@ -1005,7 +1021,8 @@ package body Czt_Transform_Tests is
         (Band.Dtft_Band_Real ([1.0], 0.0, 0.1, Empty_C, Spare_C).Ok,
          "empty output");
       Assert
-        (Named (Band.Dtft_Band_Real (Empty_R, 0.0, 0.1, Empty_C, Spare_C), "x"),
+        (Named
+           (Band.Dtft_Band_Real (Empty_R, 0.0, 0.1, Empty_C, Spare_C), "x"),
          "empty x");
       Assert
         (Named (Band.Dtft_Band_Real ([Nan], 0.0, 0.1, Empty_C, Spare_C), "x"),
@@ -1092,39 +1109,38 @@ package body Czt_Transform_Tests is
    --  One mode of Uncertainty_Values: the plain call and the call with
    --  uncertainties, and the comparison.
    procedure Uncertainty_Mode (Mode : Natural) is
-      X       : constant Complex_Array (0 .. 2) :=
+      X        : constant Complex_Array (0 .. 2) :=
         [(1.0, -0.5), (2.0, 0.1), (-3.0, 2.0)];
-      Sigma   : constant Complex_Array (0 .. 2) :=
+      Sigma    : constant Complex_Array (0 .. 2) :=
         [(0.2, 0.1), (0.1, 0.3), (0.4, 0.2)];
-      Real_X  : constant Real_Array (0 .. 2) := [1.0, 2.0, -3.0];
-      Real_S  : constant Real_Array (0 .. 2) := [0.2, 0.1, 0.4];
-      Real_C  : constant Complex_Array (0 .. 2) :=
+      Real_X   : constant Real_Array (0 .. 2) := [1.0, 2.0, -3.0];
+      Real_S   : constant Real_Array (0 .. 2) := [0.2, 0.1, 0.4];
+      Real_C   : constant Complex_Array (0 .. 2) :=
         [(0.2, 0.0), (0.1, 0.0), (0.4, 0.0)];
-      Value   : Complex_Array (0 .. 6) := [others => Zero];
-      Plain   : Complex_Array (0 .. 6) := [others => Zero];
-      Var     : Variance_Array (0 .. 6) := [others => Zero_Variance];
-      Scratch : Complex_Array (0 .. 127) := [others => Zero];
-      Start   : constant Real := (if Mode = 1 then 0.0 else 0.2);
-      Step    : constant Real := (if Mode = 1 then -0.31 else 0.1);
-      Done    : Outcome;
+      Value    : Complex_Array (0 .. 6) := [others => Zero];
+      Plain    : Complex_Array (0 .. 6) := [others => Zero];
+      Var      : Variance_Array (0 .. 6) := [others => Zero_Variance];
+      Scratch  : Complex_Array (0 .. 127) := [others => Zero];
+      Start    : constant Real := (if Mode = 1 then 0.0 else 0.2);
+      Step     : constant Real := (if Mode = 1 then -0.31 else 0.1);
+      Done     : Outcome;
       Plain_Ok : Outcome;
    begin
       case Mode is
-         when 0 =>
+         when 0      =>
             Plain_Ok := Fast.Czt (X, Start, Step, Plain, Scratch);
-            Done :=
-              Uncert.Czt_U (X, Sigma, Start, Step, Value, Var, Scratch);
+            Done := Uncert.Czt_U (X, Sigma, Start, Step, Value, Var, Scratch);
 
-         when 1 =>
+         when 1      =>
             Plain_Ok := Band.Frft (X, Step, Plain, Scratch);
             Done := Uncert.Frft_U (X, Sigma, Step, Value, Var, Scratch);
 
-         when 2 =>
+         when 2      =>
             Plain_Ok := Band.Dtft_Band (X, Start, Step, Plain, Scratch);
             Done :=
               Uncert.Dtft_Band_U (X, Sigma, Start, Step, Value, Var, Scratch);
 
-         when 3 =>
+         when 3      =>
             Plain_Ok :=
               Band.Dtft_Band_Real (Real_X, Start, Step, Plain, Scratch);
             Done :=
@@ -1175,7 +1191,14 @@ package body Czt_Transform_Tests is
       Assert
         (Named
            (Uncert.Zoom_Fft_U
-              (Real_X, Real_S, 1.0, 4.0, 8.0, True, Value, Var,
+              (Real_X,
+               Real_S,
+               1.0,
+               4.0,
+               8.0,
+               True,
+               Value,
+               Var,
                Work (0 .. 40)),
             "scratch"),
          "one item short");
@@ -1216,8 +1239,15 @@ package body Czt_Transform_Tests is
          Assert
            (Named
               (Uncert.Zoom_Fft_U
-                 ([1.0, 1.0, 1.0], Real_Bad, 0.0, 1.0, 2.0, False, Output,
-                  Var, Scratch),
+                 ([1.0, 1.0, 1.0],
+                  Real_Bad,
+                  0.0,
+                  1.0,
+                  2.0,
+                  False,
+                  Output,
+                  Var,
+                  Scratch),
                "std_dev"),
             "zoom_fft_u");
       end Check_Bad;
@@ -1229,8 +1259,7 @@ package body Czt_Transform_Tests is
       Check_Bad ([(Re => Inf, Im => 0.0)]);
       Assert
         (Named
-           (Uncert.Czt_U
-              (X, [Zero], 0.0, 0.1, Output, Var (0 .. 2), Scratch),
+           (Uncert.Czt_U (X, [Zero], 0.0, 0.1, Output, Var (0 .. 2), Scratch),
             "variance"),
          "variance length");
       Assert
@@ -1285,7 +1314,9 @@ package body Czt_Transform_Tests is
            (Czt_Replay.Within
               (Help.To_F64 (Result.Amplitude), Root, Bound * 1.0E+2)
             and then Czt_Replay.Within
-                       (Help.To_F64 (Result.Phase), Root / 10.0, Bound * 1.0E+2),
+                       (Help.To_F64 (Result.Phase),
+                        Root / 10.0,
+                        Bound * 1.0E+2),
             "amplitude and phase values");
       end;
       Assert
@@ -1312,8 +1343,7 @@ package body Czt_Transform_Tests is
             and then Named (Failed (Bad_Cov.Failure), "variance"),
             "covariance rule");
          Assert
-           (not Bad_Val.Ok
-            and then Named (Failed (Bad_Val.Failure), "value"),
+           (not Bad_Val.Ok and then Named (Failed (Bad_Val.Failure), "value"),
             "nonfinite value");
       end;
    end Uncertainty_Broadcast;

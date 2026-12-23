@@ -12,8 +12,10 @@ generic
    with package Types is new Ricemath_Czt.Generic_Types (Real);
    with package Help is new Ricemath_Czt.Generic_Float (Real);
    with package Fast is new Ricemath_Czt.Generic_Fast (Real, Types, Help);
-   with package Band is new Ricemath_Czt.Generic_Band (Real, Types, Help, Fast);
-   with package Zoom is new Ricemath_Czt.Generic_Zoom (Real, Types, Help, Fast);
+   with package Band is new
+     Ricemath_Czt.Generic_Band (Real, Types, Help, Fast);
+   with package Zoom is new
+     Ricemath_Czt.Generic_Zoom (Real, Types, Help, Fast);
 package Ricemath_Czt.Generic_Uncertainty with
     SPARK_Mode => Off  --  float arithmetic and libm functions are not proved
 is
@@ -99,7 +101,6 @@ is
    --  Errors: Invalid_Input value (not finite); variance (not finite, not
    --  positive semidefinite); value (zero within its uncertainty).
    function Amplitude_Phase_U
-     (Value : Types.Complex; Variance : Types.Variance)
-      return Amplitude_Phase;
+     (Value : Types.Complex; Variance : Types.Variance) return Amplitude_Phase;
 
 end Ricemath_Czt.Generic_Uncertainty;

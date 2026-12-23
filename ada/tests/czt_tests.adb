@@ -48,10 +48,20 @@ package body Czt_Tests is
      Ricemath_Czt.Generic_Zoom (Long_Float, Long_Types, Long_Help, Long_Fast);
    package Float_Uncert is new
      Ricemath_Czt.Generic_Uncertainty
-       (Float, Float_Types, Float_Help, Float_Fast, Float_Band, Float_Zoom);
+       (Float,
+        Float_Types,
+        Float_Help,
+        Float_Fast,
+        Float_Band,
+        Float_Zoom);
    package Long_Uncert is new
      Ricemath_Czt.Generic_Uncertainty
-       (Long_Float, Long_Types, Long_Help, Long_Fast, Long_Band, Long_Zoom);
+       (Long_Float,
+        Long_Types,
+        Long_Help,
+        Long_Fast,
+        Long_Band,
+        Long_Zoom);
 
    package Float_Transform is new
      Czt_Transform_Tests

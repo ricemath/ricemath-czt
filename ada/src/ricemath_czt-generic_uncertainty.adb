@@ -149,7 +149,8 @@ is
    is
       Std  : constant Std_Source :=
         (Use_Real => False, Pair_Items => Std_Dev'Unrestricted_Access);
-      Done : Outcome := Check (X'Length, Std, Output'Length, Variance, Scratch);
+      Done : Outcome :=
+        Check (X'Length, Std, Output'Length, Variance, Scratch);
    begin
       if Done.Ok then
          Done := Fast.Czt (X, Start, Step, Output, Scratch);
@@ -170,7 +171,8 @@ is
    is
       Std  : constant Std_Source :=
         (Use_Real => False, Pair_Items => Std_Dev'Unrestricted_Access);
-      Done : Outcome := Check (X'Length, Std, Output'Length, Variance, Scratch);
+      Done : Outcome :=
+        Check (X'Length, Std, Output'Length, Variance, Scratch);
    begin
       if Done.Ok then
          Done := Band.Frft (X, Alpha, Output, Scratch);
@@ -192,7 +194,8 @@ is
    is
       Std  : constant Std_Source :=
         (Use_Real => False, Pair_Items => Std_Dev'Unrestricted_Access);
-      Done : Outcome := Check (X'Length, Std, Output'Length, Variance, Scratch);
+      Done : Outcome :=
+        Check (X'Length, Std, Output'Length, Variance, Scratch);
    begin
       if Done.Ok then
          Done := Band.Dtft_Band (X, Start, Step, Output, Scratch);
@@ -214,7 +217,8 @@ is
    is
       Std  : constant Std_Source :=
         (Use_Real => True, Real_Items => Std_Dev'Unrestricted_Access);
-      Done : Outcome := Check (X'Length, Std, Output'Length, Variance, Scratch);
+      Done : Outcome :=
+        Check (X'Length, Std, Output'Length, Variance, Scratch);
    begin
       if Done.Ok then
          Done := Band.Dtft_Band_Real (X, Start, Step, Output, Scratch);
@@ -238,12 +242,14 @@ is
    is
       Std   : constant Std_Source :=
         (Use_Real => True, Real_Items => Std_Dev'Unrestricted_Access);
-      Done  : Outcome := Check (X'Length, Std, Output'Length, Variance, Scratch);
+      Done  : Outcome :=
+        Check (X'Length, Std, Output'Length, Variance, Scratch);
       Start : Real;
       Step  : Real;
    begin
       if Done.Ok then
-         Done := Zoom.Zoom_Fft (X, Low, High, Rate, Include_High, Output, Scratch);
+         Done :=
+           Zoom.Zoom_Fft (X, Low, High, Rate, Include_High, Output, Scratch);
       end if;
       if not Done.Ok then
          return Done;
@@ -267,12 +273,11 @@ is
       if Big = 0.0 then
          return 0.0;
       end if;
-      return Big * Math.Sqrt ((A / Big) ** 2 + (B / Big) ** 2);
+      return Big * Math.Sqrt ((A / Big)**2 + (B / Big)**2);
    end Hypot;
 
    function Amplitude_Phase_U
-     (Value : Types.Complex; Variance : Types.Variance)
-      return Amplitude_Phase
+     (Value : Types.Complex; Variance : Types.Variance) return Amplitude_Phase
    is
       Re  : constant Long_Float := Help.To_F64 (Value.Re);
       Im  : constant Long_Float := Help.To_F64 (Value.Im);
@@ -307,15 +312,18 @@ is
             return
               (Ok      => False,
                Failure =>
-                 Invalid_Input_Error ("value", "is zero within its uncertainty"));
+                 Invalid_Input_Error
+                   ("value", "is zero within its uncertainty"));
          end if;
          declare
             A         : constant Long_Float := Re / Radius;
             B         : constant Long_Float := Im / Radius;
             Amplitude : constant Long_Float :=
-              Long_Float'Max (A * A * Vr + B * B * Vi + 2.0 * A * B * Cov, 0.0);
+              Long_Float'Max
+                (A * A * Vr + B * B * Vi + 2.0 * A * B * Cov, 0.0);
             Phase     : constant Long_Float :=
-              Long_Float'Max (B * B * Vr + A * A * Vi - 2.0 * A * B * Cov, 0.0);
+              Long_Float'Max
+                (B * B * Vr + A * A * Vi - 2.0 * A * B * Cov, 0.0);
          begin
             return
               (Ok        => True,

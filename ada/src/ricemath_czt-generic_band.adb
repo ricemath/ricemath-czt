@@ -29,9 +29,7 @@ is
    is
       --  For an empty X, Czt fails on x before it reads the step.
       Inverse : constant Real :=
-        (if X'Length = 0
-         then 0.0
-         else Help.From_F64 (1.0 / Count (X'Length)));
+        (if X'Length = 0 then 0.0 else Help.From_F64 (1.0 / Count (X'Length)));
       Done    : Outcome;
    begin
       if X'Length /= Output'Length then

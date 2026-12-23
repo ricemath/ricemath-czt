@@ -20,8 +20,7 @@ generic
    with package Fast is new Ricemath_Czt.Generic_Fast (Real, Types, Help);
    with package Band is new
      Ricemath_Czt.Generic_Band (Real, Types, Help, Fast);
-   with package Spiral is new
-     Ricemath_Czt.Generic_Spiral (Real, Types, Help);
+   with package Spiral is new Ricemath_Czt.Generic_Spiral (Real, Types, Help);
    with package Zoom is new
      Ricemath_Czt.Generic_Zoom (Real, Types, Help, Fast);
    with package Uncert is new
