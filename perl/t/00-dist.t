@@ -16,15 +16,14 @@ sub read_lines {
 }
 
 sub cargo_version {
-    my @hits = grep { m{ \A version \s* = \s* " }xms } read_lines('Cargo.toml');
+    my @hits = grep {m{ \A version \s* = \s* " }xms} read_lines('Cargo.toml');
     my ($v) = $hits[0] =~ m{ " ([^"]+) " }xms;
     return $v;
 }
 
 my %on_disk;
 File::Find::find(
-    {
-        no_chdir => 1,
+    {   no_chdir => 1,
         wanted   => sub {
             return if -d $File::Find::name;
             ( my $p = $File::Find::name ) =~ s{ \A perl/ }{}xms;
@@ -35,7 +34,7 @@ File::Find::find(
     'perl',
 );
 
-my %listed = map { ( $_ => 1 ) } grep { m{ \S }xms } read_lines('perl/MANIFEST');
+my %listed = map { ( $_ => 1 ) } grep {m{ \S }xms} read_lines('perl/MANIFEST');
 
 is( [ sort grep { !$listed{$_} } keys %on_disk ], [], 'every file of perl/ is in MANIFEST' );
 is( [ sort grep { !-e "perl/$_" } keys %listed ], [], 'every MANIFEST line exists' );
