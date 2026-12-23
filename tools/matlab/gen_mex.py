@@ -72,40 +72,49 @@ def classify(params: list[tuple[str, bool, str]]) -> tuple[list, list, str | Non
     return inputs, outputs, None
 
 
+COMPLEX_TYPES = ("rm_czt_complex64", "rm_czt_complex32")
+REAL_TYPES = ("double", "float")
+
+
+def slice_role(ctype: str, name: str) -> tuple[str, str] | None:
+    """Return (role, kind letter) of a slice pointer, or None when it cannot bind."""
+    is_complex = ctype in COMPLEX_TYPES
+    if name == "scratch":
+        return ("scratch", "") if is_complex else None
+    if name == "variance":
+        return ("out", "V")
+    if not (is_complex or ctype in REAL_TYPES):
+        return None
+    if name == "out":
+        return ("out", "C" if is_complex else "R")
+    return ("in", "c" if is_complex else "r")
+
+
 def classify_slices(params: list[tuple[str, bool, str]]) -> dict | None:
     """Return the slice form of a function (or None): wrapper arguments, outputs, scratch flag."""
     args: list[tuple[str, str]] = []
     outs: list[tuple[str, str]] = []
     scratch = False
     for i, (ctype, ptr, name) in enumerate(params):
-        if name == "detail":
+        if name == "detail" or (name.endswith("_len") and name != "out_len"):
             continue
         following = params[i + 1][2] if i + 1 < len(params) else ""
-        if ptr and following == f"{name}_len":
-            is_complex = ctype in ("rm_czt_complex64", "rm_czt_complex32")
-            if name == "scratch":
-                scratch = is_complex
-            elif name == "out" and ctype in ("rm_czt_complex64", "rm_czt_complex32", "double", "float"):
-                outs.append(("C" if is_complex else "R", "out"))
-            elif name == "variance":
-                outs.append(("V", "variance"))
-            elif name in ("out", "scratch") or not (is_complex or ctype in ("double", "float")):
+        if ptr:
+            role = slice_role(ctype, name) if following == f"{name}_len" else None
+            if role is None:
                 return None
-            else:
-                args.append(("c" if is_complex else "r", name))
-        elif ptr:
-            return None
-        elif name.endswith("_len") and name != "out_len":
-            continue
+            scratch = scratch or role[0] == "scratch"
+            if role[0] == "out":
+                outs.append((role[1], name))
+            elif role[0] == "in":
+                args.append((role[1], name))
         elif ctype in SCALARS:
             args.append(("s", name))
         elif ctype in STRUCTS:
             args.extend(("s", f"{name}_{field}") for field in STRUCTS[ctype][:2])
         else:
             return None
-    if not outs or not scratch and any(n == "scratch" for _, _, n in params):
-        return None
-    return {"args": args, "outs": outs, "scratch": scratch}
+    return {"args": args, "outs": outs, "scratch": scratch} if outs else None
 
 
 def collect() -> tuple[dict, list[tuple[str, str]], dict]:
@@ -137,42 +146,43 @@ def collect() -> tuple[dict, list[tuple[str, str]], dict]:
     return bound, skipped, sliced
 
 
+def scaller_arg(param: tuple[str, bool, str], k: int, n_in: int) -> tuple[str, str, int, int]:
+    """Return (argument text, extra declaration, new k, new n_in) of one slice caller argument."""
+    ctype, ptr, name = param
+    fixed = {
+        "detail": "c->detail",
+        "scratch": "c->scratch",
+        "out": "c->out[0]",
+        "variance": "c->out[1]",
+        "scratch_len": "c->scratch_len",
+        "out_len": "c->out_len",
+        "variance_len": "c->out_len",
+    }
+    if name in fixed:
+        return fixed[name], "", k, n_in
+    if ptr:
+        return f"c->in[{n_in}]", "", k, n_in + 1
+    if name.endswith("_len"):
+        return f"c->in_len[{n_in - 1}]", "", k, n_in
+    if ctype in STRUCTS:
+        ftype = "float" if ctype.endswith("32") else "double"
+        decl = f"    const {ctype} v_{name} = {{({ftype})c->sc[{k}], ({ftype})c->sc[{k + 1}]}};"
+        return f"v_{name}", decl, k + 2, n_in
+    casts = {"size_t": f"rm_size(c->sc[{k}])", "int32_t": f"(c->sc[{k}] != 0.0) ? 1 : 0"}
+    return casts.get(ctype, f"({ctype})c->sc[{k}]"), "", k + 1, n_in
+
+
 def make_scaller(cname: str, params: list[tuple[str, bool, str]]) -> str:
     """Return the C text of one generated slice caller."""
     lines = [f"static int call_{cname[7:]}(const rm_call *c)", "{"]
     args: list[str] = []
     k = 0
     n_in = 0
-    for ctype, ptr, name in params:
-        if name == "detail":
-            args.append("c->detail")
-        elif ptr and name == "scratch":
-            args.append("c->scratch")
-        elif ptr and name in ("out", "variance"):
-            args.append(f"c->out[{0 if name == 'out' else 1}]")
-        elif ptr:
-            args.append(f"c->in[{n_in}]")
-            n_in += 1
-        elif name == "scratch_len":
-            args.append("c->scratch_len")
-        elif name in ("out_len", "variance_len"):
-            args.append("c->out_len")
-        elif name.endswith("_len"):
-            args.append(f"c->in_len[{n_in - 1}]")
-        elif ctype in STRUCTS:
-            ftype = "float" if ctype.endswith("32") else "double"
-            lines.append(f"    const {ctype} v_{name} = {{({ftype})c->sc[{k}], ({ftype})c->sc[{k + 1}]}};")
-            args.append(f"v_{name}")
-            k += 2
-        elif ctype == "size_t":
-            args.append(f"rm_size(c->sc[{k}])")
-            k += 1
-        elif ctype == "int32_t":
-            args.append(f"(c->sc[{k}] != 0.0) ? 1 : 0")
-            k += 1
-        else:
-            args.append(f"({ctype})c->sc[{k}]")
-            k += 1
+    for param in params:
+        arg, decl, k, n_in = scaller_arg(param, k, n_in)
+        args.append(arg)
+        if decl:
+            lines.append(decl)
     lines.append(f"    return (int){cname}({', '.join(args)});")
     lines.append("}")
     return "\n".join(lines)
@@ -301,7 +311,7 @@ def slice_parts(sliced: dict) -> list[str]:
             callers.extend([make_scaller(ex[0], ex[1]), ""])
             rows.append(
                 f'    {{"{base}", {int(key == "f32")}, {len(form["args"])}, "{kinds}", "{outs}", '
-                f'{scalars.index("out_len")}, {int(form["scratch"])}, call_{ex[0][7:]}}},'
+                f"{scalars.index('out_len')}, {int(form['scratch'])}, call_{ex[0][7:]}}},"
             )
     return [
         *callers,
