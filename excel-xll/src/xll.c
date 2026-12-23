@@ -94,7 +94,7 @@ static int copy_cells(const XLOPER12 *source, double **items, size_t *count)
         return 0;
     }
     cell_count = (size_t)source->val.array.rows * (size_t)source->val.array.columns;
-    if (cell_count > 2U * MAX_SHEET_ROWS) {
+    if (cell_count > (size_t)2U * (size_t)MAX_SHEET_ROWS) {
         return 0;
     }
     *items = malloc(cell_count * sizeof(double));
