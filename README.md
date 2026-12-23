@@ -45,6 +45,7 @@ A pure Go port of every function is in `go/` (package `czt`, standard library on
 A native Ada 2022 port of every function is in `ada/` (crate `ricemath_czt`, generic over the float type, errors as values).
 - [Excel XLL](docs/excel-xll.md)
 - MATLAB and Octave functions `ricemath.czt` over one MEX gateway: [docs/matlab.md](docs/matlab.md)
+- Perl module `Math::RiceMath::Czt` over the C library with FFI::Platypus: [docs/perl.md](docs/perl.md)
 
 ## JavaScript and TypeScript
 
