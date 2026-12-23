@@ -17,7 +17,7 @@ fn fixture_row_count() -> usize {
 fn report() -> program::Report {
     // The program entry point is part of the module, and the test keeps it in use.
     let entry: fn() -> std::process::ExitCode = program::main;
-    std::hint::black_box(entry);
+    core::hint::black_box(entry);
     program::render().unwrap()
 }
 
