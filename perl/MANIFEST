@@ -3,4 +3,7 @@
 MANIFEST
 Makefile.PL
 lib/Math/RiceMath/Czt.pm
+lib/Math/RiceMath/Czt/Error.pm
+lib/Math/RiceMath/Czt/FFI.pm
 t/00-dist.t
+t/02-part2.t
