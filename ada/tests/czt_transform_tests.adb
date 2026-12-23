@@ -390,6 +390,8 @@ package body Czt_Transform_Tests is
    function Loose (Long_Bound : Long_Float) return Long_Float
    is (if Real'Digits > 10 then Long_Bound else Long_Bound * 1.0E+6);
 
+   type Nat_List is array (Positive range <>) of Natural;
+
    Sentinel : constant Complex := (Re => 7.0, Im => -2.0);
    One      : constant Complex := (Re => 1.0, Im => 0.0);
 
@@ -401,9 +403,6 @@ package body Czt_Transform_Tests is
 
    function Near (A, B : Real; Bound : Long_Float) return Boolean
    is (Czt_Replay.Within (Help.To_F64 (A), Help.To_F64 (B), Bound));
-
-   function Close (A, B : Complex; Bound : Long_Float) return Boolean
-   is (Near (A.Re, B.Re, Bound) and then Near (A.Im, B.Im, Bound));
 
    function Sin64 (X : Long_Float) return Real
    is (Help.From_F64 (Ada.Numerics.Long_Elementary_Functions.Sin (X)));
@@ -547,14 +546,14 @@ package body Czt_Transform_Tests is
       Starts : constant array (1 .. 3) of Long_Float := [0.0, -0.3, 0.4];
       Steps  : constant array (1 .. 3) of Long_Float := [0.0, 0.0123, -0.37];
    begin
-      for N of [1, 7, 23, 67] loop
+      for N of Nat_List'[1, 7, 23, 67] loop
          declare
             X : Complex_Array (0 .. N - 1);
          begin
             for I in X'Range loop
                X (I) := Unit (Long_Float (I) * 0.17);
             end loop;
-            for M of [1, 2, 19, 37] loop
+            for M of Nat_List'[1, 2, 19, 37] loop
                for Case_Index in Starts'Range loop
                   declare
                      Got      : Complex_Array (0 .. M - 1) :=
@@ -601,9 +600,9 @@ package body Czt_Transform_Tests is
    procedure Spiral_Impulse is
       Ws : constant array (1 .. 3) of Long_Float := [0.5, 1.0, 1.25];
    begin
-      for N of [5, 11, 29] loop
-         for Index of [0, 1, N - 1] loop
-            for M of [3, 7, 11] loop
+      for N of Nat_List'[5, 11, 29] loop
+         for Index of Nat_List'[0, 1, N - 1] loop
+            for M of Nat_List'[3, 7, 11] loop
                for W of Ws loop
                   declare
                      X       : Complex_Array (0 .. N - 1) :=
@@ -836,7 +835,7 @@ package body Czt_Transform_Tests is
    --  Rust sine_between_fft_bins_peaks_at_the_band_frequency.
    procedure Zoom_Peaks is
    begin
-      for N of [63, 127, 257] loop
+      for N of Nat_List'[63, 127, 257] loop
          for Last in Boolean loop
             declare
                M       : constant Natural := (if Last then 41 else 40);
@@ -884,8 +883,8 @@ package body Czt_Transform_Tests is
    --  Rust other_sizes_agree_with_direct_sums_and_frequency_grid.
    procedure Zoom_Direct is
    begin
-      for N of [1, 7, 23, 67] loop
-         for M of [1, 2, 3, 19, 37] loop
+      for N of Nat_List'[1, 7, 23, 67] loop
+         for M of Nat_List'[1, 2, 3, 19, 37] loop
             for Last in Boolean loop
                declare
                   X       : Real_Array (0 .. N - 1);
@@ -1257,13 +1256,13 @@ package body Czt_Transform_Tests is
    begin
       Assert
         (Uncert.Czt_U (X, [Zero], 0.1, 0.2, Output, Var, Scratch).Ok, "zero");
-      Assert (for all V of Var => V = Zero_Variance, "zero uncertainty");
+      Assert ((for all V of Var => V = Zero_Variance), "zero uncertainty");
       Assert
         (Uncert.Czt_U (X, [(0.2, 0.2)], 0.1, 0.2, Output, Var, Scratch).Ok,
          "broadcast");
       Assert
-        (for all V of Var =>
-           Near (V.Re, 0.12, Bound) and then Near (V.Cov, 0.0, Bound),
+        ((for all V of Var =>
+            Near (V.Re, 0.12, Bound) and then Near (V.Cov, 0.0, Bound)),
          "broadcast variance");
       declare
          Zero_Value : constant Uncert.Amplitude_Phase :=
