@@ -100,7 +100,7 @@ end
 %!    if isempty(rows{k})
 %!      continue
 %!    end
-%!    f = strsplit(rows{k}, "\t");
+%!    f = strsplit(rows{k}, {"\t", ' '});
 %!    if strcmp(f{1}, 'END')
 %!      ended = str2double(f{2});
 %!      continue
