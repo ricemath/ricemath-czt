@@ -5,7 +5,6 @@
 #![forbid(unsafe_code)]
 
 mod band;
-mod uncertainty;
 mod complex;
 mod direct;
 mod error;
@@ -13,13 +12,14 @@ mod fast;
 mod fft;
 mod float;
 mod spiral;
+mod uncertainty;
 mod zoom;
 
 pub use complex::Complex;
 pub use direct::czt_direct;
 pub use error::Error;
-pub use fast::{czt, czt_batch};
 pub use fast::czt_scratch_len;
+pub use fast::{czt, czt_batch};
 pub use float::Float;
 pub use spiral::czt_spiral;
 pub use zoom::{band_frequencies, zoom_fft};

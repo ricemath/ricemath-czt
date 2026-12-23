@@ -10,13 +10,14 @@ pub trait Sample<T: Float>: Copy {
 }
 
 impl<T: Float> Sample<T> for Complex<T> {
-    fn as_complex(self) -> Complex<T> { self }
+    fn as_complex(self) -> Complex<T> {
+        self
+    }
 }
-impl Sample<f32> for f32 {
-    fn as_complex(self) -> Complex<f32> { Complex::new(self, 0.0) }
-}
-impl Sample<f64> for f64 {
-    fn as_complex(self) -> Complex<f64> { Complex::new(self, 0.0) }
+impl<T: Float> Sample<T> for T {
+    fn as_complex(self) -> Complex<T> {
+        Complex::new(self, T::ZERO)
+    }
 }
 
 /// Compute `sum_j x[j] exp(-2 pi i j k alpha)` by the private FFT.
@@ -37,9 +38,17 @@ impl Sample<f64> for f64 {
 /// assert!((y[0].re - 2.0_f64).abs() < 1e-12);
 /// # Ok::<(), ricemath_czt::Error>(())
 /// ```
-pub fn frft<T: Float>(x: &[Complex<T>], alpha: T, out: &mut [Complex<T>], scratch: &mut [Complex<T>]) -> Result<(), Error> {
+pub fn frft<T: Float>(
+    x: &[Complex<T>],
+    alpha: T,
+    out: &mut [Complex<T>],
+    scratch: &mut [Complex<T>],
+) -> Result<(), Error> {
     if !(alpha >= -T::ONE && alpha <= T::ONE) {
-        return Err(Error::InvalidInput { name: "alpha", reason: "must be finite and from -1 to 1" });
+        return Err(Error::InvalidInput {
+            name: "alpha",
+            reason: "must be finite and from -1 to 1",
+        });
     }
     czt(x, T::ZERO, alpha, out, scratch)
 }
@@ -60,19 +69,31 @@ pub fn frft<T: Float>(x: &[Complex<T>], alpha: T, out: &mut [Complex<T>], scratc
 /// assert!((y[1].re - 1.0_f64).abs() < 1e-12);
 /// # Ok::<(), ricemath_czt::Error>(())
 /// ```
-pub fn frft_inverse<T: Float>(x: &[Complex<T>], out: &mut [Complex<T>], scratch: &mut [Complex<T>]) -> Result<(), Error> {
+pub fn frft_inverse<T: Float>(
+    x: &[Complex<T>],
+    out: &mut [Complex<T>],
+    scratch: &mut [Complex<T>],
+) -> Result<(), Error> {
     if x.len() != out.len() {
-        return Err(Error::Length { name: "out", expected: x.len(), found: out.len() });
+        return Err(Error::Length {
+            name: "out",
+            expected: x.len(),
+            found: out.len(),
+        });
     }
     let inverse = T::from_f64(1.0 / count(x.len()));
     czt(x, T::ZERO, -inverse, out, scratch)?;
-    for v in out { *v = Complex::new(v.re * inverse, v.im * inverse); }
+    for v in out {
+        *v = Complex::new(v.re * inverse, v.im * inverse);
+    }
     Ok(())
 }
 
 /// Convert a slice length without a narrowing cast.
 pub(crate) fn count(n: usize) -> f64 {
-    (0..usize::BITS).rev().fold(0.0, |v, bit| v * 2.0 + f64::from(u8::from(n & (1_usize << bit) != 0)))
+    (0..usize::BITS).rev().fold(0.0, |v, bit| {
+        v * 2.0 + f64::from(u8::from(n & (1_usize << bit) != 0))
+    })
 }
 
 /// Compute a real or complex spectrum at `start + k * step` cycles per sample.
@@ -93,24 +114,56 @@ pub(crate) fn count(n: usize) -> f64 {
 /// assert!((y[0].re - 2.0_f64).abs() < 1e-12);
 /// # Ok::<(), ricemath_czt::Error>(())
 /// ```
-pub fn dtft_band<T: Float, S: Sample<T>>(x: &[S], start: T, step: T, out: &mut [Complex<T>], scratch: &mut [Complex<T>]) -> Result<(), Error> {
+pub fn dtft_band<T: Float, S: Sample<T>>(
+    x: &[S],
+    start: T,
+    step: T,
+    out: &mut [Complex<T>],
+    scratch: &mut [Complex<T>],
+) -> Result<(), Error> {
     if out.is_empty() {
         check_samples(x)?;
         return czt(&[Complex::ZERO], start, step, out, scratch);
     }
-    let work = czt_scratch_len(x.len(), out.len()).ok_or(Error::Length { name: "x", expected: 1, found: x.len() })?;
-    let total = x.len().checked_add(work).ok_or(Error::Overflow { function: "dtft_band" })?;
-    if scratch.len() < total { return Err(Error::Length { name: "scratch", expected: total, found: scratch.len() }); }
+    let work = czt_scratch_len(x.len(), out.len()).ok_or(Error::Length {
+        name: "x",
+        expected: 1,
+        found: x.len(),
+    })?;
+    let total = x.len().checked_add(work).ok_or(Error::Overflow {
+        function: "dtft_band",
+    })?;
+    if scratch.len() < total {
+        return Err(Error::Length {
+            name: "scratch",
+            expected: total,
+            found: scratch.len(),
+        });
+    }
     let (input, work) = scratch.split_at_mut(x.len());
-    for (v, &s) in input.iter_mut().zip(x) { *v = s.as_complex(); }
+    for (v, &s) in input.iter_mut().zip(x) {
+        *v = s.as_complex();
+    }
     czt(input, start, step, out, work)
 }
 
 /// Check real and complex input before an empty output returns.
 fn check_samples<T: Float, S: Sample<T>>(x: &[S]) -> Result<(), Error> {
-    if x.is_empty() { return Err(Error::Length { name: "x", expected: 1, found: 0 }); }
-    if x.iter().any(|s| { let v = s.as_complex(); !v.re.is_finite() || !v.im.is_finite() }) {
-        return Err(Error::InvalidInput { name: "x", reason: "must be finite" });
+    if x.is_empty() {
+        return Err(Error::Length {
+            name: "x",
+            expected: 1,
+            found: 0,
+        });
+    }
+    if x.iter().any(|s| {
+        let v = s.as_complex();
+        !v.re.is_finite() || !v.im.is_finite()
+    }) {
+        return Err(Error::InvalidInput {
+            name: "x",
+            reason: "must be finite",
+        });
     }
     Ok(())
 }

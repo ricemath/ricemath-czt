@@ -202,34 +202,70 @@ pub fn czt<T: Float>(
 /// assert!((y[2].re - 2.0_f64).abs() < 1e-12);
 /// # Ok::<(), ricemath_czt::Error>(())
 /// ```
-pub fn czt_batch<T: Float>(x: &[Complex<T>], n: usize, start: T, step: T, out: &mut [Complex<T>], scratch: &mut [Complex<T>]) -> Result<(), Error> {
+pub fn czt_batch<T: Float>(
+    x: &[Complex<T>],
+    n: usize,
+    start: T,
+    step: T,
+    out: &mut [Complex<T>],
+    scratch: &mut [Complex<T>],
+) -> Result<(), Error> {
     let (rows, m) = batch_shape(x.len(), n, out.len())?;
     czt(x, start, step, &mut [], &mut [])?;
-    if out.is_empty() { return Ok(()); }
-    let fft_work = czt_scratch_len(n, m).ok_or(Error::Overflow { function: "czt_batch" })?;
-    let total = fft_work.checked_add(n).and_then(|v| v.checked_add(m)).ok_or(Error::Overflow { function: "czt_batch" })?;
-    if scratch.len() < total { return Err(Error::Length { name: "scratch", expected: total, found: scratch.len() }); }
+    if out.is_empty() {
+        return Ok(());
+    }
+    let fft_work = czt_scratch_len(n, m).ok_or(Error::Overflow {
+        function: "czt_batch",
+    })?;
+    let total = fft_work
+        .checked_add(n)
+        .and_then(|v| v.checked_add(m))
+        .ok_or(Error::Overflow {
+            function: "czt_batch",
+        })?;
+    if scratch.len() < total {
+        return Err(Error::Length {
+            name: "scratch",
+            expected: total,
+            found: scratch.len(),
+        });
+    }
     let (input_chirp, rest) = scratch.split_at_mut(n);
     let (output_chirp, rest) = rest.split_at_mut(m);
     let len = fft_work / 2;
     let (a, rest) = rest.split_at_mut(len);
-    let b = rest.get_mut(..len).ok_or(Error::Overflow { function: "czt_batch" })?;
+    let b = rest.get_mut(..len).ok_or(Error::Overflow {
+        function: "czt_batch",
+    })?;
     let (s, t) = (fixed(start.to_f64()), fixed(step.to_f64()));
     for (j, v) in input_chirp.iter_mut().enumerate() {
         *v = cis(product(j, s << 1).wrapping_add(square(j, t)).wrapping_neg());
     }
-    for (k, v) in output_chirp.iter_mut().enumerate() { *v = cis(square(k, t).wrapping_neg()); }
+    for (k, v) in output_chirp.iter_mut().enumerate() {
+        *v = cis(square(k, t).wrapping_neg());
+    }
     b.fill(Complex::ZERO);
-    for (j, v) in b.iter_mut().take(m).enumerate() { *v = cis(square(j, t)); }
-    for (j, v) in b.iter_mut().rev().take(n - 1).enumerate() { *v = cis(square(j + 1, t)); }
+    for (j, v) in b.iter_mut().take(m).enumerate() {
+        *v = cis(square(j, t));
+    }
+    for (j, v) in b.iter_mut().rev().take(n - 1).enumerate() {
+        *v = cis(square(j + 1, t));
+    }
     fft(b, true);
     let mut inverse = T::ONE;
-    for _ in 0..len.trailing_zeros() { inverse = inverse * T::from_f64(0.5); }
+    for _ in 0..len.trailing_zeros() {
+        inverse = inverse * T::from_f64(0.5);
+    }
     for (input, output) in x.chunks_exact(n).zip(out.chunks_exact_mut(m)).take(rows) {
         a.fill(Complex::ZERO);
-        for ((v, &sample), &chirp) in a.iter_mut().zip(input).zip(input_chirp.iter()) { *v = sample * chirp; }
+        for ((v, &sample), &chirp) in a.iter_mut().zip(input).zip(input_chirp.iter()) {
+            *v = sample * chirp;
+        }
         fft(a, true);
-        for (v, &kernel) in a.iter_mut().zip(b.iter()) { *v = *v * kernel; }
+        for (v, &kernel) in a.iter_mut().zip(b.iter()) {
+            *v = *v * kernel;
+        }
         fft(a, false);
         for ((v, &value), &chirp) in output.iter_mut().zip(a.iter()).zip(output_chirp.iter()) {
             let value = value * chirp;
@@ -241,9 +277,26 @@ pub fn czt_batch<T: Float>(x: &[Complex<T>], n: usize, start: T, step: T, out: &
 
 /// Validate the flat row layout without division by zero.
 fn batch_shape(length: usize, n: usize, output: usize) -> Result<(usize, usize), Error> {
-    if n == 0 { return Err(Error::InvalidInput { name: "n", reason: "must be positive" }); }
-    if length == 0 || length % n != 0 { return Err(Error::Length { name: "x", expected: n, found: length }); }
+    if n == 0 {
+        return Err(Error::InvalidInput {
+            name: "n",
+            reason: "must be positive",
+        });
+    }
+    if length == 0 || length % n != 0 {
+        return Err(Error::Length {
+            name: "x",
+            expected: n,
+            found: length,
+        });
+    }
     let rows = length / n;
-    if output % rows != 0 { return Err(Error::Length { name: "out", expected: rows, found: output }); }
+    if output % rows != 0 {
+        return Err(Error::Length {
+            name: "out",
+            expected: rows,
+            found: output,
+        });
+    }
     Ok((rows, output / rows))
 }
