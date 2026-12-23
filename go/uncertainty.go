@@ -72,10 +72,11 @@ func propagate[T Float](n int, std stdDevs[T], start, step T, variance []Varianc
 	output, work := rest[:len(variance)], rest[len(variance):]
 	var sum T
 	for j := range input {
-		s := std.at(j)
+		idx := j
 		if std.n == 1 {
-			s = std.at(0)
+			idx = 0
 		}
+		s := std.at(idx)
 		re, im := T(s.Re*s.Re), T(s.Im*s.Im)
 		sum = sum + re + im
 		input[j] = NewComplex(re-im, 0)
