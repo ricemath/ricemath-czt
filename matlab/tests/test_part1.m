@@ -1,14 +1,14 @@
 function test_part1()
-% TEST_PART1  Tests of the gateway, the generator output and the wrappers (part 1).
-%
-%   The tests are the %!test blocks below; run_tests runs them with test().
-%   Expected bits come from one run of the Rust library: amplitude_phase_u of
-%   value 3+4i with variance (0.25, 0.5, 0.125) gives f64 amplitude 3fe74bddb3926321,
-%   phase 3fb803d25ddc97e0; f32 amplitude 3f3a5eee, phase 3dc01e93; czt_scratch_len(5, 7)
-%   gives 32.
-%
-%   Copyright (c) 2026 Kevin J. Rice (MIT License)
-  error('test_part1 holds only %%!test blocks: run it with test()');
+    % TEST_PART1  Tests of the gateway, the generator output and the wrappers (part 1).
+    %
+    %   The tests are the %!test blocks below; run_tests runs them with test().
+    %   Expected bits come from one run of the Rust library: amplitude_phase_u of
+    %   value 3+4i with variance (0.25, 0.5, 0.125) gives f64 amplitude 3fe74bddb3926321,
+    %   phase 3fb803d25ddc97e0; f32 amplitude 3f3a5eee, phase 3dc01e93; czt_scratch_len(5, 7)
+    %   gives 32.
+    %
+    %   Copyright (c) 2026 Kevin J. Rice (MIT License)
+    error('test_part1 holds only %%!test blocks: run it with test()');
 end
 
 %!test
@@ -50,7 +50,8 @@ end
 %!test
 %! names = ricemath_czt_call('functions');
 %! assert(numel(names) > 0);
-%! dir_czt = fullfile(fileparts(which('ricemath_czt_call')), '..', 'generated', '+ricemath', '+czt');
+%! here = fileparts(which('ricemath_czt_call'));
+%! dir_czt = fullfile(here, '..', 'generated', '+ricemath', '+czt');
 %! for k = 1:numel(names)
 %!   assert(exist(fullfile(dir_czt, [names{k} '.m']), 'file'), 2);
 %! end
