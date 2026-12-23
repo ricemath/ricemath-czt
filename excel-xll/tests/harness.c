@@ -92,7 +92,7 @@ static void load_proc(void *slot, FARPROC address)
 static uint64_t bits(double value)
 {
     uint64_t out;
-    load_proc((void *)&out, value);
+    memcpy(&out, &value, sizeof out);
     return out;
 }
 
@@ -176,7 +176,7 @@ static void check_udfs(HMODULE xll)
     FARPROC a_len = GetProcAddress(xll, "xll_scratch_len");
     FARPROC a_batch = GetProcAddress(xll, "xll_czt_batch");
     XLOPER12 sref;
-    XLOPER12 *r;
+    const XLOPER12 *r;
 
     check(a_direct != NULL && a_fast != NULL && a_len != NULL && a_batch != NULL, "all UDFs are exported");
     if (a_direct == NULL || a_fast == NULL || a_len == NULL || a_batch == NULL) {

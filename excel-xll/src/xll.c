@@ -356,7 +356,7 @@ static const row g_rows[] = {
 
 #define ROW_COUNT (sizeof g_rows / sizeof g_rows[0])
 
-static int register_row(XLOPER12 *dll, const row *entry)
+static int register_row(const XLOPER12 *dll, const row *entry)
 {
     enum { fixed = 10 };
     XLOPER12 operands[MAX_REGISTER_ARGS];
