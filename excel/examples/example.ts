@@ -39,8 +39,14 @@ function show(formula: string, run: () => number | string): void {
 
 show("=CZT.SCRATCH_LEN(4, 5)", () => scratchLen(4, 5));
 show("=CZT.DIRECT(A1:B4, 0.1, 0.05, 3)", () => direct(samples, 0.1, 0.05, 3)[1]?.[0] ?? 0);
-show("=CZT.BAND_FREQUENCIES(0, 100, FALSE, 4)", () => bandFrequencies(0, 100, false, 4)[1]?.[0] ?? 0);
+show(
+  "=CZT.BAND_FREQUENCIES(0, 100, FALSE, 4)",
+  () => bandFrequencies(0, 100, false, 4)[1]?.[0] ?? 0,
+);
 show("=CZT.CZT_U(A1:B4, 0.1, 0, 0.1, 2)", () => cztU(samples, 0.1, 0, 0.1, 2)[0]?.[0] ?? 0);
 show("=CZT.FRFT_INVERSE(A1:B4)", () => frftInverse(samples)[0]?.[0] ?? 0);
 show("=CZT.DIRECT(A1:B4, 0.1, 0.05, 1.5)", () => direct(samples, 0.1, 0.05, 1.5)[0]?.[0] ?? 0);
-show("=CZT.CZT_BATCH(A1:B4, 3, 0.1, 0.05, 2)", () => cztBatch(samples, 3, 0.1, 0.05, 2)[0]?.[0] ?? 0);
+show(
+  "=CZT.CZT_BATCH(A1:B4, 3, 0.1, 0.05, 2)",
+  () => cztBatch(samples, 3, 0.1, 0.05, 2)[0]?.[0] ?? 0,
+);
