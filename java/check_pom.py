@@ -1,6 +1,7 @@
 """Check that java/pom.xml is well formed, has the fields of Maven Central and has the version of Cargo.toml."""
 import re
 import sys
+from pathlib import Path
 import xml.etree.ElementTree as ET
 
 NS = "{http://maven.apache.org/POM/4.0.0}"
@@ -13,8 +14,7 @@ def main(root):
         node = pom.find("/".join(NS + part for part in path.split("/")))
         return None if node is None else (node.text or "").strip()
 
-    with open(f"{root}/Cargo.toml", encoding="utf-8") as handle:
-        cargo = handle.read()
+    cargo = Path(f"{root}/Cargo.toml").read_text(encoding="utf-8")
     found = re.search(r'^version = "([^"]*)"', cargo, re.MULTILINE)
     assert found, "Cargo.toml has no version"
     version = found.group(1)
