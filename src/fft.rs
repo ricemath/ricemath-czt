@@ -20,16 +20,27 @@ pub(crate) fn fft<T: Float>(data: &mut [Complex<T>], forward: bool) {
     while size <= len {
         let half = size / 2;
         let unit = 1.0 / f64::from(u32::try_from(size).unwrap_or(u32::MAX));
-        for block in data.chunks_exact_mut(size) {
-            let (low, high) = block.split_at_mut(half);
-            let mut turns = 0.0_f64;
-            for (p, q) in low.iter_mut().zip(high.iter_mut()) {
+        let mut twiddles = [Complex::ZERO; 64];
+        let mut turns = 0.0_f64;
+        let mut offset = 0;
+        while offset < half {
+            let count = (half - offset).min(twiddles.len());
+            for twiddle in &mut twiddles[..count] {
                 let (sin, cos) = T::from_f64(core::f64::consts::TAU * turns).sin_cos();
-                let t = *q * Complex::new(cos, if forward { -sin } else { sin });
-                *q = *p - t;
-                *p = *p + t;
+                *twiddle = Complex::new(cos, if forward { -sin } else { sin });
                 turns += unit;
             }
+            for block in data.chunks_exact_mut(size) {
+                let (low, high) = block.split_at_mut(half);
+                for index in 0..count {
+                    let p = &mut low[offset + index];
+                    let q = &mut high[offset + index];
+                    let t = *q * twiddles[index];
+                    *q = *p - t;
+                    *p = *p + t;
+                }
+            }
+            offset += count;
         }
         size *= 2;
     }
@@ -67,21 +78,27 @@ mod tests {
         }
     }
 
-    #[test]
-    fn table_matches_old_fft_bits() {
+    fn compare<T: Float>() {
         for len in [2, 4, 8, 16, 32, 64, 128, 256, 1024] {
             for forward in [false, true] {
-                let mut old: alloc::vec::Vec<_> = (0..len)
-                    .map(|i| Complex::new(T::from_f64(i as f64 * 0.125), T::from_f64(i as f64 * 0.25)))
-                    .collect();
-                let mut new = old.clone();
-                old_fft(&mut old, forward);
-                fft(&mut new, forward);
-                for (a, b) in old.iter().zip(&new) {
+                let mut old = [Complex::ZERO; 1024];
+                for (i, value) in old[..len].iter_mut().enumerate() {
+                    *value = Complex::new(T::from_f64(i as f64 * 0.125), T::from_f64(i as f64 * 0.25));
+                }
+                let mut new = old;
+                old_fft(&mut old[..len], forward);
+                fft(&mut new[..len], forward);
+                for (a, b) in old[..len].iter().zip(&new[..len]) {
                     assert_eq!(a.re.to_f64().to_bits(), b.re.to_f64().to_bits());
                     assert_eq!(a.im.to_f64().to_bits(), b.im.to_f64().to_bits());
                 }
             }
         }
+    }
+
+    #[test]
+    fn table_matches_old_fft_bits() {
+        compare::<f32>();
+        compare::<f64>();
     }
 }
