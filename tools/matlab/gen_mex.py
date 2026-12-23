@@ -23,6 +23,7 @@ STRUCTS = {
     "rm_czt_variance64": ("re", "im", "cov"),
     "rm_czt_variance32": ("re", "im", "cov"),
 }
+SPECIAL = {"status_message"}
 KIND_NAMES = ["ok", "invalid_input", "length", "overflow", "null_pointer", "internal"]
 UNITS = {"alpha": "radians", "start": "cycles per sample", "step": "cycles per sample"}
 FUNC_RE = re.compile(r"/\*\s*(.*?)\s*\*/\s*(\w+)\s+(rm_czt_\w+)\(([^)]*)\);", re.DOTALL)
@@ -71,13 +72,61 @@ def classify(params: list[tuple[str, bool, str]]) -> tuple[list, list, str | Non
     return inputs, outputs, None
 
 
-def collect() -> tuple[dict, list[tuple[str, str]]]:
-    """Return (bound, skipped): bound maps a base name to its exports."""
+def classify_slices(params: list[tuple[str, bool, str]]) -> dict | None:
+    """Return the slice form of a function (or None): wrapper arguments, outputs, scratch flag."""
+    args: list[tuple[str, str]] = []
+    outs: list[tuple[str, str]] = []
+    scratch = False
+    for i, (ctype, ptr, name) in enumerate(params):
+        if name == "detail":
+            continue
+        following = params[i + 1][2] if i + 1 < len(params) else ""
+        if ptr and following == f"{name}_len":
+            is_complex = ctype in ("rm_czt_complex64", "rm_czt_complex32")
+            if name == "scratch":
+                scratch = is_complex
+            elif name == "out" and ctype in ("rm_czt_complex64", "rm_czt_complex32", "double", "float"):
+                outs.append(("C" if is_complex else "R", "out"))
+            elif name == "variance":
+                outs.append(("V", "variance"))
+            elif name in ("out", "scratch") or not (is_complex or ctype in ("double", "float")):
+                return None
+            else:
+                args.append(("c" if is_complex else "r", name))
+        elif ptr:
+            return None
+        elif name.endswith("_len") and name != "out_len":
+            continue
+        elif ctype in SCALARS:
+            args.append(("s", name))
+        elif ctype in STRUCTS:
+            args.extend(("s", f"{name}_{field}") for field in STRUCTS[ctype][:2])
+        else:
+            return None
+    if not outs or not scratch and any(n == "scratch" for _, _, n in params):
+        return None
+    return {"args": args, "outs": outs, "scratch": scratch}
+
+
+def collect() -> tuple[dict, list[tuple[str, str]], dict]:
+    """Return (bound, skipped, sliced): each maps a base name to its exports."""
     bound: dict = {}
+    sliced: dict = {}
     skipped: list[tuple[str, str]] = []
     for comment, cname, params in parse_header(HEADER.read_text()):
         short = cname.removeprefix("rm_czt_")
+        if short in SPECIAL:
+            continue
         ins, outs, why = classify(params)
+        if why and why.startswith("buffer or slice"):
+            form = classify_slices(params)
+            if form is not None:
+                single = short.endswith("_f32")
+                entry = sliced.setdefault(
+                    short.removesuffix("_f32"), {"doc": comment, "f64": None, "f32": None}
+                )
+                entry["f32" if single else "f64"] = (cname, params, form)
+                continue
         if why:
             skipped.append((short, why))
             continue
@@ -85,7 +134,48 @@ def collect() -> tuple[dict, list[tuple[str, str]]]:
         base = short.removesuffix("_f32")
         entry = bound.setdefault(base, {"doc": comment, "f64": None, "f32": None})
         entry["f32" if single else "f64"] = (cname, params, ins, outs)
-    return bound, skipped
+    return bound, skipped, sliced
+
+
+def make_scaller(cname: str, params: list[tuple[str, bool, str]]) -> str:
+    """Return the C text of one generated slice caller."""
+    lines = [f"static int call_{cname[7:]}(const rm_call *c)", "{"]
+    args: list[str] = []
+    k = 0
+    n_in = 0
+    for ctype, ptr, name in params:
+        if name == "detail":
+            args.append("c->detail")
+        elif ptr and name == "scratch":
+            args.append("c->scratch")
+        elif ptr and name in ("out", "variance"):
+            args.append(f"c->out[{0 if name == 'out' else 1}]")
+        elif ptr:
+            args.append(f"c->in[{n_in}]")
+            n_in += 1
+        elif name == "scratch_len":
+            args.append("c->scratch_len")
+        elif name in ("out_len", "variance_len"):
+            args.append("c->out_len")
+        elif name.endswith("_len"):
+            args.append(f"c->in_len[{n_in - 1}]")
+        elif ctype in STRUCTS:
+            ftype = "float" if ctype.endswith("32") else "double"
+            lines.append(f"    const {ctype} v_{name} = {{({ftype})c->sc[{k}], ({ftype})c->sc[{k + 1}]}};")
+            args.append(f"v_{name}")
+            k += 2
+        elif ctype == "size_t":
+            args.append(f"rm_size(c->sc[{k}])")
+            k += 1
+        elif ctype == "int32_t":
+            args.append(f"(c->sc[{k}] != 0.0) ? 1 : 0")
+            k += 1
+        else:
+            args.append(f"({ctype})c->sc[{k}]")
+            k += 1
+    lines.append(f"    return (int){cname}({', '.join(args)});")
+    lines.append("}")
+    return "\n".join(lines)
 
 
 def make_caller(cname: str, params: list[tuple[str, bool, str]], outs: list) -> str:
@@ -128,7 +218,7 @@ def version() -> str:
     raise SystemExit(message)
 
 
-def make_table(bound: dict) -> str:
+def make_table(bound: dict, sliced: dict) -> str:
     """Return the text of the gateway table header."""
     out = [
         "/* Generated by tools/matlab/gen_mex.py from capi/include/ricemath_czt.h. Do not edit. */",
@@ -138,6 +228,24 @@ def make_table(bound: dict) -> str:
         '#include "ricemath_czt.h"',
         "",
         f'#define RM_MEX_VERSION "{version()}"',
+        "",
+        "typedef struct rm_call {",
+        "    const void *in[3];",
+        "    size_t in_len[3];",
+        "    double sc[8];",
+        "    void *out[2];",
+        "    size_t out_len;",
+        "    void *scratch;",
+        "    size_t scratch_len;",
+        "    rm_czt_detail *detail;",
+        "} rm_call;",
+        "",
+        "/* A size from a double: the largest size_t when the value is not a whole count. */",
+        "static size_t rm_size(double v)",
+        "{",
+        "    const int whole = v >= 0.0 && v < 4503599627370496.0 && (double)(size_t)v == v;",
+        "    return whole ? (size_t)v : (size_t)-1;",
+        "}",
         "",
     ]
     names = ", ".join(f'"{n}"' for n in KIND_NAMES)
@@ -169,11 +277,103 @@ def make_table(bound: dict) -> str:
             *rows,
             "};",
             "",
+            *slice_parts(sliced),
             "#endif /* RICEMATH_CZT_MEX_TABLE_H */",
             "",
         ]
     )
     return "\n".join(out)
+
+
+def slice_parts(sliced: dict) -> list[str]:
+    """Return the lines of the slice callers and the slice table."""
+    callers: list[str] = []
+    rows: list[str] = []
+    for base in sorted(sliced):
+        for key in ("f64", "f32"):
+            ex = sliced[base][key]
+            if ex is None:
+                continue
+            form = ex[2]
+            kinds = "".join(k for k, _ in form["args"])
+            outs = "".join(k for k, _ in form["outs"])
+            scalars = [n for k, n in form["args"] if k == "s"]
+            callers.extend([make_scaller(ex[0], ex[1]), ""])
+            rows.append(
+                f'    {{"{base}", {int(key == "f32")}, {len(form["args"])}, "{kinds}", "{outs}", '
+                f'{scalars.index("out_len")}, {int(form["scratch"])}, call_{ex[0][7:]}}},'
+            )
+    return [
+        *callers,
+        "typedef int (*rm_scaller)(const rm_call *c);",
+        "",
+        "typedef struct rm_sentry {",
+        "    const char *name;",
+        "    int single;",
+        "    int n_args;",
+        "    const char *kinds;",
+        "    const char *outs;",
+        "    int out_len_at;",
+        "    int scratch;",
+        "    rm_scaller call;",
+        "} rm_sentry;",
+        "",
+        "static const rm_sentry rm_stable[] = {",
+        *rows,
+        "};",
+        "",
+    ]
+
+
+def make_swrapper(base: str, entry: dict) -> str:
+    """Return the text of one slice wrapper file."""
+    form = (entry["f64"] or entry["f32"])[2]
+    in_names = [n for _, n in form["args"]]
+    out_names = [n for _, n in form["outs"]]
+    head = f"[{', '.join(out_names)}]" if len(out_names) > 1 else out_names[0]
+    ins = ", ".join(in_names)
+    lines = [
+        f"function {head} = {base}({ins})",
+        f"% {base.upper()}  {entry['doc']}",
+        "%",
+        f"%   {head} = ricemath.czt.{base}({ins})",
+        "%",
+        "%   A slice argument is a real vector (a complex slice may be complex); it can be empty",
+        "%   where the C library allows an empty slice. Scalar arguments are real numbers.",
+        "%   out_len is the count of output items. The result is a column vector",
+        "%   (variance: out_len rows, columns re, im, cov). The scratch space is sized here",
+        "%   from the length rule of the C library. A single input calls the f32 export.",
+    ]
+    lines.extend(f"%     {n}  {'vector' if k != 's' else 'real number'}" for k, n in form["args"])
+    lines.extend(
+        [
+            "%",
+            "%   Errors: ricemath:czt:<kind name> with the detail text of the C library.",
+            "%",
+            f"%   {COPYRIGHT}",
+            f"  {head} = ricemath_czt_call('{base}', {ins});",
+            "end",
+            "",
+        ]
+    )
+    return "\n".join(lines)
+
+
+def make_status_message() -> str:
+    """Return the text of the status message wrapper."""
+    return "\n".join(
+        [
+            "function text = status_message(status)",
+            "% STATUS_MESSAGE  The short text that the C library gives for a status number.",
+            "%",
+            "%   text = ricemath.czt.status_message(status)",
+            "%",
+            f"%   {COPYRIGHT}",
+            "  text = ricemath_czt_call('status_message', status);",
+            "end",
+            "",
+        ]
+    )
 
 
 def make_wrapper(base: str, entry: dict) -> str:
@@ -228,14 +428,17 @@ def make_version() -> str:
 
 def expected_files() -> dict[str, str]:
     """Return the text of every generated file, by path under matlab/generated."""
-    bound, _ = collect()
+    bound, _, sliced = collect()
     files = {
-        "ricemath_czt_mex_table.h": make_table(bound),
+        "ricemath_czt_mex_table.h": make_table(bound, sliced),
+        "+ricemath/+czt/status_message.m": make_status_message(),
         "miss_hit.cfg": "enable: false\n",
         "+ricemath/+czt/version.m": make_version(),
     }
     for base, entry in bound.items():
         files[f"+ricemath/+czt/{base}.m"] = make_wrapper(base, entry)
+    for base, entry in sliced.items():
+        files[f"+ricemath/+czt/{base}.m"] = make_swrapper(base, entry)
     return files
 
 
@@ -278,11 +481,11 @@ def write() -> int:
 
 def main(argv: list[str]) -> int:
     """Run the command that argv names."""
-    bound, skipped = collect()
+    bound, skipped, sliced = collect()
     if "--check" in argv:
         return check()
     if "--list" in argv:
-        print("\n".join(sorted(bound)))
+        print("\n".join(sorted(set(bound) | set(sliced))))
         return 0
     if "--list-skipped" in argv:
         print("\n".join(f"{name}: {why}" for name, why in skipped))
