@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import doctest
 import inspect
+import math
 import re
 import sys
 import unittest
@@ -147,6 +148,45 @@ class Threads(unittest.TestCase):
         with ThreadPoolExecutor(max_workers=4) as pool:
             results = list(pool.map(lambda _: pyrmathczt.czt(x, 0.1, 0.01, 40), range(40)))
         self.assertTrue(all(r == expected for r in results))
+
+
+class Extensions(unittest.TestCase):
+    """Given the fractional, band, batch and uncertainty functions, then they follow the rules."""
+
+    def test_frft_matches_dft_and_inverse(self) -> None:
+        x = [complex(math.sin(j), math.cos(j)) for j in range(7)]
+        got = pyrmathczt.frft(x, 1 / 7)
+        want = pyrmathczt.czt_direct(x, 0.0, 1 / 7, 7)
+        self.assertTrue(all(abs(a - b) < 1e-11 for a, b in zip(got, want, strict=True)))
+        back = pyrmathczt.frft_inverse(got)
+        self.assertTrue(all(abs(a - b) < 1e-11 for a, b in zip(back, x, strict=True)))
+
+    def test_batch_rows_have_the_bits_of_czt(self) -> None:
+        x = [complex(j, -j) for j in range(8)]
+        got = pyrmathczt.czt_batch(x, 4, 0.1, 0.05, 3)
+        want = pyrmathczt.czt(x[:4], 0.1, 0.05, 3) + pyrmathczt.czt(x[4:], 0.1, 0.05, 3)
+        self.assertEqual(got, want)
+
+    def test_variances_match_the_direct_sum(self) -> None:
+        x = [complex(j, 1) for j in range(6)]
+        sigma = [0.1 * (j + 1) for j in range(6)]
+        values, var = pyrmathczt.czt(x, 0.0, 0.1, 4, std_dev=sigma)
+        self.assertEqual(values, pyrmathczt.czt(x, 0.0, 0.1, 4))
+        for k in range(4):
+            want = sum(s**2 for s in sigma)  # |e^(i theta)| = 1 for both parts
+            self.assertAlmostEqual(var[k][0] + var[k][1], 2 * want, places=9)
+        _, zero = pyrmathczt.dtft_band(x, 0.0, 0.1, 4, std_dev=0.0)
+        self.assertEqual(zero, [(0.0, 0.0, 0.0)] * 4)
+
+    def test_bad_std_dev_names_std_dev(self) -> None:
+        for bad in (-1.0, float("nan"), [0.1, 0.2], "a"):
+            with self.assertRaises(pyrmathczt.CztError) as raised:
+                pyrmathczt.czt_u([1, 2, 3], bad, 0.0, 0.1, 2)
+            self.assertEqual(raised.exception.name, "std_dev")
+
+    def test_amplitude_phase_flags_zero(self) -> None:
+        with self.assertRaises(pyrmathczt.CztInvalidInputError):
+            pyrmathczt.amplitude_phase_u(0, (0.1, 0.1, 0.0))
 
 
 if __name__ == "__main__":

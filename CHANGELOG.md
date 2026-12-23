@@ -2,6 +2,13 @@
 
 ## Unreleased
 
+- `frft` and `frft_inverse`: fractional Fourier sums and the inverse DFT.
+- `dtft_band`: a spectrum in cycles per sample for real or complex input.
+- `czt_batch`: consecutive rows share chirps and the kernel FFT.
+- `czt_u`, `zoom_fft_u`, `frft_u` and `dtft_band_u`: exact component variances and covariance with fast squared kernels.
+- `amplitude_phase_u`: first derivative estimates with a flag for unresolved outputs.
+- `wasm/`: bindings, declarations and tests for all new functions. Fourier calls also accept optional `stdDev`.
+
 - `python/`: local Python package `pyrmathczt` over the C library, with type hints, error classes and fixture replay.
 
 - `wasm/`: local JavaScript and TypeScript package `@ricemath/czt`, with f32 and f64, fixture replay and error details.

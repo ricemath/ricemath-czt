@@ -21,6 +21,20 @@ typedef struct rm_czt_complex32 {
     float im;
 } rm_czt_complex32;
 
+/* The variance of a complex output: real part, imaginary part, covariance. */
+typedef struct rm_czt_variance64 {
+    double re;
+    double im;
+    double cov;
+} rm_czt_variance64;
+
+/* The variance of a complex output, for floats. */
+typedef struct rm_czt_variance32 {
+    float re;
+    float im;
+    float cov;
+} rm_czt_variance32;
+
 /* The detail of a failed call: kind, argument name and reason text. */
 typedef struct rm_czt_detail {
     int32_t kind;
@@ -166,6 +180,300 @@ int32_t rm_czt_zoom_fft_f32(
     size_t out_len,
     rm_czt_complex32 *scratch,
     size_t scratch_len,
+    rm_czt_detail *detail);
+
+/* The fractional Fourier sum of `x` at `alpha`, for `f64` (`frft`). */
+int32_t rm_czt_frft(
+    const rm_czt_complex64 *x,
+    size_t x_len,
+    double alpha,
+    rm_czt_complex64 *out,
+    size_t out_len,
+    rm_czt_complex64 *scratch,
+    size_t scratch_len,
+    rm_czt_detail *detail);
+
+/* The fractional Fourier sum of `x` at `alpha`, for `f32` (`frft`). */
+int32_t rm_czt_frft_f32(
+    const rm_czt_complex32 *x,
+    size_t x_len,
+    float alpha,
+    rm_czt_complex32 *out,
+    size_t out_len,
+    rm_czt_complex32 *scratch,
+    size_t scratch_len,
+    rm_czt_detail *detail);
+
+/* The inverse of the fractional sum at `alpha = 1/n`, for `f64` (`frft_inverse`). */
+int32_t rm_czt_frft_inverse(
+    const rm_czt_complex64 *x,
+    size_t x_len,
+    rm_czt_complex64 *out,
+    size_t out_len,
+    rm_czt_complex64 *scratch,
+    size_t scratch_len,
+    rm_czt_detail *detail);
+
+/* The inverse of the fractional sum at `alpha = 1/n`, for `f32` (`frft_inverse`). */
+int32_t rm_czt_frft_inverse_f32(
+    const rm_czt_complex32 *x,
+    size_t x_len,
+    rm_czt_complex32 *out,
+    size_t out_len,
+    rm_czt_complex32 *scratch,
+    size_t scratch_len,
+    rm_czt_detail *detail);
+
+/* The transform of complex samples in a band, in cycles per sample, for `f64` (`dtft_band`). */
+int32_t rm_czt_dtft_band(
+    const rm_czt_complex64 *x,
+    size_t x_len,
+    double start,
+    double step,
+    rm_czt_complex64 *out,
+    size_t out_len,
+    rm_czt_complex64 *scratch,
+    size_t scratch_len,
+    rm_czt_detail *detail);
+
+/* The transform of complex samples in a band, in cycles per sample, for `f32` (`dtft_band`). */
+int32_t rm_czt_dtft_band_f32(
+    const rm_czt_complex32 *x,
+    size_t x_len,
+    float start,
+    float step,
+    rm_czt_complex32 *out,
+    size_t out_len,
+    rm_czt_complex32 *scratch,
+    size_t scratch_len,
+    rm_czt_detail *detail);
+
+/* The transform of real samples in a band, in cycles per sample, for `f64` (`dtft_band_real`). */
+int32_t rm_czt_dtft_band_real(
+    const double *x,
+    size_t x_len,
+    double start,
+    double step,
+    rm_czt_complex64 *out,
+    size_t out_len,
+    rm_czt_complex64 *scratch,
+    size_t scratch_len,
+    rm_czt_detail *detail);
+
+/* The transform of real samples in a band, in cycles per sample, for `f32` (`dtft_band_real`). */
+int32_t rm_czt_dtft_band_real_f32(
+    const float *x,
+    size_t x_len,
+    float start,
+    float step,
+    rm_czt_complex32 *out,
+    size_t out_len,
+    rm_czt_complex32 *scratch,
+    size_t scratch_len,
+    rm_czt_detail *detail);
+
+/* The fast transform of rows of length `n` that share one chirp, for `f64` (`czt_batch`). */
+int32_t rm_czt_czt_batch(
+    const rm_czt_complex64 *x,
+    size_t x_len,
+    size_t n,
+    double start,
+    double step,
+    rm_czt_complex64 *out,
+    size_t out_len,
+    rm_czt_complex64 *scratch,
+    size_t scratch_len,
+    rm_czt_detail *detail);
+
+/* The fast transform of rows of length `n` that share one chirp, for `f32` (`czt_batch`). */
+int32_t rm_czt_czt_batch_f32(
+    const rm_czt_complex32 *x,
+    size_t x_len,
+    size_t n,
+    float start,
+    float step,
+    rm_czt_complex32 *out,
+    size_t out_len,
+    rm_czt_complex32 *scratch,
+    size_t scratch_len,
+    rm_czt_detail *detail);
+
+/* The fast transform of `x` with the variance of each output, for `f64` (`czt_u`). */
+int32_t rm_czt_czt_u(
+    const rm_czt_complex64 *x,
+    size_t x_len,
+    const rm_czt_complex64 *std_dev,
+    size_t std_dev_len,
+    double start,
+    double step,
+    rm_czt_complex64 *out,
+    size_t out_len,
+    rm_czt_variance64 *variance,
+    size_t variance_len,
+    rm_czt_complex64 *scratch,
+    size_t scratch_len,
+    rm_czt_detail *detail);
+
+/* The fast transform of `x` with the variance of each output, for `f32` (`czt_u`). */
+int32_t rm_czt_czt_u_f32(
+    const rm_czt_complex32 *x,
+    size_t x_len,
+    const rm_czt_complex32 *std_dev,
+    size_t std_dev_len,
+    float start,
+    float step,
+    rm_czt_complex32 *out,
+    size_t out_len,
+    rm_czt_variance32 *variance,
+    size_t variance_len,
+    rm_czt_complex32 *scratch,
+    size_t scratch_len,
+    rm_czt_detail *detail);
+
+/* The fractional Fourier sum of `x` with the variance of each output, for `f64` (`frft_u`). */
+int32_t rm_czt_frft_u(
+    const rm_czt_complex64 *x,
+    size_t x_len,
+    const rm_czt_complex64 *std_dev,
+    size_t std_dev_len,
+    double alpha,
+    rm_czt_complex64 *out,
+    size_t out_len,
+    rm_czt_variance64 *variance,
+    size_t variance_len,
+    rm_czt_complex64 *scratch,
+    size_t scratch_len,
+    rm_czt_detail *detail);
+
+/* The fractional Fourier sum of `x` with the variance of each output, for `f32` (`frft_u`). */
+int32_t rm_czt_frft_u_f32(
+    const rm_czt_complex32 *x,
+    size_t x_len,
+    const rm_czt_complex32 *std_dev,
+    size_t std_dev_len,
+    float alpha,
+    rm_czt_complex32 *out,
+    size_t out_len,
+    rm_czt_variance32 *variance,
+    size_t variance_len,
+    rm_czt_complex32 *scratch,
+    size_t scratch_len,
+    rm_czt_detail *detail);
+
+/* The band transform of complex samples with the variance of each output, for `f64` (`dtft_band_u`). */
+int32_t rm_czt_dtft_band_u(
+    const rm_czt_complex64 *x,
+    size_t x_len,
+    const rm_czt_complex64 *std_dev,
+    size_t std_dev_len,
+    double start,
+    double step,
+    rm_czt_complex64 *out,
+    size_t out_len,
+    rm_czt_variance64 *variance,
+    size_t variance_len,
+    rm_czt_complex64 *scratch,
+    size_t scratch_len,
+    rm_czt_detail *detail);
+
+/* The band transform of complex samples with the variance of each output, for `f32` (`dtft_band_u`). */
+int32_t rm_czt_dtft_band_u_f32(
+    const rm_czt_complex32 *x,
+    size_t x_len,
+    const rm_czt_complex32 *std_dev,
+    size_t std_dev_len,
+    float start,
+    float step,
+    rm_czt_complex32 *out,
+    size_t out_len,
+    rm_czt_variance32 *variance,
+    size_t variance_len,
+    rm_czt_complex32 *scratch,
+    size_t scratch_len,
+    rm_czt_detail *detail);
+
+/* The band transform of real samples with the variance of each output, for `f64` (`dtft_band_real_u`). */
+int32_t rm_czt_dtft_band_real_u(
+    const double *x,
+    size_t x_len,
+    const double *std_dev,
+    size_t std_dev_len,
+    double start,
+    double step,
+    rm_czt_complex64 *out,
+    size_t out_len,
+    rm_czt_variance64 *variance,
+    size_t variance_len,
+    rm_czt_complex64 *scratch,
+    size_t scratch_len,
+    rm_czt_detail *detail);
+
+/* The band transform of real samples with the variance of each output, for `f32` (`dtft_band_real_u`). */
+int32_t rm_czt_dtft_band_real_u_f32(
+    const float *x,
+    size_t x_len,
+    const float *std_dev,
+    size_t std_dev_len,
+    float start,
+    float step,
+    rm_czt_complex32 *out,
+    size_t out_len,
+    rm_czt_variance32 *variance,
+    size_t variance_len,
+    rm_czt_complex32 *scratch,
+    size_t scratch_len,
+    rm_czt_detail *detail);
+
+/* The transform of a real signal in a band with the variance of each output, for `f64` (`zoom_fft_u`). */
+int32_t rm_czt_zoom_fft_u(
+    const double *x,
+    size_t x_len,
+    const double *std_dev,
+    size_t std_dev_len,
+    double low,
+    double high,
+    double rate,
+    int32_t include_high,
+    rm_czt_complex64 *out,
+    size_t out_len,
+    rm_czt_variance64 *variance,
+    size_t variance_len,
+    rm_czt_complex64 *scratch,
+    size_t scratch_len,
+    rm_czt_detail *detail);
+
+/* The transform of a real signal in a band with the variance of each output, for `f32` (`zoom_fft_u`). */
+int32_t rm_czt_zoom_fft_u_f32(
+    const float *x,
+    size_t x_len,
+    const float *std_dev,
+    size_t std_dev_len,
+    float low,
+    float high,
+    float rate,
+    int32_t include_high,
+    rm_czt_complex32 *out,
+    size_t out_len,
+    rm_czt_variance32 *variance,
+    size_t variance_len,
+    rm_czt_complex32 *scratch,
+    size_t scratch_len,
+    rm_czt_detail *detail);
+
+/* The amplitude and the phase of `value` from its variance, for `f64` (`amplitude_phase_u`). */
+int32_t rm_czt_amplitude_phase_u(
+    rm_czt_complex64 value,
+    rm_czt_variance64 variance,
+    double *amplitude,
+    double *phase,
+    rm_czt_detail *detail);
+
+/* The amplitude and the phase of `value` from its variance, for `f32` (`amplitude_phase_u`). */
+int32_t rm_czt_amplitude_phase_u_f32(
+    rm_czt_complex32 value,
+    rm_czt_variance32 variance,
+    float *amplitude,
+    float *phase,
     rm_czt_detail *detail);
 
 #ifdef __cplusplus

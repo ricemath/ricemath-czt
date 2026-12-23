@@ -6,7 +6,7 @@
 //! `unsafe` code is only at the C boundary, each time with a `// SAFETY:` comment.
 
 use core::slice;
-use ricemath_czt::{Complex, Error};
+use ricemath_czt::{Complex, Error, Variance};
 
 /// The status of a call that succeeded.
 pub const STATUS_OK: i32 = 0;
@@ -497,6 +497,746 @@ pub unsafe extern "C" fn rm_czt_zoom_fft_f32(
         let scratch = unsafe { output(scratch, scratch_len, "scratch") }?;
         ricemath_czt::zoom_fft(x, low, high, rate, include_high != 0, out, scratch)
             .map_err(Fail::from)
+    };
+    finish(detail, run())
+}
+
+/// The fractional Fourier sum of `x` at `alpha`, for `f64` (`frft`).
+///
+/// # Safety
+/// Each pointer with a nonzero length must be valid for its length. Output slices must not overlap
+/// each other or an input. `detail` is null or valid for a write.
+#[unsafe(no_mangle)]
+pub unsafe extern "C" fn rm_czt_frft(
+    x: *const Complex<f64>,
+    x_len: usize,
+    alpha: f64,
+    out: *mut Complex<f64>,
+    out_len: usize,
+    scratch: *mut Complex<f64>,
+    scratch_len: usize,
+    detail: *mut Detail,
+) -> i32 {
+    let run = || -> Result<(), Fail> {
+        // SAFETY: the contract of this function.
+        let x = unsafe { input(x, x_len, "x") }?;
+        // SAFETY: the contract of this function.
+        let out = unsafe { output(out, out_len, "out") }?;
+        // SAFETY: the contract of this function.
+        let scratch = unsafe { output(scratch, scratch_len, "scratch") }?;
+        ricemath_czt::frft(x, alpha, out, scratch).map_err(Fail::from)
+    };
+    finish(detail, run())
+}
+
+/// The fractional Fourier sum of `x` at `alpha`, for `f32` (`frft`).
+///
+/// # Safety
+/// Each pointer with a nonzero length must be valid for its length. Output slices must not overlap
+/// each other or an input. `detail` is null or valid for a write.
+#[unsafe(no_mangle)]
+pub unsafe extern "C" fn rm_czt_frft_f32(
+    x: *const Complex<f32>,
+    x_len: usize,
+    alpha: f32,
+    out: *mut Complex<f32>,
+    out_len: usize,
+    scratch: *mut Complex<f32>,
+    scratch_len: usize,
+    detail: *mut Detail,
+) -> i32 {
+    let run = || -> Result<(), Fail> {
+        // SAFETY: the contract of this function.
+        let x = unsafe { input(x, x_len, "x") }?;
+        // SAFETY: the contract of this function.
+        let out = unsafe { output(out, out_len, "out") }?;
+        // SAFETY: the contract of this function.
+        let scratch = unsafe { output(scratch, scratch_len, "scratch") }?;
+        ricemath_czt::frft(x, alpha, out, scratch).map_err(Fail::from)
+    };
+    finish(detail, run())
+}
+
+/// The inverse of the fractional sum at `alpha = 1/n`, for `f64` (`frft_inverse`).
+///
+/// # Safety
+/// Each pointer with a nonzero length must be valid for its length. Output slices must not overlap
+/// each other or an input. `detail` is null or valid for a write.
+#[unsafe(no_mangle)]
+pub unsafe extern "C" fn rm_czt_frft_inverse(
+    x: *const Complex<f64>,
+    x_len: usize,
+    out: *mut Complex<f64>,
+    out_len: usize,
+    scratch: *mut Complex<f64>,
+    scratch_len: usize,
+    detail: *mut Detail,
+) -> i32 {
+    let run = || -> Result<(), Fail> {
+        // SAFETY: the contract of this function.
+        let x = unsafe { input(x, x_len, "x") }?;
+        // SAFETY: the contract of this function.
+        let out = unsafe { output(out, out_len, "out") }?;
+        // SAFETY: the contract of this function.
+        let scratch = unsafe { output(scratch, scratch_len, "scratch") }?;
+        ricemath_czt::frft_inverse(x, out, scratch).map_err(Fail::from)
+    };
+    finish(detail, run())
+}
+
+/// The inverse of the fractional sum at `alpha = 1/n`, for `f32` (`frft_inverse`).
+///
+/// # Safety
+/// Each pointer with a nonzero length must be valid for its length. Output slices must not overlap
+/// each other or an input. `detail` is null or valid for a write.
+#[unsafe(no_mangle)]
+pub unsafe extern "C" fn rm_czt_frft_inverse_f32(
+    x: *const Complex<f32>,
+    x_len: usize,
+    out: *mut Complex<f32>,
+    out_len: usize,
+    scratch: *mut Complex<f32>,
+    scratch_len: usize,
+    detail: *mut Detail,
+) -> i32 {
+    let run = || -> Result<(), Fail> {
+        // SAFETY: the contract of this function.
+        let x = unsafe { input(x, x_len, "x") }?;
+        // SAFETY: the contract of this function.
+        let out = unsafe { output(out, out_len, "out") }?;
+        // SAFETY: the contract of this function.
+        let scratch = unsafe { output(scratch, scratch_len, "scratch") }?;
+        ricemath_czt::frft_inverse(x, out, scratch).map_err(Fail::from)
+    };
+    finish(detail, run())
+}
+
+/// The transform of complex samples in a band, in cycles per sample, for `f64` (`dtft_band`).
+///
+/// # Safety
+/// Each pointer with a nonzero length must be valid for its length. Output slices must not overlap
+/// each other or an input. `detail` is null or valid for a write.
+#[unsafe(no_mangle)]
+pub unsafe extern "C" fn rm_czt_dtft_band(
+    x: *const Complex<f64>,
+    x_len: usize,
+    start: f64,
+    step: f64,
+    out: *mut Complex<f64>,
+    out_len: usize,
+    scratch: *mut Complex<f64>,
+    scratch_len: usize,
+    detail: *mut Detail,
+) -> i32 {
+    let run = || -> Result<(), Fail> {
+        // SAFETY: the contract of this function.
+        let x = unsafe { input(x, x_len, "x") }?;
+        // SAFETY: the contract of this function.
+        let out = unsafe { output(out, out_len, "out") }?;
+        // SAFETY: the contract of this function.
+        let scratch = unsafe { output(scratch, scratch_len, "scratch") }?;
+        ricemath_czt::dtft_band(x, start, step, out, scratch).map_err(Fail::from)
+    };
+    finish(detail, run())
+}
+
+/// The transform of complex samples in a band, in cycles per sample, for `f32` (`dtft_band`).
+///
+/// # Safety
+/// Each pointer with a nonzero length must be valid for its length. Output slices must not overlap
+/// each other or an input. `detail` is null or valid for a write.
+#[unsafe(no_mangle)]
+pub unsafe extern "C" fn rm_czt_dtft_band_f32(
+    x: *const Complex<f32>,
+    x_len: usize,
+    start: f32,
+    step: f32,
+    out: *mut Complex<f32>,
+    out_len: usize,
+    scratch: *mut Complex<f32>,
+    scratch_len: usize,
+    detail: *mut Detail,
+) -> i32 {
+    let run = || -> Result<(), Fail> {
+        // SAFETY: the contract of this function.
+        let x = unsafe { input(x, x_len, "x") }?;
+        // SAFETY: the contract of this function.
+        let out = unsafe { output(out, out_len, "out") }?;
+        // SAFETY: the contract of this function.
+        let scratch = unsafe { output(scratch, scratch_len, "scratch") }?;
+        ricemath_czt::dtft_band(x, start, step, out, scratch).map_err(Fail::from)
+    };
+    finish(detail, run())
+}
+
+/// The transform of real samples in a band, in cycles per sample, for `f64` (`dtft_band_real`).
+///
+/// # Safety
+/// Each pointer with a nonzero length must be valid for its length. Output slices must not overlap
+/// each other or an input. `detail` is null or valid for a write.
+#[unsafe(no_mangle)]
+pub unsafe extern "C" fn rm_czt_dtft_band_real(
+    x: *const f64,
+    x_len: usize,
+    start: f64,
+    step: f64,
+    out: *mut Complex<f64>,
+    out_len: usize,
+    scratch: *mut Complex<f64>,
+    scratch_len: usize,
+    detail: *mut Detail,
+) -> i32 {
+    let run = || -> Result<(), Fail> {
+        // SAFETY: the contract of this function.
+        let x = unsafe { input(x, x_len, "x") }?;
+        // SAFETY: the contract of this function.
+        let out = unsafe { output(out, out_len, "out") }?;
+        // SAFETY: the contract of this function.
+        let scratch = unsafe { output(scratch, scratch_len, "scratch") }?;
+        ricemath_czt::dtft_band(x, start, step, out, scratch).map_err(Fail::from)
+    };
+    finish(detail, run())
+}
+
+/// The transform of real samples in a band, in cycles per sample, for `f32` (`dtft_band_real`).
+///
+/// # Safety
+/// Each pointer with a nonzero length must be valid for its length. Output slices must not overlap
+/// each other or an input. `detail` is null or valid for a write.
+#[unsafe(no_mangle)]
+pub unsafe extern "C" fn rm_czt_dtft_band_real_f32(
+    x: *const f32,
+    x_len: usize,
+    start: f32,
+    step: f32,
+    out: *mut Complex<f32>,
+    out_len: usize,
+    scratch: *mut Complex<f32>,
+    scratch_len: usize,
+    detail: *mut Detail,
+) -> i32 {
+    let run = || -> Result<(), Fail> {
+        // SAFETY: the contract of this function.
+        let x = unsafe { input(x, x_len, "x") }?;
+        // SAFETY: the contract of this function.
+        let out = unsafe { output(out, out_len, "out") }?;
+        // SAFETY: the contract of this function.
+        let scratch = unsafe { output(scratch, scratch_len, "scratch") }?;
+        ricemath_czt::dtft_band(x, start, step, out, scratch).map_err(Fail::from)
+    };
+    finish(detail, run())
+}
+
+/// The fast transform of rows of length `n` that share one chirp, for `f64` (`czt_batch`).
+///
+/// # Safety
+/// Each pointer with a nonzero length must be valid for its length. Output slices must not overlap
+/// each other or an input. `detail` is null or valid for a write.
+#[unsafe(no_mangle)]
+pub unsafe extern "C" fn rm_czt_czt_batch(
+    x: *const Complex<f64>,
+    x_len: usize,
+    n: usize,
+    start: f64,
+    step: f64,
+    out: *mut Complex<f64>,
+    out_len: usize,
+    scratch: *mut Complex<f64>,
+    scratch_len: usize,
+    detail: *mut Detail,
+) -> i32 {
+    let run = || -> Result<(), Fail> {
+        // SAFETY: the contract of this function.
+        let x = unsafe { input(x, x_len, "x") }?;
+        // SAFETY: the contract of this function.
+        let out = unsafe { output(out, out_len, "out") }?;
+        // SAFETY: the contract of this function.
+        let scratch = unsafe { output(scratch, scratch_len, "scratch") }?;
+        ricemath_czt::czt_batch(x, n, start, step, out, scratch).map_err(Fail::from)
+    };
+    finish(detail, run())
+}
+
+/// The fast transform of rows of length `n` that share one chirp, for `f32` (`czt_batch`).
+///
+/// # Safety
+/// Each pointer with a nonzero length must be valid for its length. Output slices must not overlap
+/// each other or an input. `detail` is null or valid for a write.
+#[unsafe(no_mangle)]
+pub unsafe extern "C" fn rm_czt_czt_batch_f32(
+    x: *const Complex<f32>,
+    x_len: usize,
+    n: usize,
+    start: f32,
+    step: f32,
+    out: *mut Complex<f32>,
+    out_len: usize,
+    scratch: *mut Complex<f32>,
+    scratch_len: usize,
+    detail: *mut Detail,
+) -> i32 {
+    let run = || -> Result<(), Fail> {
+        // SAFETY: the contract of this function.
+        let x = unsafe { input(x, x_len, "x") }?;
+        // SAFETY: the contract of this function.
+        let out = unsafe { output(out, out_len, "out") }?;
+        // SAFETY: the contract of this function.
+        let scratch = unsafe { output(scratch, scratch_len, "scratch") }?;
+        ricemath_czt::czt_batch(x, n, start, step, out, scratch).map_err(Fail::from)
+    };
+    finish(detail, run())
+}
+
+/// The fast transform of `x` with the variance of each output, for `f64` (`czt_u`).
+///
+/// # Safety
+/// Each pointer with a nonzero length must be valid for its length. Output slices must not overlap
+/// each other or an input. `detail` is null or valid for a write.
+#[unsafe(no_mangle)]
+pub unsafe extern "C" fn rm_czt_czt_u(
+    x: *const Complex<f64>,
+    x_len: usize,
+    std_dev: *const Complex<f64>,
+    std_dev_len: usize,
+    start: f64,
+    step: f64,
+    out: *mut Complex<f64>,
+    out_len: usize,
+    variance: *mut Variance<f64>,
+    variance_len: usize,
+    scratch: *mut Complex<f64>,
+    scratch_len: usize,
+    detail: *mut Detail,
+) -> i32 {
+    let run = || -> Result<(), Fail> {
+        // SAFETY: the contract of this function.
+        let x = unsafe { input(x, x_len, "x") }?;
+        // SAFETY: the contract of this function.
+        let std_dev = unsafe { input(std_dev, std_dev_len, "std_dev") }?;
+        // SAFETY: the contract of this function.
+        let out = unsafe { output(out, out_len, "out") }?;
+        // SAFETY: the contract of this function.
+        let variance = unsafe { output(variance, variance_len, "variance") }?;
+        // SAFETY: the contract of this function.
+        let scratch = unsafe { output(scratch, scratch_len, "scratch") }?;
+        ricemath_czt::czt_u(x, std_dev, start, step, out, variance, scratch).map_err(Fail::from)
+    };
+    finish(detail, run())
+}
+
+/// The fast transform of `x` with the variance of each output, for `f32` (`czt_u`).
+///
+/// # Safety
+/// Each pointer with a nonzero length must be valid for its length. Output slices must not overlap
+/// each other or an input. `detail` is null or valid for a write.
+#[unsafe(no_mangle)]
+pub unsafe extern "C" fn rm_czt_czt_u_f32(
+    x: *const Complex<f32>,
+    x_len: usize,
+    std_dev: *const Complex<f32>,
+    std_dev_len: usize,
+    start: f32,
+    step: f32,
+    out: *mut Complex<f32>,
+    out_len: usize,
+    variance: *mut Variance<f32>,
+    variance_len: usize,
+    scratch: *mut Complex<f32>,
+    scratch_len: usize,
+    detail: *mut Detail,
+) -> i32 {
+    let run = || -> Result<(), Fail> {
+        // SAFETY: the contract of this function.
+        let x = unsafe { input(x, x_len, "x") }?;
+        // SAFETY: the contract of this function.
+        let std_dev = unsafe { input(std_dev, std_dev_len, "std_dev") }?;
+        // SAFETY: the contract of this function.
+        let out = unsafe { output(out, out_len, "out") }?;
+        // SAFETY: the contract of this function.
+        let variance = unsafe { output(variance, variance_len, "variance") }?;
+        // SAFETY: the contract of this function.
+        let scratch = unsafe { output(scratch, scratch_len, "scratch") }?;
+        ricemath_czt::czt_u(x, std_dev, start, step, out, variance, scratch).map_err(Fail::from)
+    };
+    finish(detail, run())
+}
+
+/// The fractional Fourier sum of `x` with the variance of each output, for `f64` (`frft_u`).
+///
+/// # Safety
+/// Each pointer with a nonzero length must be valid for its length. Output slices must not overlap
+/// each other or an input. `detail` is null or valid for a write.
+#[unsafe(no_mangle)]
+pub unsafe extern "C" fn rm_czt_frft_u(
+    x: *const Complex<f64>,
+    x_len: usize,
+    std_dev: *const Complex<f64>,
+    std_dev_len: usize,
+    alpha: f64,
+    out: *mut Complex<f64>,
+    out_len: usize,
+    variance: *mut Variance<f64>,
+    variance_len: usize,
+    scratch: *mut Complex<f64>,
+    scratch_len: usize,
+    detail: *mut Detail,
+) -> i32 {
+    let run = || -> Result<(), Fail> {
+        // SAFETY: the contract of this function.
+        let x = unsafe { input(x, x_len, "x") }?;
+        // SAFETY: the contract of this function.
+        let std_dev = unsafe { input(std_dev, std_dev_len, "std_dev") }?;
+        // SAFETY: the contract of this function.
+        let out = unsafe { output(out, out_len, "out") }?;
+        // SAFETY: the contract of this function.
+        let variance = unsafe { output(variance, variance_len, "variance") }?;
+        // SAFETY: the contract of this function.
+        let scratch = unsafe { output(scratch, scratch_len, "scratch") }?;
+        ricemath_czt::frft_u(x, std_dev, alpha, out, variance, scratch).map_err(Fail::from)
+    };
+    finish(detail, run())
+}
+
+/// The fractional Fourier sum of `x` with the variance of each output, for `f32` (`frft_u`).
+///
+/// # Safety
+/// Each pointer with a nonzero length must be valid for its length. Output slices must not overlap
+/// each other or an input. `detail` is null or valid for a write.
+#[unsafe(no_mangle)]
+pub unsafe extern "C" fn rm_czt_frft_u_f32(
+    x: *const Complex<f32>,
+    x_len: usize,
+    std_dev: *const Complex<f32>,
+    std_dev_len: usize,
+    alpha: f32,
+    out: *mut Complex<f32>,
+    out_len: usize,
+    variance: *mut Variance<f32>,
+    variance_len: usize,
+    scratch: *mut Complex<f32>,
+    scratch_len: usize,
+    detail: *mut Detail,
+) -> i32 {
+    let run = || -> Result<(), Fail> {
+        // SAFETY: the contract of this function.
+        let x = unsafe { input(x, x_len, "x") }?;
+        // SAFETY: the contract of this function.
+        let std_dev = unsafe { input(std_dev, std_dev_len, "std_dev") }?;
+        // SAFETY: the contract of this function.
+        let out = unsafe { output(out, out_len, "out") }?;
+        // SAFETY: the contract of this function.
+        let variance = unsafe { output(variance, variance_len, "variance") }?;
+        // SAFETY: the contract of this function.
+        let scratch = unsafe { output(scratch, scratch_len, "scratch") }?;
+        ricemath_czt::frft_u(x, std_dev, alpha, out, variance, scratch).map_err(Fail::from)
+    };
+    finish(detail, run())
+}
+
+/// The band transform of complex samples with the variance of each output, for `f64` (`dtft_band_u`).
+///
+/// # Safety
+/// Each pointer with a nonzero length must be valid for its length. Output slices must not overlap
+/// each other or an input. `detail` is null or valid for a write.
+#[unsafe(no_mangle)]
+pub unsafe extern "C" fn rm_czt_dtft_band_u(
+    x: *const Complex<f64>,
+    x_len: usize,
+    std_dev: *const Complex<f64>,
+    std_dev_len: usize,
+    start: f64,
+    step: f64,
+    out: *mut Complex<f64>,
+    out_len: usize,
+    variance: *mut Variance<f64>,
+    variance_len: usize,
+    scratch: *mut Complex<f64>,
+    scratch_len: usize,
+    detail: *mut Detail,
+) -> i32 {
+    let run = || -> Result<(), Fail> {
+        // SAFETY: the contract of this function.
+        let x = unsafe { input(x, x_len, "x") }?;
+        // SAFETY: the contract of this function.
+        let std_dev = unsafe { input(std_dev, std_dev_len, "std_dev") }?;
+        // SAFETY: the contract of this function.
+        let out = unsafe { output(out, out_len, "out") }?;
+        // SAFETY: the contract of this function.
+        let variance = unsafe { output(variance, variance_len, "variance") }?;
+        // SAFETY: the contract of this function.
+        let scratch = unsafe { output(scratch, scratch_len, "scratch") }?;
+        ricemath_czt::dtft_band_u(x, std_dev, start, step, out, variance, scratch)
+            .map_err(Fail::from)
+    };
+    finish(detail, run())
+}
+
+/// The band transform of complex samples with the variance of each output, for `f32` (`dtft_band_u`).
+///
+/// # Safety
+/// Each pointer with a nonzero length must be valid for its length. Output slices must not overlap
+/// each other or an input. `detail` is null or valid for a write.
+#[unsafe(no_mangle)]
+pub unsafe extern "C" fn rm_czt_dtft_band_u_f32(
+    x: *const Complex<f32>,
+    x_len: usize,
+    std_dev: *const Complex<f32>,
+    std_dev_len: usize,
+    start: f32,
+    step: f32,
+    out: *mut Complex<f32>,
+    out_len: usize,
+    variance: *mut Variance<f32>,
+    variance_len: usize,
+    scratch: *mut Complex<f32>,
+    scratch_len: usize,
+    detail: *mut Detail,
+) -> i32 {
+    let run = || -> Result<(), Fail> {
+        // SAFETY: the contract of this function.
+        let x = unsafe { input(x, x_len, "x") }?;
+        // SAFETY: the contract of this function.
+        let std_dev = unsafe { input(std_dev, std_dev_len, "std_dev") }?;
+        // SAFETY: the contract of this function.
+        let out = unsafe { output(out, out_len, "out") }?;
+        // SAFETY: the contract of this function.
+        let variance = unsafe { output(variance, variance_len, "variance") }?;
+        // SAFETY: the contract of this function.
+        let scratch = unsafe { output(scratch, scratch_len, "scratch") }?;
+        ricemath_czt::dtft_band_u(x, std_dev, start, step, out, variance, scratch)
+            .map_err(Fail::from)
+    };
+    finish(detail, run())
+}
+
+/// The band transform of real samples with the variance of each output, for `f64` (`dtft_band_real_u`).
+///
+/// # Safety
+/// Each pointer with a nonzero length must be valid for its length. Output slices must not overlap
+/// each other or an input. `detail` is null or valid for a write.
+#[unsafe(no_mangle)]
+pub unsafe extern "C" fn rm_czt_dtft_band_real_u(
+    x: *const f64,
+    x_len: usize,
+    std_dev: *const f64,
+    std_dev_len: usize,
+    start: f64,
+    step: f64,
+    out: *mut Complex<f64>,
+    out_len: usize,
+    variance: *mut Variance<f64>,
+    variance_len: usize,
+    scratch: *mut Complex<f64>,
+    scratch_len: usize,
+    detail: *mut Detail,
+) -> i32 {
+    let run = || -> Result<(), Fail> {
+        // SAFETY: the contract of this function.
+        let x = unsafe { input(x, x_len, "x") }?;
+        // SAFETY: the contract of this function.
+        let std_dev = unsafe { input(std_dev, std_dev_len, "std_dev") }?;
+        // SAFETY: the contract of this function.
+        let out = unsafe { output(out, out_len, "out") }?;
+        // SAFETY: the contract of this function.
+        let variance = unsafe { output(variance, variance_len, "variance") }?;
+        // SAFETY: the contract of this function.
+        let scratch = unsafe { output(scratch, scratch_len, "scratch") }?;
+        ricemath_czt::dtft_band_u(x, std_dev, start, step, out, variance, scratch)
+            .map_err(Fail::from)
+    };
+    finish(detail, run())
+}
+
+/// The band transform of real samples with the variance of each output, for `f32` (`dtft_band_real_u`).
+///
+/// # Safety
+/// Each pointer with a nonzero length must be valid for its length. Output slices must not overlap
+/// each other or an input. `detail` is null or valid for a write.
+#[unsafe(no_mangle)]
+pub unsafe extern "C" fn rm_czt_dtft_band_real_u_f32(
+    x: *const f32,
+    x_len: usize,
+    std_dev: *const f32,
+    std_dev_len: usize,
+    start: f32,
+    step: f32,
+    out: *mut Complex<f32>,
+    out_len: usize,
+    variance: *mut Variance<f32>,
+    variance_len: usize,
+    scratch: *mut Complex<f32>,
+    scratch_len: usize,
+    detail: *mut Detail,
+) -> i32 {
+    let run = || -> Result<(), Fail> {
+        // SAFETY: the contract of this function.
+        let x = unsafe { input(x, x_len, "x") }?;
+        // SAFETY: the contract of this function.
+        let std_dev = unsafe { input(std_dev, std_dev_len, "std_dev") }?;
+        // SAFETY: the contract of this function.
+        let out = unsafe { output(out, out_len, "out") }?;
+        // SAFETY: the contract of this function.
+        let variance = unsafe { output(variance, variance_len, "variance") }?;
+        // SAFETY: the contract of this function.
+        let scratch = unsafe { output(scratch, scratch_len, "scratch") }?;
+        ricemath_czt::dtft_band_u(x, std_dev, start, step, out, variance, scratch)
+            .map_err(Fail::from)
+    };
+    finish(detail, run())
+}
+
+/// The transform of a real signal in a band with the variance of each output, for `f64` (`zoom_fft_u`).
+///
+/// # Safety
+/// Each pointer with a nonzero length must be valid for its length. Output slices must not overlap
+/// each other or an input. `detail` is null or valid for a write.
+#[unsafe(no_mangle)]
+pub unsafe extern "C" fn rm_czt_zoom_fft_u(
+    x: *const f64,
+    x_len: usize,
+    std_dev: *const f64,
+    std_dev_len: usize,
+    low: f64,
+    high: f64,
+    rate: f64,
+    include_high: i32,
+    out: *mut Complex<f64>,
+    out_len: usize,
+    variance: *mut Variance<f64>,
+    variance_len: usize,
+    scratch: *mut Complex<f64>,
+    scratch_len: usize,
+    detail: *mut Detail,
+) -> i32 {
+    let run = || -> Result<(), Fail> {
+        // SAFETY: the contract of this function.
+        let x = unsafe { input(x, x_len, "x") }?;
+        // SAFETY: the contract of this function.
+        let std_dev = unsafe { input(std_dev, std_dev_len, "std_dev") }?;
+        // SAFETY: the contract of this function.
+        let out = unsafe { output(out, out_len, "out") }?;
+        // SAFETY: the contract of this function.
+        let variance = unsafe { output(variance, variance_len, "variance") }?;
+        // SAFETY: the contract of this function.
+        let scratch = unsafe { output(scratch, scratch_len, "scratch") }?;
+        ricemath_czt::zoom_fft_u(
+            x,
+            std_dev,
+            low,
+            high,
+            rate,
+            include_high != 0,
+            (out, variance),
+            scratch,
+        )
+        .map_err(Fail::from)
+    };
+    finish(detail, run())
+}
+
+/// The transform of a real signal in a band with the variance of each output, for `f32` (`zoom_fft_u`).
+///
+/// # Safety
+/// Each pointer with a nonzero length must be valid for its length. Output slices must not overlap
+/// each other or an input. `detail` is null or valid for a write.
+#[unsafe(no_mangle)]
+pub unsafe extern "C" fn rm_czt_zoom_fft_u_f32(
+    x: *const f32,
+    x_len: usize,
+    std_dev: *const f32,
+    std_dev_len: usize,
+    low: f32,
+    high: f32,
+    rate: f32,
+    include_high: i32,
+    out: *mut Complex<f32>,
+    out_len: usize,
+    variance: *mut Variance<f32>,
+    variance_len: usize,
+    scratch: *mut Complex<f32>,
+    scratch_len: usize,
+    detail: *mut Detail,
+) -> i32 {
+    let run = || -> Result<(), Fail> {
+        // SAFETY: the contract of this function.
+        let x = unsafe { input(x, x_len, "x") }?;
+        // SAFETY: the contract of this function.
+        let std_dev = unsafe { input(std_dev, std_dev_len, "std_dev") }?;
+        // SAFETY: the contract of this function.
+        let out = unsafe { output(out, out_len, "out") }?;
+        // SAFETY: the contract of this function.
+        let variance = unsafe { output(variance, variance_len, "variance") }?;
+        // SAFETY: the contract of this function.
+        let scratch = unsafe { output(scratch, scratch_len, "scratch") }?;
+        ricemath_czt::zoom_fft_u(
+            x,
+            std_dev,
+            low,
+            high,
+            rate,
+            include_high != 0,
+            (out, variance),
+            scratch,
+        )
+        .map_err(Fail::from)
+    };
+    finish(detail, run())
+}
+
+/// The amplitude and the phase of `value` from its variance, for `f64` (`amplitude_phase_u`).
+///
+/// # Safety
+/// `amplitude` and `phase` must be valid for a write. `detail` is null or valid for a write.
+#[unsafe(no_mangle)]
+pub unsafe extern "C" fn rm_czt_amplitude_phase_u(
+    value: Complex<f64>,
+    variance: Variance<f64>,
+    amplitude: *mut f64,
+    phase: *mut f64,
+    detail: *mut Detail,
+) -> i32 {
+    let run = || -> Result<(), Fail> {
+        if amplitude.is_null() || !amplitude.is_aligned() {
+            return Err(bad_pointer(amplitude.cast_const(), "amplitude"));
+        }
+        if phase.is_null() || !phase.is_aligned() {
+            return Err(bad_pointer(phase.cast_const(), "phase"));
+        }
+        let (a, p) = ricemath_czt::amplitude_phase_u(value, variance)?;
+        // SAFETY: the pointer is not null and aligned; the caller promises that it is valid for a write.
+        unsafe { amplitude.write(a) };
+        // SAFETY: as above, for `phase`.
+        unsafe { phase.write(p) };
+        Ok(())
+    };
+    finish(detail, run())
+}
+
+/// The amplitude and the phase of `value` from its variance, for `f32` (`amplitude_phase_u`).
+///
+/// # Safety
+/// `amplitude` and `phase` must be valid for a write. `detail` is null or valid for a write.
+#[unsafe(no_mangle)]
+pub unsafe extern "C" fn rm_czt_amplitude_phase_u_f32(
+    value: Complex<f32>,
+    variance: Variance<f32>,
+    amplitude: *mut f32,
+    phase: *mut f32,
+    detail: *mut Detail,
+) -> i32 {
+    let run = || -> Result<(), Fail> {
+        if amplitude.is_null() || !amplitude.is_aligned() {
+            return Err(bad_pointer(amplitude.cast_const(), "amplitude"));
+        }
+        if phase.is_null() || !phase.is_aligned() {
+            return Err(bad_pointer(phase.cast_const(), "phase"));
+        }
+        let (a, p) = ricemath_czt::amplitude_phase_u(value, variance)?;
+        // SAFETY: the pointer is not null and aligned; the caller promises that it is valid for a write.
+        unsafe { amplitude.write(a) };
+        // SAFETY: as above, for `phase`.
+        unsafe { phase.write(p) };
+        Ok(())
     };
     finish(detail, run())
 }

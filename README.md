@@ -19,6 +19,10 @@ assert_eq!(out[0].re, 2.0);
 ## Functions
 
 - `czt_direct`, `czt`, `czt_scratch_len`, `czt_spiral`, `zoom_fft`, `band_frequencies`, type `Complex`
+- `frft`, `frft_inverse`, `dtft_band` for real and complex samples, `czt_batch`
+- `czt_u`, `zoom_fft_u`, `frft_u`, `dtft_band_u`, `amplitude_phase_u`, type `Variance`
+
+See [docs/fourier-extensions.md](docs/fourier-extensions.md) for formulas, buffer sizes and uncertainty rules.
 
 ## C library
 
@@ -36,7 +40,7 @@ See [python/README.md](python/README.md) for installation, functions and errors.
 
 ## Limits
 
-No general FFT library: the internal FFT is private, because `rustfft` serves that need. No batches, no two-dimensional transform, no threads.
+No general FFT library: the internal FFT is private, because `rustfft` serves that need. no two-dimensional transform, no threads.
 
 ## Licence
 

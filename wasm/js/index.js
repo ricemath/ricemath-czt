@@ -5,6 +5,7 @@
  * @typedef {object} Protocol
  * @property {() => void} release
  * @property {(v: number) => number} push
+ * @property {(v: number) => number} push_std_dev
  * @property {(i: number, v: number) => void} parameter
  * @property {(mode: number, precision: number, m: number) => number} run
  * @property {(i: number) => number} output
@@ -69,28 +70,69 @@ function failed(wasm) {
 /** @param {Protocol} wasm @param {32 | 64} precision @returns {CztApi} */
 function functions(wasm, precision) {
   const ArrayType = precision === 32 ? Float32Array : Float64Array;
-  /** @param {number} mode @param {Values} x @param {number[]} params @param {Count} m */
-  function call(mode, x, params, m) {
+  /** @param {number} mode @param {Values} x @param {number[]} params @param {Count} m
+   * @param {import('./index.js').StdDev} [stdDev]
+   * @returns {import('./index.js').Spectrum | import('./index.js').UncertainSpectrum} */
+  function call(mode, x, params, m, stdDev) {
     try {
-      validate(x, 'x', mode === 3 ? 1 : 2);
+      const real = [3, 7, 22, 24].includes(mode);
+      validate(x, 'x', real ? 1 : 2);
       const size = length(m, 'm');
       for (const v of params) {
         if (typeof v !== 'number') throw new CztError('InvalidInput', 'parameters', 'must be numbers');
+      }
+      if (mode >= 20) {
+        const sigma = typeof stdDev === 'number' ? (real ? [stdDev] : [stdDev, stdDev]) : stdDev;
+        if (sigma === undefined) throw new CztError('InvalidInput', 'std_dev', 'is required');
+        validate(sigma, 'std_dev', real ? 1 : 2);
+        const count = real ? x.length : x.length / 2;
+        if (sigma.length !== (real ? 1 : 2) && sigma.length !== count * (real ? 1 : 2)) {
+          throw new CztError('Length', 'std_dev', 'must have one item or one per sample');
+        }
+        for (const v of sigma) {
+          if (!Number.isFinite(v) || v < 0) throw new CztError('InvalidInput', 'std_dev', 'must be finite and nonnegative');
+          if (wasm.push_std_dev(v) === 0) failed(wasm);
+        }
       }
       for (const v of x) if (wasm.push(v) === 0) failed(wasm);
       params.forEach((v, i) => wasm.parameter(i, v));
       if (wasm.run(mode, precision, size) !== 0) failed(wasm);
       const result = new ArrayType(size * (mode === 4 ? 1 : 2));
       for (let i = 0; i < result.length; i++) result[i] = wasm.output(i);
+      if (mode >= 20) {
+        const variance = new ArrayType(size * 3);
+        for (let i = 0; i < variance.length; i++) variance[i] = wasm.output(result.length + i);
+        return { values: result, variance };
+      }
       return result;
     } finally {
       wasm.release();
     }
   }
-  return {
+  return /** @type {CztApi} */ ({
     complex: (re, im) => new ArrayType([re, im]),
     cztDirect: (x, start, step, m) => call(0, x, [start, step], m),
-    czt: (x, start, step, m) => call(1, x, [start, step], m),
+    czt: (x, start, step, m, stdDev) => call(stdDev === undefined ? 1 : 20, x, [start, step], m, stdDev),
+    cztU: (x, stdDev, start, step, m) => call(20, x, [start, step], m, stdDev),
+    frft: (x, alpha, m = x.length / 2, stdDev) => call(stdDev === undefined ? 5 : 21, x, [alpha], m, stdDev),
+    frftU: (x, stdDev, alpha, m = x.length / 2) => call(21, x, [alpha], m, stdDev),
+    frftInverse: x => call(6, x, [], x.length / 2),
+    dtftBand: (x, start, step, m, stdDev, real = false) => call(stdDev === undefined ? (real ? 7 : 8) : (real ? 22 : 23), x, [start, step], m, stdDev),
+    dtftBandU: (x, stdDev, start, step, m, real = false) => call(real ? 22 : 23, x, [start, step], m, stdDev),
+    cztBatch: (x, n, start, step, m) => {
+      const row = length(n, 'n');
+      validate(x, 'x', 2);
+      if (row === 0 || x.length === 0 || x.length % (2 * row) !== 0) {
+        throw new CztError('Length', 'n', 'must divide a nonempty input into rows');
+      }
+      return call(9, x, [start, step, row], BigInt(x.length / (2 * row)) * count(m, 'm'));
+    },
+    amplitudePhaseU: (value, variance) => {
+      validate(value, 'value', 2);
+      validate(variance, 'variance', 1);
+      if (value.length !== 2 || variance.length !== 3) throw new CztError('Length', 'variance', 'needs two value components and three variance components');
+      return call(10, [], [...value, ...variance], 1);
+    },
     cztScratchLen: (n, m) => {
       const nn = count(n, 'n'), mm = count(m, 'm');
       if (nn > 0xffffffffn || mm > 0xffffffffn) return null;
@@ -105,9 +147,10 @@ function functions(wasm, precision) {
       }
       return call(2, x, [...a, ...w], m);
     },
-    zoomFft: (x, low, high, rate, includeHigh, m) => call(3, x, [low, high, rate, Number(includeHigh)], m),
+    zoomFft: (x, low, high, rate, includeHigh, m, stdDev) => call(stdDev === undefined ? 3 : 24, x, [low, high, rate, Number(includeHigh)], m, stdDev),
+    zoomFftU: (x, stdDev, low, high, rate, includeHigh, m) => call(24, x, [low, high, rate, Number(includeHigh)], m, stdDev),
     bandFrequencies: (low, high, includeHigh, m) => call(4, [], [low, high, Number(includeHigh)], m),
-  };
+  });
 }
 
 /**
