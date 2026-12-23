@@ -154,9 +154,17 @@ func TestZoomFftInvalidArgumentsNameTheRuleAndKeepOutput(t *testing.T) {
 		low, high, rate float64
 		name            string
 	}{
-		{-1, 2, 4, "low"}, {nan, 2, 4, "low"}, {1, 1, 4, "high"}, {2, 1, 4, "high"},
-		{1, inf, 4, "high"}, {1, nan, 4, "high"}, {1, 2, 0, "rate"}, {1, 2, -1, "rate"},
-		{1, 2, nan, "rate"}, {1, 2, inf, "rate"}, {1, 2, 1, "high"},
+		{-1, 2, 4, "low"},
+		{nan, 2, 4, "low"},
+		{1, 1, 4, "high"},
+		{2, 1, 4, "high"},
+		{1, inf, 4, "high"},
+		{1, nan, 4, "high"},
+		{1, 2, 0, "rate"},
+		{1, 2, -1, "rate"},
+		{1, 2, nan, "rate"},
+		{1, 2, inf, "rate"},
+		{1, 2, 1, "high"},
 	} {
 		err := ZoomFft([]float64{1}, c.low, c.high, c.rate, true, out, scratch)
 		asErrKind(t, err, "invalid_input:"+c.name)
