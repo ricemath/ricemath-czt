@@ -157,9 +157,9 @@ class Extensions(unittest.TestCase):
         x = [complex(math.sin(j), math.cos(j)) for j in range(7)]
         got = pyrmathczt.frft(x, 1 / 7)
         want = pyrmathczt.czt_direct(x, 0.0, 1 / 7, 7)
-        self.assertTrue(all(abs(a - b) < 1e-11 for a, b in zip(got, want)))
+        self.assertTrue(all(abs(a - b) < 1e-11 for a, b in zip(got, want, strict=True)))
         back = pyrmathczt.frft_inverse(got)
-        self.assertTrue(all(abs(a - b) < 1e-11 for a, b in zip(back, x)))
+        self.assertTrue(all(abs(a - b) < 1e-11 for a, b in zip(back, x, strict=True)))
 
     def test_batch_rows_have_the_bits_of_czt(self) -> None:
         x = [complex(j, -j) for j in range(8)]

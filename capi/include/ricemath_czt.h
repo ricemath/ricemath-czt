@@ -21,7 +21,7 @@ typedef struct rm_czt_complex32 {
     float im;
 } rm_czt_complex32;
 
-/* The variance of a complex output: of the real part, of the imaginary part, and their covariance. */
+/* The variance of a complex output: real part, imaginary part, covariance. */
 typedef struct rm_czt_variance64 {
     double re;
     double im;
