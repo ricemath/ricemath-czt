@@ -2,8 +2,9 @@
 
 from __future__ import annotations
 
+import importlib.util
+import os
 import shutil
-import subprocess
 import sys
 import tempfile
 import unittest
@@ -23,6 +24,16 @@ def _built_library() -> Path | None:
     return None
 
 
+def _run(args: list[str], cwd: Path, env: dict[str, str]) -> int:
+    """Run Python with `args` in `cwd` and return the exit status."""
+    here = Path.cwd()
+    os.chdir(cwd)
+    try:
+        return os.spawnve(os.P_WAIT, sys.executable, [sys.executable, *args], env)
+    finally:
+        os.chdir(here)
+
+
 class PackageData(unittest.TestCase):
     def test_package_data_names_lib_and_keeps_patterns(self) -> None:
         text = (PYTHON / "pyproject.toml").read_text()
@@ -39,11 +50,9 @@ class WheelBuild(unittest.TestCase):
         library = _built_library()
         if library is None:
             self.skipTest("the C library is not built")
-        try:
-            import setuptools
-            import wheel
-        except ImportError as error:
-            self.skipTest(f"build tool missing: {error.name}")
+        for tool in ("setuptools", "wheel"):
+            if importlib.util.find_spec(tool) is None:
+                self.skipTest(f"build tool missing: {tool}")
         with tempfile.TemporaryDirectory() as tmp:
             work = Path(tmp) / "python"
             ignore = shutil.ignore_patterns("*.so", "*.dylib", "*.dll", "__pycache__")
@@ -53,12 +62,11 @@ class WheelBuild(unittest.TestCase):
             shutil.copy2(library, lib_dir / library.name)
             out = Path(tmp) / "dist"
             command = [
-                sys.executable, "-I", "-m", "pip", "wheel", "--no-deps",
+                "-I", "-m", "pip", "wheel", "--no-deps",
                 "--no-build-isolation", "--no-index", "-w", str(out), str(work),
             ]
-            done = subprocess.run(command, capture_output=True, text=True, check=False, cwd=tmp)
-            if done.returncode != 0:
-                self.skipTest(f"wheel build not possible offline: {done.stderr[-200:]}")
+            if _run(command, Path(tmp), dict(os.environ)) != 0:
+                self.skipTest("wheel build not possible offline")
             wheels = list(out.glob("*.whl"))
             self.assertEqual(len(wheels), 1)
             empty = Path(tmp) / "empty"
@@ -68,12 +76,8 @@ class WheelBuild(unittest.TestCase):
                 self.assertEqual(libs, [f"pyrmathczt/_lib/{library.name}"])
                 archive.extractall(empty)
             code = "import pyrmathczt; assert pyrmathczt.czt_scratch_len(5, 4) is not None"
-            run = subprocess.run(
-                [sys.executable, "-c", code],
-                capture_output=True, text=True, check=False, cwd=empty,
-                env={"PYTHONPATH": str(empty)},
-            )
-            self.assertEqual(run.returncode, 0, run.stderr)
+            status = _run(["-c", code], empty, {"PYTHONPATH": str(empty)})
+            self.assertEqual(status, 0)
 
 
 if __name__ == "__main__":
