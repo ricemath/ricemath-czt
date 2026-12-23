@@ -33,9 +33,7 @@
 //! tolerance of the Rust tests of that row. It ends with a failure status when one differs.
 
 use core::fmt::Write as _;
-use ricemath_czt::{
-    Complex, Error, band_frequencies, czt, czt_scratch_len, czt_spiral, zoom_fft,
-};
+use ricemath_czt::{Complex, Error, band_frequencies, czt, czt_scratch_len, czt_spiral, zoom_fft};
 use std::collections::BTreeSet;
 use std::io::Write as _;
 use std::process::ExitCode;
@@ -93,7 +91,11 @@ fn fixture_rows() -> Result<Vec<Row<'static>>, String> {
     let mut rows = Vec::new();
     for (index, text) in FIXTURES.lines().enumerate().skip(2) {
         let mut fields = text.split('\t');
-        let mut next = || fields.next().ok_or_else(|| format!("line {}: short", index + 1));
+        let mut next = || {
+            fields
+                .next()
+                .ok_or_else(|| format!("line {}: short", index + 1))
+        };
         let function = next()?;
         let args = next()?.split(';').collect();
         let error = next()?;
@@ -187,17 +189,12 @@ fn status_of(error: &Error) -> (i32, &'static str) {
         Error::InvalidInput { name, .. } => (1, name),
         Error::Length { name, .. } => (2, name),
         Error::Overflow { .. } => (3, "-"),
-        Error::Write => (5, "-"),
+        _ => (5, "-"),
     }
 }
 
 /// The outcome of a call that wrote `out`.
-fn finish(
-    args: Vec<String>,
-    out: Vec<f64>,
-    result: Result<(), Error>,
-    limit: f64,
-) -> Outcome {
+fn finish(args: Vec<String>, out: Vec<f64>, result: Result<(), Error>, limit: f64) -> Outcome {
     match result {
         Ok(()) => Outcome {
             args,
@@ -284,7 +281,13 @@ fn run_zoom(row: &Row<'_>) -> Result<Outcome, String> {
         .chunks(2)
         .filter_map(|c| c.first().copied())
         .collect();
-    let mut args = vec![bits(low), bits(high), bits(rate), int(m), int(usize::from(last))];
+    let mut args = vec![
+        bits(low),
+        bits(high),
+        bits(rate),
+        int(m),
+        int(usize::from(last)),
+    ];
     args.push(format!("n{}", x.len()));
     args.extend(x.iter().map(|v| bits(*v)));
     let mut out = vec![Complex::ZERO; m];
@@ -356,7 +359,7 @@ pub(crate) fn render() -> Result<Report, String> {
 }
 
 /// Prints the results. The status is a failure when a result is outside the tolerance.
-fn main() -> ExitCode {
+pub(crate) fn main() -> ExitCode {
     match render() {
         Ok(report) => {
             if std::io::stdout()

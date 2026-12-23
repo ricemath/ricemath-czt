@@ -16,7 +16,8 @@ fn fixture_row_count() -> usize {
 #[cfg(test)]
 fn report() -> program::Report {
     // The program entry point is part of the module, and the test keeps it in use.
-    let _entry: fn() -> std::process::ExitCode = program::main;
+    let entry: fn() -> std::process::ExitCode = program::main;
+    std::hint::black_box(entry);
     program::render().unwrap()
 }
 
@@ -26,13 +27,17 @@ fn the_lines_and_the_listed_exceptions_cover_every_fixture_row() {
     let lines = r.text.lines().filter(|l| l.starts_with("R\t")).count();
     assert_eq!(lines, r.lines);
     assert_eq!(lines + program::EXCEPTIONS.len(), fixture_row_count());
-    assert!(r.failures.is_empty(), "outside the tolerance: {:?}", r.failures);
+    assert!(
+        r.failures.is_empty(),
+        "outside the tolerance: {:?}",
+        r.failures
+    );
 }
 
 #[test]
 fn the_exception_list_is_exact() {
     // No fixture row lacks a public function, so no name is listed.
-    assert_eq!(program::EXCEPTIONS, &[] as &[(&str, &str)]);
+    assert_eq!(program::EXCEPTIONS, []);
 }
 
 #[test]
