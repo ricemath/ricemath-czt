@@ -37,7 +37,7 @@ static int excel12v(int xlfn, XLOPER12 *res, int count, XLOPER12 **opers)
         if (address == NULL) {
             return xlretFailed;
         }
-        memcpy(&callback, &address, sizeof callback);
+        memcpy((void *)&callback, (const void *)&address, sizeof callback);
     }
     return callback(xlfn, count, opers, res);
 }
@@ -62,16 +62,6 @@ static void set_text(XCHAR *buffer, const char *source, size_t length)
     buffer[0] = (XCHAR)used;
 }
 
-/* The length of the text before its end, at most `limit`. */
-static size_t text_length(const char *source, size_t limit)
-{
-    size_t i = 0;
-    while (i < limit && source[i] != '\0') {
-        i++;
-    }
-    return i;
-}
-
 /* A whole number from 0 to 2^53: the C type of a checked integer is a double of Excel. */
 static int to_count(double value, size_t *out)
 {
@@ -87,62 +77,67 @@ static int32_t error_code(int32_t status)
     return status == RM_CZT_STATUS_INVALID_INPUT ? xlerrNum : xlerrValue;
 }
 
-/* The samples of a range, row by row, as complex numbers. `owned` is set when Excel must free `tmp`. */
+/* The samples of a range, row by row, as complex numbers. */
 typedef struct samples {
     rm_czt_complex64 *items;
     size_t count;
 } samples;
+
+/* Copy the cells of a multi value into complex samples: real and imaginary cells alternate. */
+static int copy_cells(const XLOPER12 *source, samples *out)
+{
+    size_t cell_count;
+    size_t i;
+    const XLOPER12 *cells = source->val.array.lparray;
+
+    if ((source->xltype & xltypeMask) != xltypeMulti || source->val.array.rows <= 0 || source->val.array.columns <= 0) {
+        return 0;
+    }
+    cell_count = (size_t)source->val.array.rows * (size_t)source->val.array.columns;
+    if (cell_count % 2U != 0U || cell_count / 2U > MAX_SHEET_ROWS) {
+        return 0;
+    }
+    out->items = malloc((cell_count / 2U) * sizeof(rm_czt_complex64));
+    if (out->items == NULL) {
+        return 0;
+    }
+    for (i = 0; i < cell_count; i++) {
+        double *slot = (i % 2U == 0U) ? &out->items[i / 2U].re : &out->items[i / 2U].im;
+        if ((cells[i].xltype & xltypeMask) != xltypeNum) {
+            free(out->items);
+            out->items = NULL;
+            return 0;
+        }
+        *slot = cells[i].val.num;
+    }
+    out->count = cell_count / 2U;
+    return 1;
+}
 
 static int read_samples(XLOPER12 *arg, samples *out)
 {
     XLOPER12 tmp;
     XLOPER12 kind;
     XLOPER12 *opers[2];
-    XLOPER12 *source = arg;
-    const XLOPER12 *cells;
-    size_t cell_count;
-    size_t i;
-    int coerced = 0;
-    int ok = 0;
+    XLOPER12 *free_opers[1];
+    int ok;
+    const uint32_t type = arg->xltype & xltypeMask;
 
     out->items = NULL;
     out->count = 0;
-    if ((arg->xltype & xltypeMask) == xltypeRef || (arg->xltype & xltypeMask) == xltypeSRef) {
-        kind.val.w = xltypeMulti;
-        kind.xltype = xltypeInt;
-        opers[0] = arg;
-        opers[1] = &kind;
-        if (excel12v(xlCoerce, &tmp, 2, opers) != xlretSuccess) {
-            return 0;
-        }
-        coerced = 1;
-        source = &tmp;
+    if (type != xltypeRef && type != xltypeSRef) {
+        return copy_cells(arg, out);
     }
-    if ((source->xltype & xltypeMask) == xltypeMulti && source->val.array.rows > 0 && source->val.array.columns > 0) {
-        cell_count = (size_t)source->val.array.rows * (size_t)source->val.array.columns;
-        cells = source->val.array.lparray;
-        if (cell_count % 2U == 0U && cell_count / 2U <= MAX_SHEET_ROWS) {
-            out->items = malloc((cell_count / 2U) * sizeof(rm_czt_complex64));
-            ok = out->items != NULL;
-            for (i = 0; ok && i < cell_count; i++) {
-                ok = (cells[i].xltype & xltypeMask) == xltypeNum;
-                if (ok) {
-                    double *slot = (i % 2U == 0U) ? &out->items[i / 2U].re : &out->items[i / 2U].im;
-                    *slot = cells[i].val.num;
-                }
-            }
-            out->count = ok ? cell_count / 2U : 0U;
-            if (!ok) {
-                free(out->items);
-                out->items = NULL;
-            }
-        }
+    kind.val.w = xltypeMulti;
+    kind.xltype = xltypeInt;
+    opers[0] = arg;
+    opers[1] = &kind;
+    if (excel12v(xlCoerce, &tmp, 2, opers) != xlretSuccess) {
+        return 0;
     }
-    if (coerced) {
-        XLOPER12 *free_opers[1];
-        free_opers[0] = &tmp;
-        (void)excel12v(xlFree, NULL, 1, free_opers);
-    }
+    ok = copy_cells(&tmp, out);
+    free_opers[0] = &tmp;
+    (void)excel12v(xlFree, NULL, 1, free_opers);
     return ok;
 }
 
@@ -277,7 +272,7 @@ static XLOPER12 *shape_batch(XLOPER12 *x, double n, double start, double step, d
     }
     total = in.count / row_in * row_out;
     status = rm_czt_czt_scratch_len(row_in, row_out, &scratch_len, &detail);
-    if (status != RM_CZT_STATUS_OK || scratch_len > MAX_SHEET_ROWS * 64U) {
+    if (status != RM_CZT_STATUS_OK || scratch_len > (size_t)MAX_SHEET_ROWS * 64U) {
         free(in.items);
         return fail(status != RM_CZT_STATUS_OK ? error_code(status) : xlerrNum);
     }
@@ -333,7 +328,7 @@ static XLOPER12 *shape_len(double n, double m, fn_len call)
 /* Registration. */
 static void set_string_operand(XLOPER12 *operand, XCHAR *buffer, const char *text)
 {
-    set_text(buffer, text, text_length(text, MAX_TEXT));
+    set_text(buffer, text, strlen(text));
     operand->val.str = buffer;
     operand->xltype = xltypeStr;
 }
@@ -446,7 +441,7 @@ XLL_EXPORT XLOPER12 *xlAddInManagerInfo12(XLOPER12 *action)
     if (!wanted) {
         return fail(xlerrValue);
     }
-    set_text(g_text, name, text_length(name, MAX_TEXT));
+    set_text(g_text, name, strlen(name));
     memset(&g_result, 0, sizeof g_result);
     g_result.val.str = g_text;
     g_result.xltype = xltypeStr;

@@ -80,7 +80,7 @@ enum { xlretSuccess = 0, xlretAbort = 1, xlretInvXlfn = 2, xlretInvCount = 4, xl
 enum {
     xlSpecial = 0x4000,
     xlfRegister = 149,
-    xlFree = 0 | xlSpecial,
+    xlFree = xlSpecial,
     xlCoerce = 2 | xlSpecial,
     xlGetName = 9 | xlSpecial
 };

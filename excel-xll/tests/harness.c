@@ -83,10 +83,16 @@ typedef XLOPER12 *(*udf_len)(double, double);
 typedef XLOPER12 *(*udf_batch)(XLOPER12 *, double, double, double, double);
 typedef int (*auto_open)(void);
 
+/* Copy a function address into a function pointer variable. */
+static void load_proc(void *slot, FARPROC address)
+{
+    memcpy(slot, (const void *)&address, sizeof address);
+}
+
 static uint64_t bits(double value)
 {
     uint64_t out;
-    memcpy(&out, &value, sizeof out);
+    load_proc((void *)&out, value);
     return out;
 }
 
@@ -136,7 +142,7 @@ static void check_registration(HMODULE xll)
     if (address == NULL) {
         return;
     }
-    memcpy(&open, &address, sizeof open);
+    load_proc((void *)&open, address);
     check(open() == 1, "xlAutoOpen returns 1");
 #define UDF(u_name, u_cfn, u_id, u_shape, u_types, u_args, u_help, u_arg_help)                    \
     check(index < g_register_count, "row " #u_name " is registered");                              \
@@ -176,10 +182,10 @@ static void check_udfs(HMODULE xll)
     if (a_direct == NULL || a_fast == NULL || a_len == NULL || a_batch == NULL) {
         return;
     }
-    memcpy(&direct, &a_direct, sizeof direct);
-    memcpy(&fast, &a_fast, sizeof fast);
-    memcpy(&scratch_len, &a_len, sizeof scratch_len);
-    memcpy(&batch, &a_batch, sizeof batch);
+    load_proc((void *)&direct, a_direct);
+    load_proc((void *)&fast, a_fast);
+    load_proc((void *)&scratch_len, a_len);
+    load_proc((void *)&batch, a_batch);
 
     fill_source(4);
     for (i = 0; i < 4U; i++) {
