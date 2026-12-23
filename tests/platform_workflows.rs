@@ -88,3 +88,58 @@ fn given_git_when_attributes_resolve_then_text_is_lf_and_wasm_is_binary() {
     assert!(text.contains("README.md: eol: lf"));
     assert!(text.contains("wasm/js/ricemath_czt.wasm: text: unset"));
 }
+
+#[test]
+fn given_maven_workflow_when_read_then_only_a_v_tag_publishes_and_actions_are_pinned() {
+    let text = fs::read_to_string(root().join(".github/workflows/maven.yml")).unwrap();
+    assert!(text.contains("tags: ['v*']"));
+    assert!(text.contains("workflow_dispatch:"));
+    assert!(text.contains("environment: maven-central"));
+    assert!(
+        text.contains("if: github.event_name == 'push' && startsWith(github.ref, 'refs/tags/v')")
+    );
+    assert_eq!(text.matches("environment:").count(), 1);
+    assert!(text.contains("is not set in the environment maven-central"));
+    assert!(text.contains("repo1.maven.org/maven2/com/ricemath/ricemath-czt"));
+    let mut uses = 0;
+    for line in text.lines() {
+        let Some((_, action)) = line.split_once("uses: ") else {
+            continue;
+        };
+        uses += 1;
+        assert!(!action.starts_with("ricemath/"), "{line}");
+        let (_, id) = action.split_once('@').expect(line);
+        let id = id.split_whitespace().next().unwrap();
+        assert!(
+            id.len() == 40 && id.bytes().all(|b| b.is_ascii_hexdigit()),
+            "{line}"
+        );
+    }
+    assert!(uses >= 5);
+}
+
+#[test]
+fn given_pom_when_read_then_it_has_central_fields_and_the_cargo_version() {
+    let pom = fs::read_to_string(root().join("java/pom.xml")).unwrap();
+    let cargo = fs::read_to_string(root().join("Cargo.toml")).unwrap();
+    let version = cargo
+        .lines()
+        .find_map(|line| line.strip_prefix("version = \""))
+        .and_then(|rest| rest.strip_suffix('"'))
+        .unwrap();
+    for field in [
+        "<groupId>com.ricemath</groupId>",
+        "<artifactId>ricemath-czt</artifactId>",
+        "<url>https://ricemath.com</url>",
+        "<name>MIT License</name>",
+        "<name>Apache License, Version 2.0</name>",
+        "<developers>",
+        "<scm>",
+        "maven-source-plugin",
+        "maven-javadoc-plugin",
+    ] {
+        assert!(pom.contains(field), "{field}");
+    }
+    assert!(pom.contains(&format!("<version>{version}</version>")));
+    assert!(!pom.contains("<dependencies>"));
+}
