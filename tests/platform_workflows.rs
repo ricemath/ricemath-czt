@@ -157,7 +157,14 @@ fn given_nuget_workflow_when_read_then_only_a_v_tag_publishes_and_actions_are_pi
     assert_eq!(text.matches("dotnet nuget push").count(), 1);
     assert!(text.contains("is not set in the environment nuget"));
     assert!(text.contains("api.nuget.org/v3-flatcontainer/ricemath.czt"));
-    for rid in ["linux-x64", "linux-arm64", "osx-x64", "osx-arm64", "win-x64", "win-arm64"] {
+    for rid in [
+        "linux-x64",
+        "linux-arm64",
+        "osx-x64",
+        "osx-arm64",
+        "win-x64",
+        "win-arm64",
+    ] {
         assert!(text.contains(rid), "{rid}");
     }
     let mut uses = 0;
