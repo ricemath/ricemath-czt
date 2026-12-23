@@ -342,10 +342,11 @@ def make_swrapper(base: str, entry: dict) -> str:
     head = f"[{', '.join(out_names)}]" if len(out_names) > 1 else out_names[0]
     ins = ", ".join(in_names)
     lines = [
-        f"function {head} = {base}({ins})",
+        f"function varargout = {base}({ins})",
         f"% {base.upper()}  {entry['doc']}",
         "%",
         f"%   {head} = ricemath.czt.{base}({ins})",
+        f"%   [{', '.join(out_names)}, err] = ricemath.czt.{base}({ins})  (err form: no throw on a C status)",
         "%",
         "%   A slice argument is a real vector (a complex slice may be complex); it can be empty",
         "%   where the C library allows an empty slice. Scalar arguments are real numbers.",
@@ -360,7 +361,7 @@ def make_swrapper(base: str, entry: dict) -> str:
             "%   Errors: ricemath:czt:<kind name> with the detail text of the C library.",
             "%",
             f"%   {COPYRIGHT}",
-            f"  {head} = ricemath_czt_call('{base}', {ins});",
+            f"  [varargout{{1:max(nargout, 1)}}] = ricemath_czt_call('{base}', {ins});",
             "end",
             "",
         ]
@@ -394,10 +395,11 @@ def make_wrapper(base: str, entry: dict) -> str:
     head = f"[{outs}]" if len(out_names) > 1 else outs
     ins = ", ".join(in_names)
     lines = [
-        f"function {head} = {base}({ins})",
+        f"function varargout = {base}({ins})",
         f"% {base.upper()}  {entry['doc']}",
         "%",
         f"%   {head} = ricemath.czt.{base}({ins})",
+        f"%   [{outs}, err] = ricemath.czt.{base}({ins})  (err form: no throw on a C status)",
         "%",
         "%   Inputs: real arrays, broadcast; the shape of the input is kept.",
         "%   A single input calls the f32 export and gives single.",
@@ -410,7 +412,7 @@ def make_wrapper(base: str, entry: dict) -> str:
             "%   Errors: ricemath:czt:<kind name> with the detail text of the C library.",
             "%",
             f"%   {COPYRIGHT}",
-            f"  [{outs}] = ricemath_czt_call('{base}', {ins});",
+            f"  [varargout{{1:max(nargout, 1)}}] = ricemath_czt_call('{base}', {ins});",
             "end",
             "",
         ]
