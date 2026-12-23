@@ -484,6 +484,8 @@ static void check_uncertainty_udfs(HMODULE xll)
           "CZT.ZOOM_FFT_U bits equal the C function");
 }
 
+#include "docs.c" // NOLINT(bugprone-suspicious-include)
+
 /* One valid input for each new UDF: the bits equal the C function. */
 static void check_new_udfs(HMODULE xll)
 {
@@ -520,6 +522,7 @@ int main(int argc, char **argv)
     check_registration(xll);
     check_udfs(xll);
     check_new_udfs(xll);
+    run_docs_check(xll, "docs/excel-xll.md");
     if (argc >= 3) {
         run_replay(xll, argv[2]);
     } else {

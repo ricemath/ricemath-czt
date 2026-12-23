@@ -4,6 +4,7 @@
 # "GATE GREEN".
 set -euo pipefail
 export PATH="$HOME/.local/bin:$HOME/.cargo/bin:$HOME/.local/rlang/bin:$PATH"
+if [ -d "$HOME/.local/opt/gnatcheck/gate-bin" ]; then export PATH="$HOME/.local/opt/gnatcheck/gate-bin:$PATH"; fi
 cd "$(dirname "$0")/.."
 export CARGO_NET_OFFLINE=true
 J="-j 2"
@@ -262,6 +263,41 @@ if have_go "Go cross builds"; then
     (cd go && CGO_ENABLED=0 GOOS=$goos GOARCH=$goarch go build ./...)
   done
   (cd go && CGO_ENABLED=0 GOOS=linux GOARCH=s390x go vet ./...)
+fi
+
+# Ada: every tool is required. A missing tool fails the gate with its name.
+step "Ada: required tools"
+for tool in gnat gprbuild gnatformat gnatcheck gnatprove; do
+  command -v "$tool" >/dev/null 2>&1 || { echo "MISSING TOOL: $tool is required by the Ada steps" >&2; exit 1; }
+done
+ADA_GPR_PATH="${GPR_PROJECT_PATH:-}:/usr/share/gpr"
+if ! (IFS=:; for d in $ADA_GPR_PATH; do [ -n "$d" ] && [ -f "$d/aunit.gpr" ] && exit 0; done; exit 1); then
+  echo "MISSING TOOL: aunit (aunit.gpr) is required by the Ada steps" >&2
+  exit 1
+fi
+export GPR_PROJECT_PATH="$ADA_GPR_PATH"
+ADA_PRJ=ada/ricemath_czt.gpr
+export RICEMATH_CZT_OBJ="$PWD/target/ada"
+
+step "Ada: build, warnings are errors"
+gprbuild -P "$ADA_PRJ" -p -q
+
+step "Ada: gnatformat --check"
+gnatformat -P "$ADA_PRJ" -U --check
+
+step "Ada: gnatcheck"
+(cd ada && gnatcheck -q -P ricemath_czt.gpr -rules -from=gnatcheck.rules)
+
+step "Ada: gnatprove level 2 (silver) on the SPARK units"
+gnatprove -P "$ADA_PRJ" --level=2 -j2 --report=fail
+
+step "Ada: AUnit tests (Float and Long_Float)"
+"$RICEMATH_CZT_OBJ/test_runner"
+
+step "Ada: the build left the tree clean"
+if git status --porcelain --ignored -- ada | grep -E '^(\?\?|!!) ' >/dev/null; then
+  echo "the Ada build left files under ada/" >&2
+  exit 1
 fi
 
 XLL_CC=x86_64-w64-mingw32-gcc

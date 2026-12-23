@@ -1,0 +1,5 @@
+name = "ricemath_czt"
+version = "0.0.0"
+description = "Chirp z-transform, fractional Fourier transform and zoom FFT with errors as values"
+licenses = "MIT OR Apache-2.0"
+project-files = ["ricemath_czt.gpr"]
