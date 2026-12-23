@@ -1,3 +1,0 @@
-CZT-PERL-3: make Perl gate green (POD, perlcritic, perltidy in replay files)
-
-Co-Authored-By: Claude Sonnet 5.5 <noreply@anthropic.com>
