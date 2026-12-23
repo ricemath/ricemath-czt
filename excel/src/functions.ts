@@ -1,10 +1,10 @@
-import { call, engine, excelError } from './engine.ts';
+import { call, engine, excelError } from "./engine.ts";
 
 const MAX_COUNT = 2 ** 31;
 
 function count(name: string, value: number): number {
   if (!Number.isInteger(value) || value < 0 || value > MAX_COUNT) {
-    throw excelError('#NUM!', `${name} must be a whole number from 0 to ${String(MAX_COUNT)}`);
+    throw excelError("#NUM!", `${name} must be a whole number from 0 to ${String(MAX_COUNT)}`);
   }
   return value;
 }
@@ -27,7 +27,7 @@ function rows(values: Float64Array | Float32Array): number[][] {
  * @returns Two columns, real and imaginary, one row per output point.
  */
 export function direct(x: number[][], start: number, step: number, m: number): number[][] {
-  return call(() => rows(engine().f64.cztDirect(x.flat(), start, step, count('m', m))));
+  return call(() => rows(engine().f64.cztDirect(x.flat(), start, step, count("m", m))));
 }
 
 /**
@@ -39,9 +39,9 @@ export function direct(x: number[][], start: number, step: number, m: number): n
  */
 export function scratchLen(n: number, m: number): number | string {
   return call(() => {
-    const length = engine().f64.cztScratchLen(count('n', n), count('m', m));
+    const length = engine().f64.cztScratchLen(count("n", n), count("m", m));
     if (length === null) {
-      throw excelError('#NUM!', 'no value: n and m must be above 0');
+      throw excelError("#NUM!", "no value: n and m must be above 0");
     }
     return length > BigInt(Number.MAX_SAFE_INTEGER) ? length.toString() : Number(length);
   });
@@ -57,7 +57,7 @@ export function scratchLen(n: number, m: number): number | string {
  * @returns Two columns, real and imaginary, one row per output point.
  */
 export function czt(x: number[][], start: number, step: number, m: number): number[][] {
-  return call(() => rows(engine().f64.czt(x.flat(), start, step, count('m', m))));
+  return call(() => rows(engine().f64.czt(x.flat(), start, step, count("m", m))));
 }
 
 /**
@@ -78,6 +78,6 @@ export function cztBatch(
   m: number,
 ): number[][] {
   return call(() =>
-    rows(engine().f64.cztBatch(x.flat(), count('n', n), start, step, count('m', m))),
+    rows(engine().f64.cztBatch(x.flat(), count("n", n), start, step, count("m", m))),
   );
 }

@@ -1,4 +1,4 @@
-import type { CztApi } from '../../wasm/js/index.d.ts';
+import type { CztApi } from "../../wasm/js/index.d.ts";
 
 /** The loaded wrapper. Only the f64 side is used. */
 export interface Engine {
@@ -6,7 +6,7 @@ export interface Engine {
 }
 
 /** Excel error codes. */
-export type ExcelErrorCode = '#NUM!' | '#N/A' | '#VALUE!';
+export type ExcelErrorCode = "#NUM!" | "#N/A" | "#VALUE!";
 
 type ErrorFactory = (code: ExcelErrorCode, message: string) => Error;
 
@@ -28,7 +28,7 @@ export function setEngine(value: Engine): void {
 /** Get the engine. Throws before setEngine. */
 export function engine(): Engine {
   if (current === undefined) {
-    throw new Error('engine is not set: call setEngine first');
+    throw new Error("engine is not set: call setEngine first");
   }
   return current;
 }
@@ -44,7 +44,7 @@ export function excelError(code: ExcelErrorCode, message: string): Error {
 }
 
 function isCztError(value: unknown): value is Error & { kind: string } {
-  return value instanceof Error && value.name === 'CztError' && 'kind' in value;
+  return value instanceof Error && value.name === "CztError" && "kind" in value;
 }
 
 /** Run fn. A wrapper error becomes an Excel error. Other exceptions pass. */
@@ -54,7 +54,7 @@ export function call<T>(fn: () => T): T {
   } catch (error) {
     if (isCztError(error)) {
       const code: ExcelErrorCode =
-        error.kind === 'InvalidInput' || error.kind === 'NoValue' ? '#NUM!' : '#VALUE!';
+        error.kind === "InvalidInput" || error.kind === "NoValue" ? "#NUM!" : "#VALUE!";
       throw excelError(code, error.message);
     }
     throw error;
