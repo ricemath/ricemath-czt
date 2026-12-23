@@ -51,7 +51,7 @@ sub _size {
 sub _pointer {
     my ( $st, $buffer ) = @_;
     push @{ $st->{keep} }, $buffer;
-    return _push( $st, 'opaque', $FFI->can('pointer_of')->( $st->{keep}[-1] ) );
+    return _push( $st, 'opaque', $FFI->can('pointer_of')->( \$st->{keep}[-1] ) );
 }
 
 sub _array {
@@ -80,7 +80,7 @@ sub _out {
     my $count = $st->{m};
     my $buf   = "\0" x ( $count * $width * $st->{size} );
     push @{ $st->{outs} }, [ $key, \$buf, $width ];
-    _push( $st, 'opaque', $FFI->can('pointer_of')->($buf) );
+    _push( $st, 'opaque', $FFI->can('pointer_of')->( \$buf ) );
     return _size( $st, $count );
 }
 
@@ -92,7 +92,7 @@ sub _scratch_len {
         'czt_scratch_len', 'size_t', 'size_t', 'opaque',
         $FFI->can('record_type')->('Detail') . q{*}
     );
-    $FFI->can('check')->( $fn->( $n, $m, $FFI->can('pointer_of')->($buf), $detail ), $detail );
+    $FFI->can('check')->( $fn->( $n, $m, $FFI->can('pointer_of')->( \$buf ), $detail ), $detail );
     return unpack 'J', $buf;
 }
 
@@ -130,12 +130,12 @@ my %HANDLER = (
     so => sub {
         my ($st) = @_;
         $st->{buffer} = "\0" x 8;
-        return _push( $st, 'opaque', $FFI->can('pointer_of')->( $st->{buffer} ) );
+        return _push( $st, 'opaque', $FFI->can('pointer_of')->( \$st->{buffer} ) );
     },
     am => sub {
         my ($st) = @_;
         $st->{pair} = "\0" x ( 2 * $st->{size} );
-        my $base = $FFI->can('pointer_of')->( $st->{pair} );
+        my $base = $FFI->can('pointer_of')->( \$st->{pair} );
         _push( $st, 'opaque', $base );
         return _push( $st, 'opaque', $base + $st->{size} );
     },

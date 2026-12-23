@@ -79,8 +79,8 @@ sub record_type {
 }
 
 sub pointer_of {
-    my ($bytes) = @_;
-    my ( $pointer, $size ) = FFI::Platypus::Buffer::scalar_to_buffer($bytes);
+    my ($ref) = @_;
+    my ( $pointer, $size ) = FFI::Platypus::Buffer::scalar_to_buffer( ${$ref} );
     return $pointer;
 }
 
