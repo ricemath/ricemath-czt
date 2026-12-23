@@ -63,11 +63,36 @@ All functions return the status. `n` is `x_len`, `m` is `out_len`.
 | `rm_czt_czt_spiral(x, x_len, a, w, out, out_len, scratch, scratch_len, detail)` | `a`, `w`: nonzero complex numbers; `scratch_len` at least `out_len` | the sum at `z_k = a w^-k` |
 | `rm_czt_band_frequencies(low, high, include_high, out, out_len, detail)` | `low`, `high`: frequencies, `0 <= low < high` | `out_len` equally spaced frequencies |
 | `rm_czt_zoom_fft(x, x_len, low, high, rate, include_high, out, out_len, scratch, scratch_len, detail)` | real `x`; `low`, `high`, `rate` in one unit, `0 <= low < high <= rate`; `scratch_len` at least `x_len` plus `rm_czt_czt_scratch_len(x_len, out_len)` | the transform of `x` on the band |
+| `rm_czt_frft(x, x_len, alpha, out, out_len, scratch, scratch_len, detail)` | `alpha`: cycles per sample and output index | `out[k] = sum x[n] e^(-2 pi i n k alpha)` |
+| `rm_czt_frft_inverse(x, x_len, out, out_len, scratch, scratch_len, detail)` | spectrum `x` | the inverse of `rm_czt_frft` at `alpha = 1/n` |
+| `rm_czt_dtft_band(x, x_len, start, step, out, out_len, scratch, scratch_len, detail)` | complex `x`; `start`, `step` in cycles per sample | the spectrum at `start + k step`; `rm_czt_dtft_band_real` takes real `x` |
+| `rm_czt_czt_batch(x, x_len, n, start, step, out, out_len, scratch, scratch_len, detail)` | `x` holds rows of `n` samples | one `czt` for each row, rows one after another |
+| `rm_czt_czt_u`, `rm_czt_frft_u`, `rm_czt_dtft_band_u`, `rm_czt_zoom_fft_u` | the inputs of the function without `_u`, and `std_dev` with `std_dev_len` after `x_len`; one value for all samples or one for each sample, in the unit of the sample; a complex sample has a real part and an imaginary part; finite and not negative | the values (same bits as the function without `_u`) and `variance[k] = {re, im, cov}`, in squared units; the sample errors are independent |
+| `rm_czt_amplitude_phase_u(value, variance, amplitude, phase, detail)` | one complex value and its variance | the standard uncertainty of the amplitude and of the phase (radians); an output that is zero within its uncertainty gives an error that names `value` |
 | `rm_czt_status_message(status, buffer, size)` | a status; a text buffer with its size in bytes | the size that the text needs |
 
 Each function except the last two has an `_f32` export (for example `rm_czt_czt_f32`).
 The results have the same bits as the Rust functions. The documents of the Rust crate give the exact rules
 and the errors of each function.
+
+A bad `std_dev` (negative, not finite, or of the wrong length) gives `RM_CZT_INVALID_INPUT` or the length status,
+and `detail.name` is `std_dev`.
+
+## Example with uncertainty
+
+This snippet is not run by the gate. It prints the value and its uncertainty of one output:
+
+```c
+const rm_czt_complex64 x[2] = {{1.0, 0.0}, {1.0, 0.0}};
+const rm_czt_complex64 sigma[1] = {{0.5, 0.5}};
+rm_czt_complex64 out[1], scratch[8];
+rm_czt_variance64 var[1];
+rm_czt_detail detail;
+double amplitude, phase;
+rm_czt_czt_u(x, 2, sigma, 1, 0.0, 0.5, out, 1, var, 1, scratch, 8, &detail);
+rm_czt_amplitude_phase_u(out[0], var[0], &amplitude, &phase, &detail);
+printf("amplitude %.3f +- %.3f\n", hypot(out[0].re, out[0].im), amplitude);
+```
 
 ## Example
 
