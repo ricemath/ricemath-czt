@@ -1,0 +1,170 @@
+package com.ricemath.czt;
+
+import java.io.IOException;
+import java.io.InputStream;
+import java.lang.foreign.Arena;
+import java.lang.foreign.FunctionDescriptor;
+import java.lang.foreign.Linker;
+import java.lang.foreign.MemoryLayout;
+import java.lang.foreign.MemorySegment;
+import java.lang.foreign.SymbolLookup;
+import java.lang.foreign.ValueLayout;
+import java.lang.invoke.MethodHandle;
+import java.nio.charset.StandardCharsets;
+import java.nio.file.Files;
+import java.nio.file.Path;
+import java.util.Locale;
+import java.util.concurrent.ConcurrentHashMap;
+
+/** The loader of the C library and the generic caller of its functions. */
+final class Native {
+    /**
+     * A struct that is passed by value.
+     *
+     * @param segment the memory of the struct
+     * @param layout the layout of the struct
+     */
+    record Struct(MemorySegment segment, MemoryLayout layout) {
+    }
+
+    /** The size of the detail record in bytes. */
+    private static final long DETAIL_SIZE = 100;
+    /** The offset of the argument name in the detail record. */
+    private static final long NAME_OFFSET = 4;
+    /** The offset of the reason text in the detail record. */
+    private static final long REASON_OFFSET = 36;
+    /** The size of the name field. */
+    private static final int NAME_SIZE = 32;
+    /** The size of the reason field. */
+    private static final int REASON_SIZE = 64;
+
+    /** The handles that are made already. */
+    private static final ConcurrentHashMap<String, MethodHandle> HANDLES = new ConcurrentHashMap<>();
+    /** The symbols of the library, loaded when first needed. */
+    private static volatile SymbolLookup lookup;
+
+    private Native() {
+    }
+
+    private static String fileName() {
+        String os = System.getProperty("os.name", "").toLowerCase(Locale.ROOT);
+        if (os.contains("win")) {
+            return "ricemath_czt_capi.dll";
+        }
+        if (os.contains("mac")) {
+            return "libricemath_czt_capi.dylib";
+        }
+        return "libricemath_czt_capi.so";
+    }
+
+    private static SymbolLookup load() {
+        String file = fileName();
+        String path = System.getProperty("ricemath.czt.lib");
+        if (path == null || path.isEmpty()) {
+            path = System.getenv("RICEMATH_CZT_LIB");
+        }
+        try {
+            if (path != null && !path.isEmpty()) {
+                return SymbolLookup.libraryLookup(Path.of(path), Arena.global());
+            }
+            try (InputStream in = Native.class.getResourceAsStream("/native/" + file)) {
+                if (in != null) {
+                    Path dir = Files.createTempDirectory("ricemath-czt");
+                    Path target = dir.resolve(file);
+                    Files.copy(in, target);
+                    target.toFile().deleteOnExit();
+                    dir.toFile().deleteOnExit();
+                    return SymbolLookup.libraryLookup(target, Arena.global());
+                }
+            }
+            return SymbolLookup.libraryLookup(file, Arena.global());
+        } catch (IOException | IllegalArgumentException error) {
+            throw new IllegalStateException("Cannot load the C library. Set the system property"
+                    + " ricemath.czt.lib or the environment variable RICEMATH_CZT_LIB to the file "
+                    + file + ".", error);
+        }
+    }
+
+    private static MemoryLayout layoutOf(Object arg) {
+        if (arg instanceof Struct s) {
+            return s.layout();
+        } else if (arg instanceof Long) {
+            return ValueLayout.JAVA_LONG;
+        } else if (arg instanceof Integer) {
+            return ValueLayout.JAVA_INT;
+        } else if (arg instanceof Double) {
+            return ValueLayout.JAVA_DOUBLE;
+        } else if (arg instanceof Float) {
+            return ValueLayout.JAVA_FLOAT;
+        }
+        return ValueLayout.ADDRESS;
+    }
+
+    private static Object plain(Object arg) {
+        return arg instanceof Struct s ? s.segment() : arg;
+    }
+
+    private static MethodHandle handle(String symbol, Object[] args) {
+        MethodHandle found = HANDLES.get(symbol);
+        if (found != null) {
+            return found;
+        }
+        synchronized (Native.class) {
+            if (lookup == null) {
+                lookup = load();
+            }
+        }
+        MemoryLayout[] layouts = new MemoryLayout[args.length];
+        for (int i = 0; i < args.length; i++) {
+            layouts[i] = layoutOf(args[i]);
+        }
+        MemorySegment address = lookup.find(symbol).orElseThrow(
+                () -> new IllegalStateException("The C library has no symbol " + symbol));
+        MethodHandle made = Linker.nativeLinker().downcallHandle(address,
+                FunctionDescriptor.of(ValueLayout.JAVA_INT, layouts));
+        HANDLES.putIfAbsent(symbol, made);
+        return made;
+    }
+
+    /**
+     * Call a function of the library that returns a status, and map an error to an exception.
+     * This method adds the detail pointer as the last argument.
+     *
+     * @param arena the arena of the call
+     * @param symbol the name of the C function
+     * @param args the arguments before the detail pointer
+     */
+    static void call(Arena arena, String symbol, Object... args) {
+        MemorySegment detail = arena.allocate(DETAIL_SIZE, 4);
+        Object[] all = new Object[args.length + 1];
+        System.arraycopy(args, 0, all, 0, args.length);
+        all[args.length] = detail;
+        MethodHandle target = handle(symbol, all);
+        Object[] plainArgs = new Object[all.length];
+        for (int i = 0; i < all.length; i++) {
+            plainArgs[i] = plain(all[i]);
+        }
+        int status;
+        try {
+            status = (int) target.invokeWithArguments(plainArgs);
+        } catch (RuntimeException | Error error) {
+            throw error;
+        } catch (Throwable error) {
+            throw new IllegalStateException("The call of " + symbol + " failed", error);
+        }
+        if (status != 0) {
+            throw new CztException(ErrorKind.fromStatus(status),
+                    text(detail, NAME_OFFSET, NAME_SIZE), text(detail, REASON_OFFSET, REASON_SIZE));
+        }
+    }
+
+    private static String text(MemorySegment detail, long offset, int size) {
+        byte[] bytes = new byte[size];
+        MemorySegment.copy(detail, ValueLayout.JAVA_BYTE, offset, bytes, 0, size);
+        int end = 0;
+        while (end < size && bytes[end] != 0) {
+            end++;
+        }
+        return new String(bytes, 0, end, StandardCharsets.UTF_8);
+    }
+}
