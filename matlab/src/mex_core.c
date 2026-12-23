@@ -33,14 +33,17 @@ static void list_functions(mxArray *plhs[])
 {
     const size_t count = sizeof rm_table / sizeof rm_table[0];
     size_t seen = 0;
-    mxArray *cells = mxCreateCellMatrix(1, (mwSize)count);
+    for (size_t i = 0; i < count; i++) {
+        seen += rm_table[i].single == 0 ? 1U : 0U;
+    }
+    mxArray *cells = mxCreateCellMatrix(1, (mwSize)seen);
+    size_t next = 0;
     for (size_t i = 0; i < count; i++) {
         if (rm_table[i].single == 0) {
-            mxSetCell(cells, (mwIndex)seen, mxCreateString(rm_table[i].name));
-            seen++;
+            mxSetCell(cells, (mwIndex)next, mxCreateString(rm_table[i].name));
+            next++;
         }
     }
-    mxSetN(cells, (mwSize)seen);
     plhs[0] = cells;
 }
 
