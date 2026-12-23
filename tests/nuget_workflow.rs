@@ -1,4 +1,4 @@
-//! Given the NuGet workflow and package file, check publish rules and metadata.
+//! Given the `NuGet` workflow and package file, check publish rules and metadata.
 use std::{fs, path::Path};
 
 fn root() -> &'static Path {
