@@ -33,8 +33,6 @@ end
 %! a = ricemath.czt.amplitude_phase_u(zeros(3, 1, 2) + 3, 4, 0.25, 0.5, 0.125);
 %! assert(size(a), [3, 1, 2]);
 
-%!error <length> ricemath.czt.czt_scratch_len(0, 7)
-
 %!test
 %! try
 %!   ricemath.czt.czt_scratch_len(0, 7);
@@ -44,7 +42,7 @@ end
 %! end
 
 %!test
-%! root = fullfile(fileparts(mfilename('fullpath')), '..', '..');
+%! root = fullfile(fileparts(which('ricemath_czt_call')), '..', '..');
 %! text = fileread(fullfile(root, 'Cargo.toml'));
 %! tok = regexp(text, 'version\s*=\s*"([^"]+)"', 'tokens', 'once');
 %! assert(ricemath.czt.version(), tok{1});
@@ -52,8 +50,7 @@ end
 %!test
 %! names = ricemath_czt_call('functions');
 %! assert(numel(names) > 0);
+%! dir_czt = fullfile(fileparts(which('ricemath_czt_call')), '..', 'generated', '+ricemath', '+czt');
 %! for k = 1:numel(names)
-%!   assert(exist(['ricemath.czt.' names{k}]) > 0 || ...
-%!          exist(fullfile(fileparts(which('ricemath_czt_call')), '..', 'generated', ...
-%!                         '+ricemath', '+czt', [names{k} '.m']), 'file') == 2);
+%!   assert(exist(fullfile(dir_czt, [names{k} '.m']), 'file'), 2);
 %! end

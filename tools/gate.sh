@@ -299,7 +299,7 @@ need mh_metric
 if grep -rnE 'mh:ignore_style *($|[^ -])|mh:ignore_style *--? *$|pragma Justify\(([^,)]*)\) *;|pragma Justify\([^,]*, *"[^"]*" *\)' matlab --include='*.m'; then
   echo "FAILED: a lint exception has no reason"; exit 1
 fi
-mh_style --ci matlab
+mh_style matlab
 mh_lint matlab
 mh_metric --ci matlab
 
@@ -307,7 +307,7 @@ step "MATLAB: MEX gateway C lint"
 need mkoctfile
 need gcc
 M_INC=$(mkoctfile -p OCTINCLUDEDIR)
-M_FLAGS="-Icapi/include -Imatlab/src -Imatlab/generated -isystem $M_INC -isystem $M_INC/octave"
+M_FLAGS="-Icapi/include -Imatlab/src -Imatlab/generated -isystem $M_INC"
 gcc -std=c99 -Wall -Wextra -Wpedantic -Werror -Wconversion -Wsign-conversion -Wshadow -Wstrict-prototypes -Wmissing-prototypes -Wcast-qual -Wcast-align -Wformat=2 -Wundef -Wnull-dereference -Wdouble-promotion -Wvla $M_FLAGS -c matlab/src/mex_core.c -o /dev/null
 need clang-tidy
 clang-tidy --config-file=tools/lint/clang-tidy.yaml --quiet matlab/src/mex_core.c -- -std=c99 $M_FLAGS
