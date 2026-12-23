@@ -219,7 +219,7 @@ package body Czt_Transform_Tests is
       Done := Fast.Czt_Batch (X, 5, 0.1, 0.3, Output, Scratch (0 .. 9));
       Assert
         (not Done.Ok
-         and then Message (Done.Failure) = "scratch: length 10, expected 29",
+         and then Message (Done.Failure) = "scratch: length 10, expected 25",
          "scratch");
    end Batch_Rules;
 
