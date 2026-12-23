@@ -144,49 +144,49 @@ public static class Program
                 switch (row[0])
                 {
                     case "czt":
-                    {
-                        double[] x = Numbers(a[3]);
-                        int m = (int)v[2];
-                        got = single
-                            ? Flat(Spectrum.Czt(Pairs32(x), (float)v[0], (float)v[1], m))
-                            : Flat(Spectrum.Czt(Pairs(x), v[0], v[1], m));
-                        bound = scale * 32 * ((x.Length / 2) + 1);
-                        break;
-                    }
+                        {
+                            double[] x = Numbers(a[3]);
+                            int m = (int)v[2];
+                            got = single
+                                ? Flat(Spectrum.Czt(Pairs32(x), (float)v[0], (float)v[1], m))
+                                : Flat(Spectrum.Czt(Pairs(x), v[0], v[1], m));
+                            bound = scale * 32 * ((x.Length / 2) + 1);
+                            break;
+                        }
 
                     case "czt_spiral":
-                    {
-                        double[] x = Numbers(a[5]);
-                        int m = (int)v[4];
-                        got = single
-                            ? Flat(Spectrum.CztSpiral(Pairs32(x), new Complex32((float)v[0], (float)v[1]), new Complex32((float)v[2], (float)v[3]), m))
-                            : Flat(Spectrum.CztSpiral(Pairs(x), new Complex64(v[0], v[1]), new Complex64(v[2], v[3]), m));
-                        bound = scale * 16 * (x.Length / 2) * (m + 1);
-                        break;
-                    }
+                        {
+                            double[] x = Numbers(a[5]);
+                            int m = (int)v[4];
+                            got = single
+                                ? Flat(Spectrum.CztSpiral(Pairs32(x), new Complex32((float)v[0], (float)v[1]), new Complex32((float)v[2], (float)v[3]), m))
+                                : Flat(Spectrum.CztSpiral(Pairs(x), new Complex64(v[0], v[1]), new Complex64(v[2], v[3]), m));
+                            bound = scale * 16 * (x.Length / 2) * (m + 1);
+                            break;
+                        }
 
                     case "zoom_fft":
-                    {
-                        double[] x = Real(Numbers(a[5]));
-                        int m = (int)v[3];
-                        bool include = v[4] == 1;
-                        got = single
-                            ? Flat(Spectrum.ZoomFft(Narrow(x), (float)v[0], (float)v[1], (float)v[2], include, m))
-                            : Flat(Spectrum.ZoomFft(x, v[0], v[1], v[2], include, m));
-                        bound = scale * 32 * (x.Length + 1);
-                        break;
-                    }
+                        {
+                            double[] x = Real(Numbers(a[5]));
+                            int m = (int)v[3];
+                            bool include = v[4] == 1;
+                            got = single
+                                ? Flat(Spectrum.ZoomFft(Narrow(x), (float)v[0], (float)v[1], (float)v[2], include, m))
+                                : Flat(Spectrum.ZoomFft(x, v[0], v[1], v[2], include, m));
+                            bound = scale * 32 * (x.Length + 1);
+                            break;
+                        }
 
                     case "band_frequencies":
-                    {
-                        int m = (int)v[2];
-                        bool include = int.Parse(a[3], CultureInfo.InvariantCulture) == 1;
-                        got = single
-                            ? Widen(Spectrum.BandFrequencies((float)v[0], (float)v[1], include, m))
-                            : Spectrum.BandFrequencies(v[0], v[1], include, m);
-                        bound = v[1] * 4;
-                        break;
-                    }
+                        {
+                            int m = (int)v[2];
+                            bool include = int.Parse(a[3], CultureInfo.InvariantCulture) == 1;
+                            got = single
+                                ? Widen(Spectrum.BandFrequencies((float)v[0], (float)v[1], include, m))
+                                : Spectrum.BandFrequencies(v[0], v[1], include, m);
+                            bound = v[1] * 4;
+                            break;
+                        }
 
                     default:
                         throw new InvalidOperationException("unknown function " + row[0]);
