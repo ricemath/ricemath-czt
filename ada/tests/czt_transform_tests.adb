@@ -662,6 +662,7 @@ package body Czt_Transform_Tests is
       Output  : Complex_Array (0 .. 2) := [others => Sentinel];
       Scratch : Complex_Array (0 .. 3) := [others => Zero];
       Empty   : Complex_Array (1 .. 0) := [others => Zero];
+      Spare   : Complex_Array (1 .. 0) := [others => Zero];
    begin
       for B of Bad loop
          Assert
@@ -691,7 +692,7 @@ package body Czt_Transform_Tests is
          Assert (Output = [0 .. 2 => Sentinel], "output is unchanged");
       end loop;
       Assert
-        (Spiral.Czt_Spiral ([One], One, One, Empty, Empty).Ok,
+        (Spiral.Czt_Spiral ([One], One, One, Empty, Spare).Ok,
          "an empty output is valid");
    end Spiral_Errors;
 
@@ -769,6 +770,7 @@ package body Czt_Transform_Tests is
       Output  : Complex_Array (0 .. 2) := [others => Sentinel];
       Scratch : Complex_Array (0 .. 16) := [others => Zero];
       Empty_C : Complex_Array (1 .. 0) := [others => Zero];
+      Spare_C : Complex_Array (1 .. 0) := [others => Zero];
       Empty_R : constant Real_Array (1 .. 0) := [others => 0.0];
       Freqs   : Real_Array (0 .. 2) := [others => 7.0];
    begin
@@ -815,7 +817,7 @@ package body Czt_Transform_Tests is
            .Ok,
          "exact scratch");
       Assert
-        (Zoom.Zoom_Fft ([1.0], 0.0, 1.0, 1.0, True, Empty_C, Empty_C).Ok,
+        (Zoom.Zoom_Fft ([1.0], 0.0, 1.0, 1.0, True, Empty_C, Spare_C).Ok,
          "empty output");
       Assert
         (Named (Zoom.Band_Frequencies (-1.0, 2.0, True, Freqs), "low"),
@@ -983,6 +985,7 @@ package body Czt_Transform_Tests is
       Output  : Complex_Array (0 .. 3) := [others => Sentinel];
       Scratch : Complex_Array (0 .. 63) := [others => Zero];
       Empty_C : Complex_Array (1 .. 0) := [others => Zero];
+      Spare_C : Complex_Array (1 .. 0) := [others => Zero];
       Empty_R : constant Real_Array (1 .. 0) := [others => 0.0];
    begin
       Assert (Named (Band.Frft (X, Nan, Output, Scratch), "alpha"), "alpha");
@@ -999,16 +1002,16 @@ package body Czt_Transform_Tests is
          "scratch");
       Assert (Output = [0 .. 3 => Sentinel], "output is unchanged");
       Assert
-        (Band.Dtft_Band_Real ([1.0], 0.0, 0.1, Empty_C, Empty_C).Ok,
+        (Band.Dtft_Band_Real ([1.0], 0.0, 0.1, Empty_C, Spare_C).Ok,
          "empty output");
       Assert
-        (Named (Band.Dtft_Band_Real (Empty_R, 0.0, 0.1, Empty_C, Empty_C), "x"),
+        (Named (Band.Dtft_Band_Real (Empty_R, 0.0, 0.1, Empty_C, Spare_C), "x"),
          "empty x");
       Assert
-        (Named (Band.Dtft_Band_Real ([Nan], 0.0, 0.1, Empty_C, Empty_C), "x"),
+        (Named (Band.Dtft_Band_Real ([Nan], 0.0, 0.1, Empty_C, Spare_C), "x"),
          "NaN x with an empty output");
       Assert
-        (Named (Band.Dtft_Band (X, 2.0, 0.1, Empty_C, Empty_C), "start"),
+        (Named (Band.Dtft_Band (X, 2.0, 0.1, Empty_C, Spare_C), "start"),
          "start with an empty output");
    end Band_Errors;
 
@@ -1182,6 +1185,7 @@ package body Czt_Transform_Tests is
    procedure Uncertainty_Errors is
       X       : constant Complex_Array (0 .. 2) := [others => One];
       Empty   : Complex_Array (1 .. 0) := [others => Zero];
+      Spare   : Complex_Array (1 .. 0) := [others => Zero];
       Marker  : constant Complex := (Re => 9.0, Im => 8.0);
       Output  : Complex_Array (0 .. 3) := [others => Marker];
       Var     : Variance_Array (0 .. 3) := [others => (1.0, 2.0, 3.0)];
@@ -1231,14 +1235,14 @@ package body Czt_Transform_Tests is
          "variance length");
       Assert
         (Named
-           (Uncert.Czt_U (X, [Zero], 0.0, 0.1, Output, Var, Empty), "scratch"),
+           (Uncert.Czt_U (X, [Zero], 0.0, 0.1, Output, Var, Spare), "scratch"),
          "scratch");
       Assert (Output = [0 .. 3 => Marker], "output is unchanged");
       declare
          No_Var : Variance_Array (1 .. 0) := [others => Zero_Variance];
       begin
          Assert
-           (Uncert.Czt_U (X, [Zero], 0.0, 0.1, Empty, No_Var, Empty).Ok,
+           (Uncert.Czt_U (X, [Zero], 0.0, 0.1, Empty, No_Var, Spare).Ok,
             "empty output");
       end;
    end Uncertainty_Errors;

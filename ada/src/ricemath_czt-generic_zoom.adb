@@ -2,8 +2,6 @@ package body Ricemath_Czt.Generic_Zoom
   with SPARK_Mode => Off
 is
 
-   use Types;
-
    --  Check the endpoints before writing any output.
    function Check_Band (Low, High : Real) return Outcome is
    begin

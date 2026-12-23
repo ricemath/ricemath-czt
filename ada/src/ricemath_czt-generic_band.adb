@@ -90,7 +90,7 @@ is
      (Start, Step : Real; Output, Scratch : in out Types.Complex_Array)
       return Outcome
    is
-      One : Types.Complex_Array (0 .. 0) := [others => Zero];
+      One : constant Types.Complex_Array (0 .. 0) := [others => Zero];
    begin
       return Fast.Czt (One, Start, Step, Output, Scratch);
    end Empty_Output;
