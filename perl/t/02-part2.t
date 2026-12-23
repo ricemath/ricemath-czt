@@ -2,6 +2,7 @@ package main;
 
 use strict;
 use warnings;
+use Carp qw(croak);
 use Test2::V0;
 use Math::RiceMath::Czt qw();
 
@@ -87,12 +88,14 @@ isa_ok( $err, ['Math::RiceMath::Czt::Error'], 'batch error' );
 like( "$err", qr/\S/xms, 'stringifies to the message' );
 
 # Every exported name has POD.
-open my $fh, '<', 'perl/lib/Math/RiceMath/Czt.pm' or die "pod: $!";
+open my $fh, '<', 'perl/lib/Math/RiceMath/Czt.pm' or croak "pod: $!";
 my $text = do { local $/ = undef; <$fh> };
-close $fh or die "pod: $!";
+close $fh or croak "pod: $!";
 for my $name (@Math::RiceMath::Czt::EXPORT_OK) {
-    like( $text, qr/^=head2 \Q$name\E$/xms, "POD of $name" );
+    like( $text, qr/^=head2[ ]\Q$name\E$/xms, "POD of $name" );
 }
 is( scalar @Math::RiceMath::Czt::EXPORT_OK, 30, 'thirty exported names' );
 
 done_testing;
+
+1;

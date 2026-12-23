@@ -58,7 +58,10 @@ sub _default_message {
     return "$self->{kind_name}: $field: $reason";
 }
 
-sub message { return $_[0]{message} }
+sub message {
+    my ($self) = @_;
+    return $self->{message};
+}
 
 # Throw the subclass of a C status, with the fields of the C detail.
 sub from_status {
