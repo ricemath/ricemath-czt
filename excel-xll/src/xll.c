@@ -181,13 +181,6 @@ static XLOPER12 *number_result(double value)
     return &g_result;
 }
 
-/* Shared by the shapes: run `call` with an output block and a scratch block. */
-typedef struct job {
-    samples input;
-    size_t rows;
-    size_t scratch_len;
-} job;
-
 static XLOPER12 *finish(int32_t status, const rm_czt_complex64 *out, size_t rows)
 {
     return status == RM_CZT_STATUS_OK ? array_result(out, rows) : fail(error_code(status));
