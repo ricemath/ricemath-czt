@@ -21,7 +21,7 @@ func TestCztUVarianceMatchesMonteCarloFreeFormula(t *testing.T) {
 	std := []Complex[float64]{NewComplex(3.0, 4.0)}
 	out := make([]Complex[float64], 3)
 	v := make([]Variance[float64], 3)
-	if err := CztU(x, std, 0.1, 0.2, out, v, uncertaintyScratch(1, 3)); err != nil {
+	if err := U(x, std, 0.1, 0.2, out, v, uncertaintyScratch(1, 3)); err != nil {
 		t.Fatal(err)
 	}
 	for k, w := range v {
@@ -38,13 +38,13 @@ func TestCztUVarianceMatchesMonteCarloFreeFormula(t *testing.T) {
 	}
 	out2 := make([]Complex[float64], 4)
 	v1, v2 := make([]Variance[float64], 4), make([]Variance[float64], 4)
-	if err := CztU(x, one, 0.0, 0.3, out, v1[:3], uncertaintyScratch(5, 3)); err != nil {
+	if err := U(x, one, 0.0, 0.3, out, v1[:3], uncertaintyScratch(5, 3)); err != nil {
 		t.Fatal(err)
 	}
-	if err := CztU(x, one, 0.0, 0.3, out2, v1, uncertaintyScratch(5, 4)); err != nil {
+	if err := U(x, one, 0.0, 0.3, out2, v1, uncertaintyScratch(5, 4)); err != nil {
 		t.Fatal(err)
 	}
-	if err := CztU(x, full, 0.0, 0.3, out2, v2, uncertaintyScratch(5, 4)); err != nil {
+	if err := U(x, full, 0.0, 0.3, out2, v2, uncertaintyScratch(5, 4)); err != nil {
 		t.Fatal(err)
 	}
 	if !reflect.DeepEqual(v1, v2) {
@@ -58,12 +58,12 @@ func TestCztUErrorsKeepTheirOrder(t *testing.T) {
 	v := make([]Variance[float64], 2)
 	ok := []Complex[float64]{{Re: 1, Im: 1}}
 	s := uncertaintyScratch(3, 2)
-	asErrKind(t, CztU(x, make([]Complex[float64], 2), 0, 0.1, out, v, s), "length:std_dev")
-	asErrKind(t, CztU(x, []Complex[float64]{{Re: -1}}, 0, 0.1, out, v, s), "invalid_input:std_dev")
-	asErrKind(t, CztU(x, []Complex[float64]{{Re: math.NaN()}}, 0, 0.1, out, v, s), "invalid_input:std_dev")
-	asErrKind(t, CztU(x, ok, 0, 0.1, out, v[:1], s), "length:variance")
-	asErrKind(t, CztU(x, ok, 0, 0.1, out, v, s[:3]), "length:scratch")
-	asErrKind(t, CztU(x, ok, 2, 0.1, out, v, s), "invalid_input:start")
+	asErrKind(t, U(x, make([]Complex[float64], 2), 0, 0.1, out, v, s), "length:std_dev")
+	asErrKind(t, U(x, []Complex[float64]{{Re: -1}}, 0, 0.1, out, v, s), "invalid_input:std_dev")
+	asErrKind(t, U(x, []Complex[float64]{{Re: math.NaN()}}, 0, 0.1, out, v, s), "invalid_input:std_dev")
+	asErrKind(t, U(x, ok, 0, 0.1, out, v[:1], s), "length:variance")
+	asErrKind(t, U(x, ok, 0, 0.1, out, v, s[:3]), "length:scratch")
+	asErrKind(t, U(x, ok, 2, 0.1, out, v, s), "invalid_input:start")
 }
 
 func TestFrftUAndDtftBandUAndZoomFftUAgreeWithCztU(t *testing.T) {
@@ -77,7 +77,7 @@ func TestFrftUAndDtftBandUAndZoomFftUAgreeWithCztU(t *testing.T) {
 		return make([]Complex[float64], m), make([]Variance[float64], m)
 	}
 	o1, v1 := base()
-	if err := CztU(x, std, 0, 0.1, o1, v1, uncertaintyScratch(6, m)); err != nil {
+	if err := U(x, std, 0, 0.1, o1, v1, uncertaintyScratch(6, m)); err != nil {
 		t.Fatal(err)
 	}
 	o2, v2 := base()
@@ -101,7 +101,7 @@ func TestFrftUAndDtftBandUAndZoomFftUAgreeWithCztU(t *testing.T) {
 	}
 	cx := []Complex[float64]{{Re: 1}, {Re: 2}, {Re: 3}, {Re: 4}}
 	o5, v5 := make([]Complex[float64], 4), make([]Variance[float64], 4)
-	if err := CztU(cx, []Complex[float64]{{Re: 0.5}}, 0.25, 0.0625, o5, v5, uncertaintyScratch(4, 4)); err != nil {
+	if err := U(cx, []Complex[float64]{{Re: 0.5}}, 0.25, 0.0625, o5, v5, uncertaintyScratch(4, 4)); err != nil {
 		t.Fatal(err)
 	}
 	for k := range v4 {
@@ -167,13 +167,13 @@ func TestEveryRustFunctionHasAGoFunction(t *testing.T) {
 		"frft":              Frft[float64],
 		"frft_inverse":      FrftInverse[float64],
 		"dtft_band":         DtftBand[float64, Complex[float64]],
-		"czt_u":             CztU[float64],
+		"czt_u":             U[float64],
 		"frft_u":            FrftU[float64],
 		"dtft_band_u":       DtftBandU[float64, Complex[float64]],
 		"zoom_fft_u":        ZoomFftU[float64],
 		"amplitude_phase_u": AmplitudePhaseU[float64],
 	}
-	var keys []string
+	keys := make([]string, 0, len(ports))
 	for k, f := range ports {
 		keys = append(keys, k)
 		if reflect.ValueOf(f).Kind() != reflect.Func {

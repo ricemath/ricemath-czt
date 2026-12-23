@@ -26,10 +26,10 @@ func (r Real[T]) AsComplex() Complex[T] { return NewComplex(r.Value, 0) }
 // outside -1..1 (checked first); then the errors of Czt. Out is unchanged on
 // error.
 func Frft[T Float](x []Complex[T], alpha T, out []Complex[T], scratch []Complex[T]) error {
-	if !(alpha >= -1 && alpha <= 1) {
-		return &InvalidInputError{Name: "alpha", Reason: "must be finite and from -1 to 1"}
+	if alpha >= -1 && alpha <= 1 {
+		return Czt(x, 0, alpha, out, scratch)
 	}
-	return Czt(x, 0, alpha, out, scratch)
+	return &InvalidInputError{Name: "alpha", Reason: "must be finite and from -1 to 1"}
 }
 
 // FrftInverse is the Go port of frft_inverse. It inverts Frft at alpha = 1/n

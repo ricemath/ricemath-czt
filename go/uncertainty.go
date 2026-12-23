@@ -95,7 +95,7 @@ func propagate[T Float](n int, std stdDevs[T], start, step T, variance []Varianc
 	return nil
 }
 
-// CztU is the Go port of czt_u. It gives Czt of x and the variance of each
+// U is the Go port of czt_u (Rust czt_u). It gives Czt of x and the variance of each
 // output for independent sample parts with the standard deviations stdDev
 // (one value, or one for each sample; the unit of x). Scratch needs
 // ScratchLen(len(x), len(out)) + len(x) + len(out) items.
@@ -103,7 +103,7 @@ func propagate[T Float](n int, std stdDevs[T], start, step T, variance []Varianc
 // Errors: *LengthError "std_dev", "variance" or "scratch";
 // *InvalidInputError "std_dev" (not finite or negative); *OverflowError;
 // and the errors of Czt. Out and variance are unchanged on a check error.
-func CztU[T Float](x []Complex[T], stdDev []Complex[T], start T, step T, out []Complex[T], variance []Variance[T], scratch []Complex[T]) error {
+func U[T Float](x []Complex[T], stdDev []Complex[T], start T, step T, out []Complex[T], variance []Variance[T], scratch []Complex[T]) error {
 	std := complexStd[T](stdDev)
 	if err := checkU(len(x), std, len(out), variance, scratch); err != nil {
 		return err
@@ -115,7 +115,7 @@ func CztU[T Float](x []Complex[T], stdDev []Complex[T], start T, step T, out []C
 }
 
 // FrftU is the Go port of frft_u. It is Frft with the variance of each
-// output; the rules and the errors are those of CztU, and also those of
+// output; the rules and the errors are those of U, and also those of
 // Frft (*InvalidInputError "alpha").
 func FrftU[T Float](x []Complex[T], stdDev []Complex[T], alpha T, out []Complex[T], variance []Variance[T], scratch []Complex[T]) error {
 	std := complexStd[T](stdDev)
@@ -129,7 +129,7 @@ func FrftU[T Float](x []Complex[T], stdDev []Complex[T], alpha T, out []Complex[
 }
 
 // DtftBandU is the Go port of dtft_band_u. It is DtftBand with the variance
-// of each output; the rules and the errors are those of CztU and DtftBand.
+// of each output; the rules and the errors are those of U and DtftBand.
 func DtftBandU[T Float, S Sample[T]](x []S, stdDev []S, start T, step T, out []Complex[T], variance []Variance[T], scratch []Complex[T]) error {
 	std := complexStd[T](stdDev)
 	if err := checkU(len(x), std, len(out), variance, scratch); err != nil {
@@ -143,7 +143,7 @@ func DtftBandU[T Float, S Sample[T]](x []S, stdDev []S, start T, step T, out []C
 
 // ZoomFftU is the Go port of zoom_fft_u. It is ZoomFft with the variance of
 // each output; stdDev is real (one value, or one for each sample). The rules
-// and the errors are those of CztU and ZoomFft.
+// and the errors are those of U and ZoomFft.
 func ZoomFftU[T Float](x []T, stdDev []T, low T, high T, rate T, includeHigh bool, out []Complex[T], variance []Variance[T], scratch []Complex[T]) error {
 	std := realStd(stdDev)
 	if err := checkU(len(x), std, len(out), variance, scratch); err != nil {

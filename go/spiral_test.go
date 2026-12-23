@@ -143,7 +143,7 @@ func spiralExtremes[T Float](t *testing.T, large, small float64) {
 		t.Error(err)
 	}
 	got := spiralRun(t, []Complex[T]{{}, one}, huge, one, 1)
-	if !(got[0].Re > 0) || !isFinite(got[0].Re) {
+	if got[0].Re <= 0 || !isFinite(got[0].Re) {
 		t.Errorf("scaled inverse %v", got[0])
 	}
 	for _, v := range spiralRun(t, []Complex[T]{one, one}, one, tiny, 4) {
