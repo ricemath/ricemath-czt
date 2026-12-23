@@ -244,7 +244,13 @@ static void run_slice_call(const rm_sentry *entry, int nlhs, mxArray *plhs[], co
     const size_t outs = strlen(entry->outs);
     for (size_t j = 0; j < outs; j++) {
         const char kind = entry->outs[j];
-        call.out[j] = new_buffer(call.out_len, kind == 'R' ? 1U : (kind == 'C' ? 2U : 3U), entry->single);
+        unsigned int cls = 3U;
+        if (kind == 'R') {
+            cls = 1U;
+        } else if (kind == 'C') {
+            cls = 2U;
+        }
+        call.out[j] = new_buffer(call.out_len, cls, entry->single);
     }
     if (entry->scratch != 0) {
         size_t need = 0;
