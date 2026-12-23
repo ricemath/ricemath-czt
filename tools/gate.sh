@@ -287,6 +287,7 @@ step "XLL: UDF harness under wine"
 need wine
 export WINEPREFIX="$PWD/target/xll/wine" WINEDEBUG=-all WINEDLLOVERRIDES="mscoree,mshtml=" XDG_RUNTIME_DIR="$PWD/target/xll/run"
 mkdir -p "$XDG_RUNTIME_DIR" && chmod 700 "$XDG_RUNTIME_DIR"
-wine target/xll/harness.exe target/xll/ricemath_czt.xll
+cargo run --offline --locked --quiet -p ricemath-czt-wasm --example fixture_results > target/xll/fixture_results.txt
+wine target/xll/harness.exe target/xll/ricemath_czt.xll target/xll/fixture_results.txt
 
 printf '\nGATE GREEN\n'
