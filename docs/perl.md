@@ -23,6 +23,8 @@ The module is not on CPAN. Build it from this repository.
 This script has five calls and one error. Run it with `perl -Iperl/lib perl/examples/example.pl`.
 
 ```perl
+package main;
+
 use strict;
 use warnings;
 use Math::RiceMath::Czt qw(czt_direct czt dtft_band czt_spiral band_frequencies);
