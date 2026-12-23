@@ -6,6 +6,9 @@ with Ricemath_Czt.Generic_Types;
 with Ricemath_Czt.Generic_Float;
 with Czt_Fixture;
 with Czt_Replay;
+with Czt_Transform_Tests;
+with Ricemath_Czt.Generic_Direct;
+with Ricemath_Czt.Generic_Fast;
 
 package body Czt_Tests is
 
@@ -256,6 +259,15 @@ package body Czt_Tests is
       Register_Routine (T, Test_Floats'Access, "fixture float fields");
       Register_Routine
         (T, Test_Helpers'Access, "float helpers agree within tolerance");
+      Register_Routine
+        (T, Test_Direct_Replay'Access, "czt_direct replays the fixtures");
+      Register_Routine (T, Test_Czt_Replay'Access, "czt replays the fixtures");
+      Register_Routine
+        (T, Test_Input_Rules'Access, "czt_direct and czt input rules");
+      Register_Routine
+        (T, Test_Agrees'Access, "czt agrees with czt_direct, n 1 to 70, 4096");
+      Register_Routine
+        (T, Test_Fft'Access, "fft equals the table-free fft in bits");
    end Register_Tests;
 
 end Czt_Tests;

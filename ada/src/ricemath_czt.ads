@@ -54,10 +54,9 @@ is
       end case;
    end record;
 
-   Success : constant Outcome := (Ok => True);
+   Success : constant Outcome;
 
-   function Failed (E : Error) return Outcome
-   is (Ok => False, Failure => E);
+   function Failed (E : Error) return Outcome;
 
    --  The text of the Rust Display of the error.
    function Message (E : Error) return String;
@@ -68,5 +67,7 @@ private
       Used : Natural := 0;
       Data : String (1 .. Capacity) := [others => ' '];
    end record;
+
+   Success : constant Outcome := (Ok => True);
 
 end Ricemath_Czt;

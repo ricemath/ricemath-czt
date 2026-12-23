@@ -53,6 +53,11 @@ is
       return (Kind => Write);
    end Write_Error;
 
+   function Failed (E : Error) return Outcome is
+   begin
+      return (Ok => False, Failure => E);
+   end Failed;
+
    function Message (E : Error) return String is
    begin
       case E.Kind is
