@@ -497,7 +497,8 @@ def main(argv: list[str]) -> int:
         print("\n".join(sorted(set(bound) | set(sliced))))
         return 0
     if "--list-skipped" in argv:
-        print("\n".join(f"{name}: {why}" for name, why in skipped))
+        if skipped:
+            print("\n".join(f"{name}: {why}" for name, why in skipped))
         return 0
     return write()
 
