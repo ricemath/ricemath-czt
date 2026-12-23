@@ -1203,11 +1203,10 @@ pub unsafe extern "C" fn rm_czt_amplitude_phase_u(
             return Err(bad_pointer(phase.cast_const(), "phase"));
         }
         let (a, p) = ricemath_czt::amplitude_phase_u(value, variance)?;
-        // SAFETY: both pointers are not null and aligned; the caller promises that they are valid for a write.
-        unsafe {
-            amplitude.write(a);
-            phase.write(p);
-        }
+        // SAFETY: the pointer is not null and aligned; the caller promises that it is valid for a write.
+        unsafe { amplitude.write(a) };
+        // SAFETY: as above, for `phase`.
+        unsafe { phase.write(p) };
         Ok(())
     };
     finish(detail, run())
@@ -1233,11 +1232,10 @@ pub unsafe extern "C" fn rm_czt_amplitude_phase_u_f32(
             return Err(bad_pointer(phase.cast_const(), "phase"));
         }
         let (a, p) = ricemath_czt::amplitude_phase_u(value, variance)?;
-        // SAFETY: both pointers are not null and aligned; the caller promises that they are valid for a write.
-        unsafe {
-            amplitude.write(a);
-            phase.write(p);
-        }
+        // SAFETY: the pointer is not null and aligned; the caller promises that it is valid for a write.
+        unsafe { amplitude.write(a) };
+        // SAFETY: as above, for `phase`.
+        unsafe { phase.write(p) };
         Ok(())
     };
     finish(detail, run())

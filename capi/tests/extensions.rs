@@ -25,7 +25,7 @@ fn signal(n: u32) -> Vec<Complex<f64>> {
 #[test]
 fn given_c_calls_when_run_then_values_have_the_bits_of_rust() {
     let x = signal(6);
-    let sigma = vec![Complex::new(0.1, 0.2); 6];
+    let sigma = [Complex::new(0.1, 0.2); 6];
     let mut scratch = vec![Complex::<f64>::ZERO; 256];
     let mut want = vec![Complex::<f64>::ZERO; 6];
     let mut got = want.clone();
