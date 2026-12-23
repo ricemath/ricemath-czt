@@ -64,8 +64,10 @@ end program
 Output:
 
 ```text
-   2.000   0.000
+   2.000  -0.000
 ```
+
+The printed `-0.000` is a small round-off error.
 
 Run this complete example with:
 
