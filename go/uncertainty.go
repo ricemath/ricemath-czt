@@ -72,9 +72,9 @@ func propagate[T Float](n int, std stdDevs[T], start, step T, variance []Varianc
 	output, work := rest[:len(variance)], rest[len(variance):]
 	var sum T
 	for j := range input {
-		s := std.at(min(j, std.n-1))
-		if std.n != 1 {
-			s = std.at(j)
+		s := std.at(j)
+		if std.n == 1 {
+			s = std.at(0)
 		}
 		re, im := T(s.Re*s.Re), T(s.Im*s.Im)
 		sum = sum + re + im
