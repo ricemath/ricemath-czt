@@ -260,6 +260,7 @@ static XLOPER12 *shape_fast(XLOPER12 *x, double start, double step, double m, fn
         free(in.items);
         return fail(status != RM_CZT_STATUS_OK ? error_code(status) : xlerrNum);
     }
+    scratch_len += in.count + count + 8U;
     out = malloc((count + 1U) * sizeof(rm_czt_complex64));
     scratch = malloc((scratch_len + 1U) * sizeof(rm_czt_complex64));
     if (out == NULL || scratch == NULL) {

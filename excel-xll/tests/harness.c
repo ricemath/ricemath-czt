@@ -1,5 +1,6 @@
 /* Console harness of the XLL: plays the part of Excel (exports MdCallBack12), loads the XLL, checks the
  * registration and calls each UDF. Usage: harness <xll path> [results file]. */
+#include <math.h>
 #include <stddef.h>
 #include <stdint.h>
 #include <stdio.h>

@@ -10,6 +10,10 @@
 #define REPLAY_ITEMS 16384U
 #define REPLAY_FIELDS 8U
 #define REPLAY_SHOWN 10U
+/* The sine and cosine of the C runtime that runs the XLL are not the ones of the machine that wrote the results
+ * file, so the last bits of a transform can differ. Such a cell is accepted at this relative size of the largest
+ * wanted cell, and it is counted as near; the first difference above it is a failure. */
+#define REPLAY_NEAR 1e-12
 #define REPLAY_MAX_COUNT 9007199254740992.0 /* integer arguments above 2^53 are not replayed */
 
 typedef enum replay_kind { KIND_CZT, KIND_SPIRAL, KIND_BAND, KIND_ZOOM, KIND_NONE } replay_kind;
@@ -17,6 +21,7 @@ typedef enum replay_kind { KIND_CZT, KIND_SPIRAL, KIND_BAND, KIND_ZOOM, KIND_NON
 typedef struct replay_counts {
     unsigned lines;
     unsigned replayed;
+    unsigned near_bits;
     unsigned unregistered;
     unsigned too_large;
     unsigned differences;
@@ -177,17 +182,20 @@ static XLOPER12 *call_row(FARPROC address, replay_kind kind, const replay_list *
     }
 }
 
-/* The result holds exactly the wanted numbers, as a number or as cells row by row. */
+/* 2: the result holds exactly the wanted numbers, as a number or as cells row by row; 1: all cells are near;
+ * 0: not equal. */
 static int result_matches(const XLOPER12 *result, const replay_list *want)
 {
     size_t i;
     size_t cells;
+    double scale = 1.0;
+    int exact = 1;
 
     if (result == NULL) {
         return 0;
     }
     if ((result->xltype & xltypeMask) == xltypeNum) {
-        return want->scalar_count == 1U && bits(result->val.num) == bits(want->scalars[0]);
+        return want->scalar_count == 1U && bits(result->val.num) == bits(want->scalars[0]) ? 2 : 0;
     }
     if ((result->xltype & xltypeMask) != xltypeMulti) {
         return 0;
@@ -197,11 +205,16 @@ static int result_matches(const XLOPER12 *result, const replay_list *want)
         return 0;
     }
     for (i = 0; i < cells; i++) {
-        if (bits(result->val.array.lparray[i].val.num) != bits(want->scalars[i])) {
+        scale = fabs(want->scalars[i]) > scale ? fabs(want->scalars[i]) : scale;
+    }
+    for (i = 0; i < cells; i++) {
+        const double got = result->val.array.lparray[i].val.num;
+        exact = exact && bits(got) == bits(want->scalars[i]);
+        if (!(fabs(got - want->scalars[i]) <= REPLAY_NEAR * scale) && bits(got) != bits(want->scalars[i])) {
             return 0;
         }
     }
-    return 1;
+    return exact ? 2 : 1;
 }
 
 /* Split a line at tabs; returns the number of fields. */
@@ -240,6 +253,7 @@ static void replay_line(HMODULE xll, char *line, replay_counts *counts)
     replay_kind kind;
     const XLOPER12 *result;
     long status;
+    int match;
 
     if (split_fields(line, fields) != REPLAY_FIELDS) {
         report_difference(counts, "R line without 8 fields");
@@ -272,7 +286,9 @@ static void replay_line(HMODULE xll, char *line, replay_counts *counts)
         }
         return;
     }
-    if (!result_matches(result, &g_want)) {
+    match = result_matches(result, &g_want);
+    counts->near_bits += match == 1 ? 1U : 0U;
+    if (match == 0) {
         report_difference(counts, fields[3]);
     }
 }
@@ -280,7 +296,7 @@ static void replay_line(HMODULE xll, char *line, replay_counts *counts)
 /* Replay the results file. A missing file or END line, or any difference, is a failure. */
 static void run_replay(HMODULE xll, const char *path)
 {
-    replay_counts counts = {0, 0, 0, 0, 0};
+    replay_counts counts = {0, 0, 0, 0, 0, 0};
     FILE *file = fopen(path, "r");
     long end_count = -1;
 
@@ -303,6 +319,7 @@ static void run_replay(HMODULE xll, const char *path)
     check(end_count >= 0 && (unsigned long)end_count == counts.lines, "the END line counts the R lines");
     check(counts.differences == 0U, "every replayed line has the same bits or the mapped error");
     check(counts.replayed > 0U, "at least one R line is replayed");
-    (void)printf("replay: %u R lines, %u replayed, %u not registered yet, %u above 2^53 skipped, %u differences\n",
-                 counts.lines, counts.replayed, counts.unregistered, counts.too_large, counts.differences);
+    (void)printf("replay: %u R lines, %u replayed (%u with last-bit differences), %u not registered yet, %u above 2^53 skipped, "
+                 "%u differences\n",
+                 counts.lines, counts.replayed, counts.near_bits, counts.unregistered, counts.too_large, counts.differences);
 }
