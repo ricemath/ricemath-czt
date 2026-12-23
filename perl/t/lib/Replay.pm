@@ -148,3 +148,16 @@ sub call_row {
 }
 
 1;
+
+__END__
+
+=head1 NAME
+
+Replay - helpers of the fixture replay test 10-replay.t
+
+=head1 DESCRIPTION
+
+Reads the fixture results file of the Rust core, decodes the bits of each
+row and calls the public subs of Math::RiceMath::Czt.
+
+=cut
