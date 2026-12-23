@@ -82,6 +82,19 @@ cargo build --offline --locked $J --release --manifest-path capi/Cargo.toml
   fpm run --example spectrum --compiler gfortran --profile debug --flag '-Wall -Wextra -Werror -fcheck=all' --c-flag '-std=c99 -Wall -Wextra -Werror -Wpedantic' --link-flag "$F_LINK"
 )
 
+step "Java package com.ricemath.czt (javac, tests, javadoc)"
+for tool in javac java javadoc; do
+  command -v "$tool" >/dev/null 2>&1 || { echo "ERROR: required tool $tool is not installed"; exit 1; }
+done
+cargo build --offline --locked $J --release --manifest-path capi/Cargo.toml
+JAVA_OUT=target/java
+mkdir -p "$JAVA_OUT/classes" "$JAVA_OUT/test" "$JAVA_OUT/doc"
+javac --release 22 -Xlint:all -Werror -d "$JAVA_OUT/classes" $(find java/src/main/java -name '*.java' | sort)
+javac --release 22 -Xlint:all -Werror -cp "$JAVA_OUT/classes" -d "$JAVA_OUT/test" $(find java/src/test/java -name '*.java' | sort)
+java --enable-native-access=ALL-UNNAMED -Dricemath.czt.lib="$PWD/target/release/libricemath_czt_capi.so" -Drepo.root="$PWD" -cp "$JAVA_OUT/classes:$JAVA_OUT/test" CztTest
+JAVADOC_LOG="$(javadoc -Xdoclint:all -d "$JAVA_OUT/doc" -sourcepath java/src/main/java com.ricemath.czt 2>&1)" || { echo "$JAVADOC_LOG"; exit 1; }
+if printf '%s\n' "$JAVADOC_LOG" | grep -qi 'warning'; then printf '%s\n' "$JAVADOC_LOG"; exit 1; fi
+
 step "shell lint v1"
 for f in $(find tools -name '*.sh' | sort); do bash -n "$f"; done
 
