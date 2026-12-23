@@ -57,6 +57,7 @@ final class Native {
         return "libricemath_czt_capi.so";
     }
 
+    @SuppressWarnings("restricted")
     private static SymbolLookup load() {
         String file = fileName();
         String path = System.getProperty("ricemath.czt.lib");
@@ -104,6 +105,7 @@ final class Native {
         return arg instanceof Struct s ? s.segment() : arg;
     }
 
+    @SuppressWarnings("restricted")
     private static MethodHandle handle(String symbol, Object[] args) {
         MethodHandle found = HANDLES.get(symbol);
         if (found != null) {
