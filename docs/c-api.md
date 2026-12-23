@@ -15,6 +15,27 @@ gcc -std=c99 -I capi/include prog.c target/release/libricemath_czt_capi.a -ldl -
 - The shared library is `target/release/libricemath_czt_capi.so` (`.dylib` or `.dll` on other systems).
 - The header needs C99 or C++11. It has `extern "C"` for C++.
 
+## Prebuilt archives
+
+You can use the C library without a Rust toolchain. A tag that starts with `v` or `c-v` builds the
+archives and attaches them to the release.
+
+1. Download the archive for your platform and `SHA256SUMS` from the release page.
+2. Check it: `sha256sum -c SHA256SUMS --ignore-missing`.
+3. Unpack it. It has `include/ricemath_czt.h`, `lib/` (shared and static library), and the licences.
+4. Compile and link, for example on Linux:
+   `cc -std=c99 -I pkg/include prog.c pkg/lib/libricemath_czt_capi.a -lm -ldl -lpthread -o prog`.
+   On Windows link `ricemath_czt_capi.dll.lib` and keep the DLL next to the program.
+
+| Platform | Target | Archive |
+|---|---|---|
+| Linux x86_64 | `x86_64-unknown-linux-gnu` | `.tar.gz` |
+| Linux aarch64 | `aarch64-unknown-linux-gnu` | `.tar.gz` |
+| macOS x86_64 | `x86_64-apple-darwin` | `.tar.gz` |
+| macOS aarch64 | `aarch64-apple-darwin` | `.tar.gz` |
+| Windows x86_64 | `x86_64-pc-windows-msvc` | `.zip` |
+| Windows aarch64 | `aarch64-pc-windows-msvc` | `.zip` |
+
 ## Rules for all functions
 
 - A function `name` of the Rust crate has the export `rm_czt_<name>` for `double` and
