@@ -6,6 +6,9 @@ with Ricemath_Czt.Generic_Types;
 with Ricemath_Czt.Generic_Float;
 with Czt_Fixture;
 with Czt_Replay;
+with Czt_Transform_Tests;
+with Ricemath_Czt.Generic_Direct;
+with Ricemath_Czt.Generic_Fast;
 
 package body Czt_Tests is
 
@@ -18,7 +21,74 @@ package body Czt_Tests is
    package Float_Help is new Ricemath_Czt.Generic_Float (Float);
    package Long_Help is new Ricemath_Czt.Generic_Float (Long_Float);
 
+   package Float_Direct is new
+     Ricemath_Czt.Generic_Direct (Float, Float_Types, Float_Help);
+   package Long_Direct is new
+     Ricemath_Czt.Generic_Direct (Long_Float, Long_Types, Long_Help);
+   package Float_Fast is new
+     Ricemath_Czt.Generic_Fast (Float, Float_Types, Float_Help);
+   package Long_Fast is new
+     Ricemath_Czt.Generic_Fast (Long_Float, Long_Types, Long_Help);
+
+   package Float_Transform is new
+     Czt_Transform_Tests
+       (Float,
+        Float_Types,
+        Float_Help,
+        Float_Direct,
+        Float_Fast);
+   package Long_Transform is new
+     Czt_Transform_Tests
+       (Long_Float,
+        Long_Types,
+        Long_Help,
+        Long_Direct,
+        Long_Fast);
+
    Values_Path : constant String := "tests/fixtures/values.tsv";
+
+   --  Rust tests/direct.rs czt_direct_replays_the_fixtures (f64 and f32).
+   procedure Test_Direct_Replay (T : in out AUnit.Test_Cases.Test_Case'Class)
+   is
+      pragma Unreferenced (T);
+   begin
+      Long_Transform.Replay_Direct;
+      Float_Transform.Replay_Direct;
+   end Test_Direct_Replay;
+
+   --  Rust tests/fast.rs czt_replays_the_fixtures (f64 and f32).
+   procedure Test_Czt_Replay (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      pragma Unreferenced (T);
+   begin
+      Long_Transform.Replay_Czt;
+      Float_Transform.Replay_Czt;
+   end Test_Czt_Replay;
+
+   --  Rust input_rules in tests/direct.rs and tests/fast.rs.
+   procedure Test_Input_Rules (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      pragma Unreferenced (T);
+   begin
+      Long_Transform.Input_Rules;
+      Float_Transform.Input_Rules;
+      Long_Transform.Batch_Rules;
+      Float_Transform.Batch_Rules;
+   end Test_Input_Rules;
+
+   --  Rust czt_agrees_with_czt_direct_for_lengths_1_to_70 and
+   --  czt_keeps_the_phase_for_n_4096 (f64 only).
+   procedure Test_Agrees (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      pragma Unreferenced (T);
+   begin
+      Long_Transform.Agrees_With_Direct;
+   end Test_Agrees;
+
+   --  Rust src/fft.rs table_matches_old_fft_bits.
+   procedure Test_Fft (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      pragma Unreferenced (T);
+   begin
+      Long_Transform.Fft_Matches_Old_Fft;
+      Float_Transform.Fft_Matches_Old_Fft;
+   end Test_Fft;
 
    function Cargo_Version return String is
       File : Ada.Text_IO.File_Type;
@@ -198,6 +268,15 @@ package body Czt_Tests is
       Register_Routine (T, Test_Floats'Access, "fixture float fields");
       Register_Routine
         (T, Test_Helpers'Access, "float helpers agree within tolerance");
+      Register_Routine
+        (T, Test_Direct_Replay'Access, "czt_direct replays the fixtures");
+      Register_Routine (T, Test_Czt_Replay'Access, "czt replays the fixtures");
+      Register_Routine
+        (T, Test_Input_Rules'Access, "czt_direct and czt input rules");
+      Register_Routine
+        (T, Test_Agrees'Access, "czt agrees with czt_direct, n 1 to 70, 4096");
+      Register_Routine
+        (T, Test_Fft'Access, "fft equals the table-free fft in bits");
    end Register_Tests;
 
 end Czt_Tests;
