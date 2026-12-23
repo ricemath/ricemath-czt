@@ -1,7 +1,8 @@
-function out = czt_spiral(x, a_re, a_im, w_re, w_im, out_len)
+function varargout = czt_spiral(x, a_re, a_im, w_re, w_im, out_len)
 % CZT_SPIRAL  The transform of `x` on a spiral, for `f64` (`czt_spiral`).
 %
 %   out = ricemath.czt.czt_spiral(x, a_re, a_im, w_re, w_im, out_len)
+%   [out, err] = ricemath.czt.czt_spiral(x, a_re, a_im, w_re, w_im, out_len)  (err form: no throw on a C status)
 %
 %   A slice argument is a real vector (a complex slice may be complex); it can be empty
 %   where the C library allows an empty slice. Scalar arguments are real numbers.
@@ -18,5 +19,5 @@ function out = czt_spiral(x, a_re, a_im, w_re, w_im, out_len)
 %   Errors: ricemath:czt:<kind name> with the detail text of the C library.
 %
 %   Copyright (c) 2026 Kevin J. Rice (MIT License)
-  out = ricemath_czt_call('czt_spiral', x, a_re, a_im, w_re, w_im, out_len);
+  [varargout{1:max(nargout, 1)}] = ricemath_czt_call('czt_spiral', x, a_re, a_im, w_re, w_im, out_len);
 end

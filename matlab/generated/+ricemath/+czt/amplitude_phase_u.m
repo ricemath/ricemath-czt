@@ -1,7 +1,8 @@
-function [amplitude, phase] = amplitude_phase_u(value_re, value_im, variance_re, variance_im, variance_cov)
+function varargout = amplitude_phase_u(value_re, value_im, variance_re, variance_im, variance_cov)
 % AMPLITUDE_PHASE_U  The amplitude and the phase of `value` from its variance, for `f64` (`amplitude_phase_u`).
 %
 %   [amplitude, phase] = ricemath.czt.amplitude_phase_u(value_re, value_im, variance_re, variance_im, variance_cov)
+%   [amplitude, phase, err] = ricemath.czt.amplitude_phase_u(value_re, value_im, variance_re, variance_im, variance_cov)  (err form: no throw on a C status)
 %
 %   Inputs: real arrays, broadcast; the shape of the input is kept.
 %   A single input calls the f32 export and gives single.
@@ -16,5 +17,5 @@ function [amplitude, phase] = amplitude_phase_u(value_re, value_im, variance_re,
 %   Errors: ricemath:czt:<kind name> with the detail text of the C library.
 %
 %   Copyright (c) 2026 Kevin J. Rice (MIT License)
-  [amplitude, phase] = ricemath_czt_call('amplitude_phase_u', value_re, value_im, variance_re, variance_im, variance_cov);
+  [varargout{1:max(nargout, 1)}] = ricemath_czt_call('amplitude_phase_u', value_re, value_im, variance_re, variance_im, variance_cov);
 end
