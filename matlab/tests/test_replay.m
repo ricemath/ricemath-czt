@@ -72,12 +72,12 @@ end
 %!  end
 %!endfunction
 
-%!function bits = result_bits(r)
+%!function bits = result_bits(r, is_complex)
 %!  if isempty(r)
 %!    bits = {};
 %!    return
 %!  end
-%!  if ~isreal(r)
+%!  if is_complex  % Octave narrows a complex value with zero imaginary parts to real
 %!    r = reshape([real(r(:)).'; imag(r(:)).'], 1, []);
 %!  end
 %!  bits = arrayfun(@double_to_bits, r(:).', 'UniformOutput', false);
@@ -112,7 +112,7 @@ end
 %!    [r, err] = call_row(parts{1}, s, slice);
 %!    status = str2double(f{7});
 %!    if status == 0
-%!      ok = isempty(err) && isequal(result_bits(r), strsplit(f{6}, ','));
+%!      ok = isempty(err) && isequal(result_bits(r, ~strcmp(parts{1}, 'band_frequencies')), strsplit(f{6}, ','));
 %!    else
 %!      ok = same_failure(err, status, f{8});
 %!    end
