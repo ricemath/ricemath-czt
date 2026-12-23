@@ -5,7 +5,7 @@ package czt
 //
 //	limit = factor * (len(x) + 1) * epsilon * scale
 //
-// with the factor 8 for CztDirect and 16 for Czt, as in the Rust tests.
+// with the factor 8 for Direct and 16 for Czt, as in the Rust tests.
 
 import (
 	"errors"

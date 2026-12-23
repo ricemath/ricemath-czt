@@ -112,11 +112,11 @@ func square(k int, t u128) u128 {
 	return kk.mul(kk).mul(t).masked()
 }
 
-// CztScratchLen gives the length of the scratch slice that Czt needs for n
+// ScratchLen gives the length of the scratch slice that Czt needs for n
 // inputs and m outputs: twice the smallest power of two that is at least
 // n + m - 1. ok is false when n or m is not positive, or when the length
 // does not fit in int.
-func CztScratchLen(n, m int) (length int, ok bool) {
+func ScratchLen(n, m int) (length int, ok bool) {
 	if n <= 0 || m <= 0 {
 		return 0, false
 	}
@@ -151,12 +151,12 @@ func invertedLength[T Float](length int) T {
 }
 
 // Czt computes the spectrum of x at len(out) frequencies, fast: the same
-// transform as CztDirect, in the time of (n+m) log (n+m), by Bluestein's
+// transform as Direct, in the time of (n+m) log (n+m), by Bluestein's
 // method: out[k] = sum over n of x[n] e^(-2 pi i n (start + k step)).
 //
 // start and step are in cycles for each sample. The chirp phase k^2 step is
 // reduced modulo 2 in exact fixed-point numbers. scratch needs at least
-// CztScratchLen(len(x), len(out)) items; its content is not kept. An empty
+// ScratchLen(len(x), len(out)) items; its content is not kept. An empty
 // out is valid and does nothing.
 //
 // It returns a LengthError when x is empty or when scratch is too short
@@ -171,7 +171,7 @@ func Czt[T Float](x []Complex[T], start T, step T, out []Complex[T], scratch []C
 	if m == 0 {
 		return nil
 	}
-	total, ok := CztScratchLen(len(x), m)
+	total, ok := ScratchLen(len(x), m)
 	if !ok {
 		return &OverflowError{Function: "czt"}
 	}
@@ -223,9 +223,9 @@ func batchShape(length, n, output int) (rows, m int, err error) {
 	return rows, output / rows, nil
 }
 
-// batchScratchLen gives the scratch length of CztBatch: CztScratchLen + n + m.
+// batchScratchLen gives the scratch length of Batch: ScratchLen + n + m.
 func batchScratchLen(n, m int) (int, bool) {
-	work, ok := CztScratchLen(n, m)
+	work, ok := ScratchLen(n, m)
 	if !ok {
 		return 0, false
 	}
@@ -240,20 +240,20 @@ func batchScratchLen(n, m int) (int, bool) {
 	return int(total), true
 }
 
-// CztBatch transforms many signals of the same length in one call. The
+// Batch transforms many signals of the same length in one call. The
 // signals lie one after the other in x, n complex samples in each row, and
 // the rows share their chirp factors.
 //
 // len(x) is a positive multiple of n. With r input rows, len(out) is a
 // multiple of r; each output row has m = len(out)/r items. scratch needs
-// CztScratchLen(n, m) + n + m items for a nonempty out. Each row has the
+// ScratchLen(n, m) + n + m items for a nonempty out. Each row has the
 // same bits as Czt. The kernel FFT is computed once.
 //
 // The sample and frequency rules are those of Czt. An invalid row layout
 // gives an InvalidInputError named n or a LengthError named x or out. A
 // short scratch gives a LengthError named scratch, and a size that does not
 // fit in int gives an OverflowError. out is then unchanged.
-func CztBatch[T Float](x []Complex[T], n int, start T, step T, out []Complex[T], scratch []Complex[T]) error {
+func Batch[T Float](x []Complex[T], n int, start T, step T, out []Complex[T], scratch []Complex[T]) error {
 	rows, m, err := batchShape(len(x), n, len(out))
 	if err != nil {
 		return err
@@ -271,7 +271,7 @@ func CztBatch[T Float](x []Complex[T], n int, start T, step T, out []Complex[T],
 	if len(scratch) < total {
 		return &LengthError{Name: "scratch", Expected: total, Found: len(scratch)}
 	}
-	work, _ := CztScratchLen(n, m)
+	work, _ := ScratchLen(n, m)
 	length := work / 2
 	inputChirp, outputChirp := scratch[:n], scratch[n:n+m]
 	a, b := scratch[n+m:n+m+length], scratch[n+m+length:n+m+work]
@@ -297,7 +297,7 @@ func CztBatch[T Float](x []Complex[T], n int, start T, step T, out []Complex[T],
 	return nil
 }
 
-// batchRow transforms one row of CztBatch with the shared chirps and kernel.
+// batchRow transforms one row of Batch with the shared chirps and kernel.
 func batchRow[T Float](input, output, a, b, inputChirp, outputChirp []Complex[T], inverse T) {
 	clear(a)
 	for i, sample := range input {

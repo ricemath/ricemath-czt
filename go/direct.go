@@ -10,7 +10,7 @@ func unit[T Float](turns T) Complex[T] {
 	return NewComplex(cos, -sin)
 }
 
-// checkSpectrumInput applies the input rules that CztDirect and Czt share:
+// checkSpectrumInput applies the input rules that Direct and Czt share:
 // x is not empty, x is finite, start and step are in -1..=1 (in this order).
 func checkSpectrumInput[T Float](x []Complex[T], start, step T) error {
 	if len(x) == 0 {
@@ -34,7 +34,7 @@ func checkSpectrumInput[T Float](x []Complex[T], start, step T) error {
 	return nil
 }
 
-// CztDirect computes the spectrum of x at len(out) frequencies by the
+// Direct computes the spectrum of x at len(out) frequencies by the
 // defining sum: out[k] = sum over n of x[n] e^(-2 pi i n (start + k step)).
 //
 // start and step are in cycles for each sample: start = 0 and
@@ -42,7 +42,7 @@ func checkSpectrumInput[T Float](x []Complex[T], start, step T) error {
 // len(x)*len(out). It returns a LengthError when x is empty, and an
 // InvalidInputError when x, start or step is not finite or when start or
 // step is outside -1..=1. out is then unchanged.
-func CztDirect[T Float](x []Complex[T], start T, step T, out []Complex[T]) error {
+func Direct[T Float](x []Complex[T], start T, step T, out []Complex[T]) error {
 	if err := checkSpectrumInput(x, start, step); err != nil {
 		return err
 	}
