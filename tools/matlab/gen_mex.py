@@ -183,8 +183,7 @@ def make_scaller(cname: str, params: list[tuple[str, bool, str]]) -> str:
         args.append(arg)
         if decl:
             lines.append(decl)
-    lines.append(f"    return (int){cname}({', '.join(args)});")
-    lines.append("}")
+    lines.extend((f"    return (int){cname}({', '.join(args)});", "}"))
     return "\n".join(lines)
 
 
