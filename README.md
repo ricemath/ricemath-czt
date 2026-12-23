@@ -51,6 +51,8 @@ A pure Go port of every function is in `go/` (package `czt`, standard library on
 `wasm/` builds the local package `@ricemath/czt` for browsers and Node.
 See [wasm/js/README.md](wasm/js/README.md) for installation, functions and errors.
 
+- [Excel add-in](docs/excel.md)
+
 ## Python
 
 `python/` has the local package `pyrmathczt` over the C library.
