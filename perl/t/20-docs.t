@@ -42,8 +42,8 @@ for my $name (@names) {
 
 SKIP: {
     skip 'FFI::Platypus is not installed', 1 if !eval { require FFI::Platypus; 1 };
-    my @want = split /\n/xms, $expected // q{};
-    my @got  = split /\n/xms, run_example();
+    my @want  = split /\n/xms, $expected // q{};
+    my @got   = split /\n/xms, run_example();
     my $count = @want > @got ? scalar @want : scalar @got;
     my @bad;
     for my $i ( 0 .. $count - 1 ) {
