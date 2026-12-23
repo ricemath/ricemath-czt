@@ -42,6 +42,7 @@ See [docs/fourier-extensions.md](docs/fourier-extensions.md) for formulas, buffe
 `capi/` has a C library and a generated header. See `docs/c-api.md`.
 
 A pure Go port of every function is in `go/` (package `czt`, standard library only, `float32` and `float64`); see [docs/go.md](docs/go.md).
+- [Excel XLL](docs/excel-xll.md)
 
 ## JavaScript and TypeScript
 
