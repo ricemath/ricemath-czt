@@ -3,7 +3,7 @@ package body Ricemath_Czt.Generic_Float
 is
 
    function Epsilon return Real
-   is (Real'Epsilon);
+   is (Real (2.0)**(1 - Real'Machine_Mantissa));
 
    function From_F64 (V : Long_Float) return Real
    is (Real (V));
