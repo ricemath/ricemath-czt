@@ -25,8 +25,7 @@ package body Czt_Replay is
       return Result;
    end List;
 
-   function Rows
-     (T : Table; Function_Name : String) return Row_Vectors.Vector
+   function Rows (T : Table; Function_Name : String) return Row_Vectors.Vector
    is
       Result : Row_Vectors.Vector;
    begin

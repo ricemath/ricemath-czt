@@ -112,7 +112,8 @@ package body Czt_Tests is
          end;
       exception
          when E : Czt_Fixture.Fixture_Error =>
-            Seen := Ada.Exceptions.Exception_Message (E)
+            Seen :=
+              Ada.Exceptions.Exception_Message (E)
               = Path & ":4: 1 fields, expected 2";
       end;
       Assert (Seen, "the error names the line");
@@ -126,8 +127,8 @@ package body Czt_Tests is
       Czt_Fixture.Parse_Float ("nan", Value, Ok);
       Assert (Ok and then Czt_Fixture.Is_Nan (Value), "nan");
       Czt_Fixture.Parse_Float ("-inf", Value, Ok);
-      Assert (Ok and then Czt_Fixture.Is_Inf (Value) and then Value < 0.0,
-              "-inf");
+      Assert
+        (Ok and then Czt_Fixture.Is_Inf (Value) and then Value < 0.0, "-inf");
       Czt_Fixture.Parse_Float ("-", Value, Ok);
       Assert (not Ok, "dash");
       Czt_Fixture.Parse_Float ("1.5e-3", Value, Ok);
@@ -139,7 +140,7 @@ package body Czt_Tests is
       pragma Unreferenced (T);
       Pi_2 : constant Long_Float := 1.5707963267948966;
       L    : constant Long_Float :=
-        Czt_Replay.Limit (Czt_Replay.Czt_Factor, 1, 2.0 ** (-52), 1.0);
+        Czt_Replay.Limit (Czt_Replay.Czt_Factor, 1, 2.0**(-52), 1.0);
       SC   : constant Long_Help.Sin_Cos_Result := Long_Help.Sin_Cos (Pi_2);
       FS   : constant Float_Help.Sin_Cos_Result :=
         Float_Help.Sin_Cos (Float_Help.From_F64 (Pi_2));
@@ -151,15 +152,21 @@ package body Czt_Tests is
       Assert (Czt_Replay.Within (SC.Cos, 0.0, L), "cos");
       Assert
         (Czt_Replay.Within
-           (Float_Help.To_F64 (FS.Sin), 1.0,
+           (Float_Help.To_F64 (FS.Sin),
+            1.0,
             Czt_Replay.Limit
-              (Czt_Replay.Czt_Factor, 1,
-               Float_Help.To_F64 (Float_Help.Epsilon), 1.0)),
+              (Czt_Replay.Czt_Factor,
+               1,
+               Float_Help.To_F64 (Float_Help.Epsilon),
+               1.0)),
          "float sin");
-      Assert (Float_Help.Epsilon = 2.0 ** (-23), "float epsilon");
-      Assert (Long_Help.Epsilon = 2.0 ** (-52), "long epsilon");
-      Assert (Long_Help.Round (2.5) = 3.0 and then Long_Help.Round (-2.5) = -3.0
-              and then Long_Help.Round (0.4) = 0.0, "round away from 0");
+      Assert (Float_Help.Epsilon = 2.0**(-23), "float epsilon");
+      Assert (Long_Help.Epsilon = 2.0**(-52), "long epsilon");
+      Assert
+        (Long_Help.Round (2.5) = 3.0
+         and then Long_Help.Round (-2.5) = -3.0
+         and then Long_Help.Round (0.4) = 0.0,
+         "round away from 0");
       Assert (Float_Help.Round (-0.5) = -1.0, "float round");
       Assert (Float_Help.From_F64 (16777217.0) = 16777216.0, "ties to even");
       Assert (Long_Help.Is_Finite (1.0e300), "finite");
@@ -187,8 +194,7 @@ package body Czt_Tests is
         (T, Test_Constants'Access, "constants for both float types");
       Register_Routine
         (T, Test_Row_Counts'Access, "fixture row counts equal the Go reader");
-      Register_Routine
-        (T, Test_Bad_Row'Access, "a bad row names the line");
+      Register_Routine (T, Test_Bad_Row'Access, "a bad row names the line");
       Register_Routine (T, Test_Floats'Access, "fixture float fields");
       Register_Routine
         (T, Test_Helpers'Access, "float helpers agree within tolerance");

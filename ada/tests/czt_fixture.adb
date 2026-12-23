@@ -38,8 +38,7 @@ package body Czt_Fixture is
 
    --  Adds one line to the table; Number is the line number for errors.
    procedure Add_Line
-     (Result : in out Table; Path : String; Number : Natural; Line : String)
-   is
+     (Result : in out Table; Path : String; Number : Natural; Line : String) is
    begin
       if Line'Length > 0 and then Line (Line'First) = '#' then
          return;
@@ -52,8 +51,12 @@ package body Czt_Fixture is
          elsif Natural (Fields.Length) /= Natural (Result.Columns.Length) then
             raise Fixture_Error
               with
-                Path & ":" & Image (Number) & ": "
-                & Image (Natural (Fields.Length)) & " fields, expected "
+                Path
+                & ":"
+                & Image (Number)
+                & ": "
+                & Image (Natural (Fields.Length))
+                & " fields, expected "
                 & Image (Natural (Result.Columns.Length));
          else
             Result.Rows.Append (Fields);
