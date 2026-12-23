@@ -196,7 +196,7 @@ for my $row (@TABLE) {
         my $full = $name . ( $bits == 32 ? '_f32' : q{} );
         ## no critic (TestingAndDebugging::ProhibitNoStrict) -- public subs are made from the table
         no strict 'refs';
-        *{ __PACKAGE__ . "::$full" } = _make( $full, $bits, \@tokens );
+        *{ __PACKAGE__ . "::$full" } = _make( $name eq q{czt_scratch_len} ? $name : $full, $bits, \@tokens );
         push @EXPORT_OK, $full;
     }
 }
@@ -232,5 +232,124 @@ A missing library throws C<LibraryNotFound>.
 
 =head1 FUNCTIONS
 
-XEOF_POD
+=head2 czt_direct
+
+The transform of C<x> by the defining sum at C<start + k step>, for k below C<m>.
+
+=head2 czt_direct_f32
+
+The transform of C<x> by the defining sum at C<start + k step>, for k below C<m>. Single precision.
+
+=head2 czt_scratch_len
+
+The scratch size that C<czt> needs for C<n> inputs and C<m> outputs.
+
+=head2 czt_scratch_len_f32
+
+The scratch size that C<czt> needs for C<n> inputs and C<m> outputs. Single precision.
+
+=head2 czt
+
+The same values as C<czt_direct> by Bluestein's method.
+
+=head2 czt_f32
+
+The same values as C<czt_direct> by Bluestein's method. Single precision.
+
+=head2 czt_batch
+
+One C<czt> for each row of C<n> samples in C<x>.
+
+=head2 czt_batch_f32
+
+One C<czt> for each row of C<n> samples in C<x>. Single precision.
+
+=head2 frft
+
+The fractional Fourier sum at C<alpha>.
+
+=head2 frft_f32
+
+The fractional Fourier sum at C<alpha>. Single precision.
+
+=head2 frft_inverse
+
+The inverse of the sum at alpha 1/n.
+
+=head2 frft_inverse_f32
+
+The inverse of the sum at alpha 1/n. Single precision.
+
+=head2 dtft_band
+
+The spectrum of complex C<x> in a band, in cycles per sample.
+
+=head2 dtft_band_f32
+
+The spectrum of complex C<x> in a band, in cycles per sample. Single precision.
+
+=head2 czt_spiral
+
+The sum of C<x> on the spiral of the complex numbers C<a> and C<w>.
+
+=head2 czt_spiral_f32
+
+The sum of C<x> on the spiral of the complex numbers C<a> and C<w>. Single precision.
+
+=head2 band_frequencies
+
+C<m> equally spaced frequencies from C<low> to C<high>.
+
+=head2 band_frequencies_f32
+
+C<m> equally spaced frequencies from C<low> to C<high>. Single precision.
+
+=head2 zoom_fft
+
+The transform of a real signal in a band.
+
+=head2 zoom_fft_f32
+
+The transform of a real signal in a band. Single precision.
+
+=head2 czt_u
+
+C<czt> with the variance of each output.
+
+=head2 czt_u_f32
+
+C<czt> with the variance of each output. Single precision.
+
+=head2 frft_u
+
+C<frft> with the variance of each output.
+
+=head2 frft_u_f32
+
+C<frft> with the variance of each output. Single precision.
+
+=head2 dtft_band_u
+
+C<dtft_band> with the variance of each output.
+
+=head2 dtft_band_u_f32
+
+C<dtft_band> with the variance of each output. Single precision.
+
+=head2 zoom_fft_u
+
+C<zoom_fft> with the variance of each output.
+
+=head2 zoom_fft_u_f32
+
+C<zoom_fft> with the variance of each output. Single precision.
+
+=head2 amplitude_phase_u
+
+The uncertainty of the amplitude and of the phase of one value, as a hash ref.
+
+=head2 amplitude_phase_u_f32
+
+The uncertainty of the amplitude and of the phase of one value, as a hash ref. Single precision.
+
 =cut
