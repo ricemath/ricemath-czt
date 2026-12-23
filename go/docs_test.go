@@ -54,7 +54,9 @@ func markedParts(t *testing.T, src string) (code []string, output []string) {
 			cur = append(cur, line)
 		case trimmed == "// Output:":
 			inOutput = true
-		case inOutput && strings.HasPrefix(trimmed, "//"):
+		case inOutput && !strings.HasPrefix(trimmed, "//"):
+			inOutput = false
+		case inOutput:
 			outs = append(outs, strings.TrimPrefix(strings.TrimPrefix(trimmed, "//"), " "))
 		}
 	}
