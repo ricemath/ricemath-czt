@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- The test and wheel workflows call `platform-tests.yml` and `platform-wheels.yml` of this repository, and a test checks every `uses:` line.
 - `spec/`: one spec file for each public function (source, formula, range, citations, validation), checked by `tools/check_specs.py`.
 - `examples/validation_report.rs` makes `docs/validation-report.json`, the measured error of each fixture function; the gate makes it again and compares.
 
