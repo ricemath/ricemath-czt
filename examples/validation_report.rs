@@ -6,6 +6,11 @@
 //! the test file that replays the rows applies: `high` for `band_frequencies`, 1 for the others.
 
 #[path = "../tests/common/mod.rs"]
+#[expect(
+    clippy::indexing_slicing,
+    clippy::unwrap_used,
+    reason = "the fixture reader is shared with the tests, which may index and unwrap"
+)]
 mod common;
 
 use std::io::Write;
