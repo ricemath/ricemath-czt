@@ -5,3 +5,4 @@ test_binding.cob passes (780 checks, f64+f32+bad input vs C oracle). Next: test_
 fixtures+example done, committed. Next: gate step, README, other docs, TEXT cleanup
 README, gate step, docs committed (other languages' Languages lines out of scope, left). Running full gate.
 - 2026-12-24T11:56:47Z launcher: no commit for 60 s; 425 s elapsed. Files changed so far: AGENTS.md, CHANGELOG.md, README.md, cobol/README.md, cobol/build.sh, cobol/copy/RMCZTC32.cpy, cobol/copy/RMCZTC64.cpy, cobol/copy/RMCZTCON.cpy, cobol/copy/RMCZTDET.cpy, cobol/copy/RMCZTST.cpy, cobol/copy/RMCZTV32.cpy, cobol/copy/RMCZTV64.cpy.
+- 2026-12-24T11:57:49Z launcher: no commit for 60 s; 487 s elapsed. Files changed so far: AGENTS.md, CHANGELOG.md, README.md, cobol/README.md, cobol/build.sh, cobol/copy/RMCZTC32.cpy, cobol/copy/RMCZTC64.cpy, cobol/copy/RMCZTCON.cpy, cobol/copy/RMCZTDET.cpy, cobol/copy/RMCZTST.cpy, cobol/copy/RMCZTV32.cpy, cobol/copy/RMCZTV64.cpy.
