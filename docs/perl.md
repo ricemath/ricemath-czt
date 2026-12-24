@@ -620,7 +620,7 @@ The results follow the Rust core. The tests replay every fixture row and compare
 
 ## Release notes
 
-The module is at version 0.0.0 and is not on CPAN.
+The module is at version 0.1.0 and is not on CPAN.
 
 ## Help
 

@@ -4,7 +4,7 @@ package Ricemath_Czt
   with SPARK_Mode => On
 is
 
-   Version : constant String := "0.0.0";
+   Version : constant String := "0.1.0";
 
    Max_Name_Length   : constant := 64;
    Max_Reason_Length : constant := 128;
