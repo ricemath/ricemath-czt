@@ -1,5 +1,5 @@
 name = "ricemath_czt"
-version = "0.0.0"
+version = "0.1.0"
 description = "Chirp z-transform, fractional Fourier transform and zoom FFT"
 long-description = """
 Find which frequencies a sampled signal contains, on a band or a spiral that you choose.

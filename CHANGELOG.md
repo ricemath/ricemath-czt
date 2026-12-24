@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 0.1.0 - 2026-12-24
 
 - Faster fast transform: the sine and cosine of the twiddles are computed once per 64 twiddles, not once per butterfly. The results are bit-identical.
 - `cobol/`: GnuCOBOL copybooks and CALL examples for all C functions in both precisions, with a pointer entry shim for the calls GnuCOBOL cannot make, fixture and C-result tests, and a user page.
@@ -25,7 +25,5 @@
 - `czt` and `czt_scratch_len`: the fast chirp z-transform by Bluestein's method.
 
 - Seed: `czt_direct`, type `Complex`, the error type, the fixtures and the gate.
-
-## Unreleased
 
 - `capi/`: C library `ricemath-czt-capi` with the header `capi/include/ricemath_czt.h` and `docs/c-api.md`.
