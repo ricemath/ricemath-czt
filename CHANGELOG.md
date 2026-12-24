@@ -2,6 +2,9 @@
 
 ## Unreleased
 
+- `spec/`: one spec file for each public function (source, formula, range, citations, validation), checked by `tools/check_specs.py`.
+- `examples/validation_report.rs` makes `docs/validation-report.json`, the measured error of each fixture function; the gate makes it again and compares.
+
 ## 0.1.0 - 2026-12-24
 
 - Faster fast transform: the sine and cosine of the twiddles are computed once per 64 twiddles, not once per butterfly. The results are bit-identical.
@@ -29,5 +32,8 @@
 - Seed: `czt_direct`, type `Complex`, the error type, the fixtures and the gate.
 
 ## Unreleased
+
+- `spec/`: one spec file for each public function (source, formula, range, citations, validation), checked by `tools/check_specs.py`.
+- `examples/validation_report.rs` makes `docs/validation-report.json`, the measured error of each fixture function; the gate makes it again and compares.
 
 - `capi/`: C library `ricemath-czt-capi` with the header `capi/include/ricemath_czt.h` and `docs/c-api.md`.
