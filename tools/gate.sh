@@ -83,6 +83,13 @@ cargo build --offline --locked $J --release --manifest-path capi/Cargo.toml
   fpm run --example spectrum --compiler gfortran --profile debug --flag '-Wall -Wextra -Werror -fcheck=all' --c-flag '-std=c99 -Wall -Wextra -Werror -Wpedantic' --link-flag "$F_LINK"
 )
 
+step "COBOL (GnuCOBOL 3 or later: copybooks, fixtures, C comparisons, example)"
+command -v cobc >/dev/null 2>&1 || { echo "ERROR: required tool cobc is not installed"; exit 1; }
+COBC_MAJOR="$(cobc --version | sed -n '1s/.* \([0-9][0-9]*\)\..*/\1/p')"
+[ "${COBC_MAJOR:-0}" -ge 3 ] || { echo "ERROR: cobc is GnuCOBOL $COBC_MAJOR; version 3 or later is required"; exit 1; }
+cargo build --offline --locked $J --release --manifest-path capi/Cargo.toml
+bash cobol/build.sh target/cobol
+
 step "Java package com.ricemath.czt (javac, tests, javadoc)"
 for tool in javac java javadoc; do
   command -v "$tool" >/dev/null 2>&1 || { echo "ERROR: required tool $tool is not installed"; exit 1; }

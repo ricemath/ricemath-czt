@@ -3,6 +3,7 @@
 ## Unreleased
 
 - Faster fast transform: the sine and cosine of the twiddles are computed once per 64 twiddles, not once per butterfly. The results are bit-identical.
+- `cobol/`: GnuCOBOL copybooks and CALL examples for all C functions in both precisions, with a pointer entry shim for the calls GnuCOBOL cannot make, fixture and C-result tests, and a user page.
 - `fortran/`: iso_c_binding module for all C functions in both precisions, with optional uncertainty and status errors.
 - Prebuilt C library archives for Linux, macOS and Windows (x86_64 and aarch64) on each `v*` or `c-v*` tag.
 - `java/`: Maven jar `com.ricemath:ricemath-czt` with the C library for six platforms, and the workflow `maven.yml` that publishes on a `v*` tag.
