@@ -1043,7 +1043,7 @@ The project file sets `-ffp-contract=off`, so that the compiler does not fuse a 
 
 ## Release notes
 
-- Version 0.0.0: all public functions of the Rust crate, for any float type, with fixture tests, this page and a checked example.
+- Version 0.1.0: all public functions of the Rust crate, for any float type, with fixture tests, this page and a checked example.
 
 ## Help
 

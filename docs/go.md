@@ -23,7 +23,7 @@ For plain-words explanations of each function, see [docs/pages/functions.md](pag
 - The package is not published. Use it from a clone. Add a `replace` line to your `go.mod`:
 
 ```text
-require ricemath.com/czt v0.0.0
+require ricemath.com/czt v0.1.0
 replace ricemath.com/czt => ../ricemath-czt/go
 ```
 

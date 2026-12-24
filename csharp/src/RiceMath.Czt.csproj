@@ -2,7 +2,7 @@
   <PropertyGroup>
     <AssemblyName>RiceMath.Czt</AssemblyName>
     <RootNamespace>RiceMath.Czt</RootNamespace>
-    <Version>0.0.0</Version>
+    <Version>0.1.0</Version>
     <Description>Chirp z-transform for .NET over the ricemath_czt_capi C library.</Description>
     <PackageId>RiceMath.Czt</PackageId>
     <Authors>RiceMath</Authors>

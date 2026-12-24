@@ -162,7 +162,7 @@ You can call them from more than one thread.
 
 ## Release notes
 
-- 0.0.0: local assembly for every C function in both precisions,
+- 0.1.0: local assembly for every C function in both precisions,
   with error details and the loader order above. Nothing is published.
 
 ## Source

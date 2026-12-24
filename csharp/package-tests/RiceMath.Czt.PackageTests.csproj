@@ -4,7 +4,7 @@
     <UseAppHost>false</UseAppHost>
     <IsPackable>false</IsPackable>
     <RootNamespace>RiceMath.Czt.Tests</RootNamespace>
-    <CztVersion Condition="'$(CztVersion)' == ''">0.0.0</CztVersion>
+    <CztVersion Condition="'$(CztVersion)' == ''">0.1.0</CztVersion>
   </PropertyGroup>
   <ItemGroup>
     <Compile Include="../tests/Program.cs" />

@@ -129,7 +129,7 @@ Result: a named vector with `amplitude` and `phase`, the standard uncertainties.
 
 ## Release notes
 
-- 0.0.0: first release. All functions of the C library for 64-bit numbers, with uncertainty.
+- 0.1.0: first release. All functions of the C library for 64-bit numbers, with uncertainty.
 
 ## Source
 

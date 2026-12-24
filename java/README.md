@@ -20,14 +20,14 @@ Maven:
 <dependency>
   <groupId>com.ricemath</groupId>
   <artifactId>ricemath-czt</artifactId>
-  <version>0.0.0</version>
+  <version>0.1.0</version>
 </dependency>
 ```
 
 Gradle:
 
 ```groovy
-implementation 'com.ricemath:ricemath-czt:0.0.0'
+implementation 'com.ricemath:ricemath-czt:0.1.0'
 ```
 
 The jar holds the C library for these platforms, in `native/<os>-<arch>/`:
@@ -146,7 +146,7 @@ You can call them from more than one thread.
 
 ## Release notes
 
-- 0.0.0: local package for every C function in both precisions,
+- 0.1.0: local package for every C function in both precisions,
   with error details and the loader order above. Nothing is published.
 
 ## Source
