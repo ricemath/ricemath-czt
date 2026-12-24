@@ -1,0 +1,10 @@
+[
+  {"name":"band_frequencies","type":"f64","rows":24,"error_rows":0,"worst":0.000000e0},
+  {"name":"band_frequencies","type":"f32","rows":24,"error_rows":0,"worst":0.000000e0},
+  {"name":"czt","type":"f64","rows":32,"error_rows":0,"worst":1.518367e0},
+  {"name":"czt","type":"f32","rows":32,"error_rows":0,"worst":2.000000e0},
+  {"name":"czt_spiral","type":"f64","rows":18,"error_rows":0,"worst":2.231021e0},
+  {"name":"czt_spiral","type":"f32","rows":18,"error_rows":0,"worst":2.659535e0},
+  {"name":"zoom_fft","type":"f64","rows":24,"error_rows":0,"worst":2.000000e0},
+  {"name":"zoom_fft","type":"f32","rows":24,"error_rows":0,"worst":2.000000e0}
+]
