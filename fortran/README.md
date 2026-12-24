@@ -427,7 +427,7 @@ The value of each component variance is 0.5. The covariance is zero.
 
 ## Release notes
 
-- 0.0.0: local module for every C function in both precisions.
+- 0.1.0: local module for every C function in both precisions.
   Includes optional standard uncertainties, explicit `_u` calls and error details.
 
 ## Source

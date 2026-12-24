@@ -17,7 +17,7 @@ See the [library page](docs/pages/functions.md) for plain-words explanations, dr
 
 ## Status
 
-Started. Nothing is published. `PLAN.md` lists the functions that follow.
+Started. The crate is public as 0.1.0. `PLAN.md` lists the functions that follow.
 
 ## Example
 

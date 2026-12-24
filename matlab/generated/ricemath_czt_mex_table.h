@@ -4,7 +4,7 @@
 
 #include "ricemath_czt.h"
 
-#define RM_MEX_VERSION "0.0.0"
+#define RM_MEX_VERSION "0.1.0"
 
 typedef struct rm_call {
     const void *in[3];

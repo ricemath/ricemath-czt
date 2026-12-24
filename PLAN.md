@@ -1,7 +1,7 @@
 # PLAN: ricemath-czt
 
 Status: seeded. The seed holds the error type, `czt_direct`, type `Complex`, the fixtures of every planned function and
-the gate. The other functions come row by row. Nothing is published (`publish = false`).
+the gate. The other functions come row by row. The crate and the Python package are published as 0.1.0.
 
 Chirp z-transform for f32 and f64: the spectrum on any arc or spiral of the z-plane, and a zoom into one frequency band with as many points as you want. no_std, no allocation, bit-identical on every platform through libm.
 

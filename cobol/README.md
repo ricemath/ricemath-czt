@@ -453,7 +453,7 @@ The library has no callback argument. No function needs a `PROCEDURE-POINTER`.
 
 ## Release notes
 
-- 0.0.0: copybooks for every struct, status code and constant of the C header; every C function in both precisions, with the `_u` functions for uncertainty; pointer entry points for the functions that COBOL cannot call directly.
+- 0.1.0: copybooks for every struct, status code and constant of the C header; every C function in both precisions, with the `_u` functions for uncertainty; pointer entry points for the functions that COBOL cannot call directly.
 
 ## Source
 

@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+## 0.1.0 - 2026-12-24
+
 - Faster fast transform: the sine and cosine of the twiddles are computed once per 64 twiddles, not once per butterfly. The results are bit-identical.
 - `cobol/`: GnuCOBOL copybooks and CALL examples for all C functions in both precisions, with a pointer entry shim for the calls GnuCOBOL cannot make, fixture and C-result tests, and a user page.
 - `fortran/`: iso_c_binding module for all C functions in both precisions, with optional uncertainty and status errors.

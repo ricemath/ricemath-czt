@@ -6,7 +6,7 @@ use Exporter 'import';
 use Math::RiceMath::Czt::Error ();
 use Math::RiceMath::Czt::FFI   ();
 
-our $VERSION = '0.0.0';
+our $VERSION = '0.1.0';
 our @EXPORT_OK;
 
 my $FFI = 'Math::RiceMath::Czt::FFI';

@@ -776,7 +776,7 @@ disp(ricemath.czt.version())
 ```
 
 ```text
-0.0.0
+0.1.0
 ```
 
 **Method:** A call of the C library.

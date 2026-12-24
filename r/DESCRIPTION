@@ -1,7 +1,7 @@
 Package: ricemathczt
 Type: Package
 Title: Chirp Z-Transform for Any Arc or Spiral of the Z-Plane
-Version: 0.0.0
+Version: 0.1.0
 Authors@R: person("RiceMath", role = c("aut", "cre"), email = "noreply@ricemath.com")
 Description: Finds the spectrum of a sampled signal at frequencies that you
     choose, on an arc or a spiral of the complex plane, and zooms into one
