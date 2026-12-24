@@ -51,7 +51,12 @@
            CALL STATIC "rm_czt_status_message" USING
                BY VALUE STATUS-CODE BY REFERENCE TEXT-BUFFER BY VALUE 64
                RETURNING TEXT-LENGTH
+      *> The C library ends each text with a NUL byte: change it to a space.
+           INSPECT TEXT-BUFFER REPLACING ALL X"00" BY SPACE
+           INSPECT ERR-INFO-NAME REPLACING ALL X"00" BY SPACE
+           INSPECT ERR-INFO-REASON REPLACING ALL X"00" BY SPACE
            MOVE STATUS-CODE TO SHOW-K
-           DISPLAY "status " SHOW-K ": " TEXT-BUFFER(1:TEXT-LENGTH)
-           DISPLAY "argument " ERR-INFO-NAME(1:8) ": " ERR-INFO-REASON(1:40)
+           DISPLAY "status " SHOW-K ": " FUNCTION TRIM(TEXT-BUFFER)
+           DISPLAY "argument " FUNCTION TRIM(ERR-INFO-NAME) ": "
+               FUNCTION TRIM(ERR-INFO-REASON)
            STOP RUN.
