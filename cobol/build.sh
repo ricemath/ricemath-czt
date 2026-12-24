@@ -8,6 +8,8 @@ OUT="${1:-target/cobol}"
 LIB="target/release/libricemath_czt_capi.a"
 command -v cobc >/dev/null 2>&1 || { echo "ERROR: required tool cobc (GnuCOBOL 3 or later) is not installed"; exit 1; }
 [ -f "$LIB" ] || { echo "ERROR: $LIB is missing; build capi/ in release mode first"; exit 1; }
+# cobc needs the C compiler that has the GMP headers: use the system one when it exists.
+if [ -z "${COB_CC:-}" ] && [ -x /usr/bin/gcc ]; then export COB_CC=/usr/bin/gcc; fi
 mkdir -p "$OUT"
 CC_FLAGS="-x -free -Wall -Werror -fstatic-call -I cobol/copy"
 # shellcheck disable=SC2086
