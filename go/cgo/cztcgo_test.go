@@ -18,8 +18,8 @@ import (
 	"testing"
 	"unsafe"
 
-	czt "github.com/ricemath/ricemath-czt/go"
-	"github.com/ricemath/ricemath-czt/go/internal/fixture"
+	czt "ricemath.com/czt"
+	"ricemath.com/czt/internal/fixture"
 )
 
 type fixtureRow struct {
