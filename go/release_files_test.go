@@ -2,6 +2,7 @@ package czt
 
 import (
 	"bytes"
+	"io/fs"
 	"os"
 	"strings"
 	"testing"
@@ -10,11 +11,11 @@ import (
 // Given the Go module, when its files are read, then the licence files equal those of the root.
 func TestLicenceFilesEqualRoot(t *testing.T) {
 	for _, name := range []string{"LICENSE-MIT", "LICENSE-APACHE", "NOTICE"} {
-		root, err := os.ReadFile("../" + name) //nolint:gosec // fixed file names of this test
+		root, err := fs.ReadFile(os.DirFS(".."), name)
 		if err != nil {
 			t.Fatal(err)
 		}
-		here, err := os.ReadFile(name) //nolint:gosec // fixed file names of this test
+		here, err := fs.ReadFile(os.DirFS("."), name)
 		if err != nil {
 			t.Fatalf("go/%s is missing: %v", name, err)
 		}
