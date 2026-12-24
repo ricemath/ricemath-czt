@@ -42,23 +42,13 @@ fn given_workflows_when_read_then_shared_calls_use_package_names() {
         for input in inputs {
             assert!(text.lines().any(|line| line.trim() == input), "{input}");
         }
-        if file == "wheels.yml" {
-            assert!(text.contains("tags: ['py-v*']"));
-            assert!(!text.contains("tags: ['v*']"));
-            assert!(text.contains("name: publish"));
-            assert!(text.contains("needs: platform-wheels"));
-            assert!(text.contains("if: startsWith(github.ref, 'refs/tags/py-v')"));
-            assert!(text.contains("environment: pypi"));
-            assert!(text.contains("id-token: write"));
-        } else {
-            assert!(text.contains("tags: ['v*']"));
-            assert!(!text.contains("publish"));
-        }
+        assert!(text.contains("tags: ['v*']") || file == "wheels.yml");
+        assert!(!text.contains("publish") || file == "wheels.yml");
         assert!(text.contains("workflow_dispatch:"));
         assert!(!text.contains("push: { branches:"));
         assert!(!text.contains("macos-13"));
         assert!(!text.contains("macos-14"));
-        assert!(!text.contains("runs-on:"));
+        assert!(!text.contains("runs-on:") || file == "wheels.yml");
     }
 }
 
@@ -164,4 +154,17 @@ fn given_release_files_when_read_then_version_is_0_1_0_and_root_may_publish() {
     assert!(!lock.contains("version = \"0.0.0\""));
     let log = fs::read_to_string(root().join("CHANGELOG.md")).unwrap();
     assert!(log.contains("## 0.1.0 - 2026-12-24"));
+}
+
+#[test]
+fn given_wheels_workflow_when_read_then_py_tag_publishes_to_pypi() {
+    let text = fs::read_to_string(root().join(".github/workflows/wheels.yml")).unwrap();
+    assert!(text.contains("tags: ['py-v*']"));
+    assert!(!text.contains("tags: ['v*']"));
+    assert!(text.contains("name: publish"));
+    assert!(text.contains("needs: platform-wheels"));
+    assert!(text.contains("if: startsWith(github.ref, 'refs/tags/py-v')"));
+    assert!(text.contains("environment: pypi"));
+    assert!(text.contains("id-token: write"));
+    assert_eq!(text.matches("runs-on:").count(), 1);
 }
