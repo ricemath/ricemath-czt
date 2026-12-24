@@ -124,20 +124,25 @@ def check_fixture(where: Path, fixture: str, problems: list[str]) -> None:
         problems.append(f"{where}: fixture function {column} is not in {file_name}")
 
 
+def as_list(value: object) -> list[object]:
+    """Return the value when it is a list, else an empty list."""
+    return value if isinstance(value, list) else []
+
+
 def check_lists(where: Path, data: Spec, problems: list[str]) -> None:
     """Check the citations and the validation items of a spec."""
-    for entry in data.get("citations", []):
+    for entry in as_list(data.get("citations", [])):
         if not isinstance(entry, dict) or set(entry) != {"source", "locator", "read"}:
             problems.append(f"{where}: a citation needs source, locator and read")
         elif entry["read"] not in ("direct", "none"):
             problems.append(f"{where}: citation read must be direct or none")
-    for entry in data.get("validation", []):
+    for entry in as_list(data.get("validation", [])):
         if not isinstance(entry, dict) or set(entry) != {"route", "what", "test"}:
             problems.append(f"{where}: a validation item needs route, what and test")
             continue
         if entry["route"] not in ("O", "S", "X", "P"):
             problems.append(f"{where}: validation route must be O, S, X or P")
-        test_file = entry["test"].split("::")[0]
+        test_file = str(entry["test"]).split("::")[0]
         if not (ROOT / test_file).is_file():
             problems.append(f"{where}: test file {test_file} does not exist")
 
