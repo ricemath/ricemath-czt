@@ -5,7 +5,7 @@ import (
 	"fmt"
 	"math"
 
-	czt "github.com/ricemath/ricemath-czt/go"
+	czt "ricemath.com/czt"
 )
 
 // Rust function: czt_direct. The arguments are the first czt row of values.tsv.

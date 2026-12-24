@@ -18,13 +18,13 @@ For plain-words explanations of each function, see [docs/pages/functions.md](pag
 
 ## Use
 
-- Module path: `github.com/ricemath/ricemath-czt/go`. Package name: `czt`.
+- Module path: `ricemath.com/czt`. Package name: `czt`.
 - You need Go 1.24 or newer. The package uses the standard library only.
 - The package is not published. Use it from a clone. Add a `replace` line to your `go.mod`:
 
 ```text
-require github.com/ricemath/ricemath-czt/go v0.0.0
-replace github.com/ricemath/ricemath-czt/go => ../ricemath-czt/go
+require ricemath.com/czt v0.0.0
+replace ricemath.com/czt => ../ricemath-czt/go
 ```
 
 ## API
@@ -152,7 +152,7 @@ length: x has 0, expected 1
 
 The optional package `cztcgo` (directory `go/cgo/`) gives the Rust results themselves through the C library of `capi/`.
 
-- Import path: `github.com/ricemath/ricemath-czt/go/cgo`.
+- Import path: `ricemath.com/czt/cgo`.
 - It needs cgo and a C compiler. Build the static library first: `cargo build --release -p ricemath-czt-capi`.
 - It has the names and signatures of package `czt`; the `float32` forms have the suffix `F32`.
 - With `CGO_ENABLED=0` only the package comment is built.

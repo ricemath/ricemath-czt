@@ -13,7 +13,7 @@ import (
 	"fmt"
 	"unsafe"
 
-	czt "github.com/ricemath/ricemath-czt/go"
+	czt "ricemath.com/czt"
 )
 
 // StatusError is the error of a status that has no type in package czt:
