@@ -1,0 +1,60 @@
+name: czt
+module: fast
+status: implemented
+functions:
+  - czt
+  - czt_scratch_len
+  - czt_batch
+signatures: |
+  pub fn czt<T: Float>(
+      x: &[Complex<T>],
+      start: T,
+      step: T,
+      out: &mut [Complex<T>],
+      scratch: &mut [Complex<T>],
+  ) -> Result<(), Error>
+  pub fn czt_scratch_len(n: usize, m: usize) -> Option<usize>
+  pub fn czt_batch<T: Float>(
+      x: &[Complex<T>],
+      n: usize,
+      start: T,
+      step: T,
+      out: &mut [Complex<T>],
+      scratch: &mut [Complex<T>],
+  ) -> Result<(), Error>
+summary: "The spectrum of x at out.len() chosen frequencies by Bluestein's method with a private power-of-two FFT; czt_scratch_len sizes the scratch; czt_batch does many rows with one kernel FFT."
+fixture: tests/fixtures/values.tsv czt
+formula: "out[k] = sum over n of x[n] e^(-2 pi i n (start + k step)); czt_scratch_len(n, m) = 2 * (smallest power of two >= n + m - 1), None when n or m is 0 or on overflow; each czt_batch row has the same bits as czt."
+range_note: "start and step must be finite and in -1..=1; x is not empty and finite; scratch has at least czt_scratch_len(n, m) items (czt_batch: czt_scratch_len(n, m) + n + m). The chirp phase k^2 step is reduced modulo 2 in exact fixed-point numbers."
+citations:
+  - source: "Rabiner, Schafer and Rader 1969 (PROVENANCE.md)"
+    locator: "missing"
+    read: none
+  - source: "Bluestein 1970 (PROVENANCE.md)"
+    locator: "missing"
+    read: none
+  - source: "Bailey and Swarztrauber 1991 (PROVENANCE.md)"
+    locator: "missing"
+    read: none
+  - source: "https://en.wikipedia.org/wiki/Bluestein%27s_FFT_algorithm (doc comment of src/fast.rs)"
+    locator: "missing"
+    read: none
+validation:
+  - route: O
+    what: "czt rows of the fixture generator, replayed for f64 and f32"
+    test: tests/fast.rs::czt_replays_the_fixtures
+  - route: S
+    what: "the same transform by the defining sum, lengths 1 to 70"
+    test: tests/fast.rs::czt_agrees_with_czt_direct_for_lengths_1_to_70
+  - route: P
+    what: "phase kept for n = 4096"
+    test: tests/fast.rs::czt_keeps_the_phase_for_n_4096
+  - route: P
+    what: "input rules and error names"
+    test: tests/fast.rs::input_rules
+  - route: P
+    what: "each batch row has the bits of one czt call; exact scratch sizes"
+    test: tests/extensions.rs::given_batch_each_row_has_identical_czt_bits
+types:
+  - f64
+  - f32

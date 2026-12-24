@@ -37,6 +37,8 @@ assert_eq!(out[0].re, 2.0);
 
 See [docs/fourier-extensions.md](docs/fourier-extensions.md) for formulas, buffer sizes and uncertainty rules.
 
+Each function has a spec file in `spec/`. The measured error against the fixtures is in `docs/validation-report.json`.
+
 ## C library
 
 `capi/` has a C library and a generated header. See `docs/c-api.md`.

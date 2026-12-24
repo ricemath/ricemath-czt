@@ -1,0 +1,89 @@
+name: uncertainty
+module: uncertainty
+status: implemented
+functions:
+  - czt_u
+  - frft_u
+  - dtft_band_u
+  - zoom_fft_u
+  - amplitude_phase_u
+signatures: |
+  pub fn czt_u<T: Float>(
+      x: &[Complex<T>],
+      std_dev: &[Complex<T>],
+      start: T,
+      step: T,
+      out: &mut [Complex<T>],
+      variance: &mut [Variance<T>],
+      scratch: &mut [Complex<T>],
+  ) -> Result<(), Error>
+  pub fn frft_u<T: Float>(
+      x: &[Complex<T>],
+      std_dev: &[Complex<T>],
+      alpha: T,
+      out: &mut [Complex<T>],
+      variance: &mut [Variance<T>],
+      scratch: &mut [Complex<T>],
+  ) -> Result<(), Error>
+  pub fn dtft_band_u<T: Float, S: Sample<T>>(
+      x: &[S],
+      std_dev: &[S],
+      start: T,
+      step: T,
+      out: &mut [Complex<T>],
+      variance: &mut [Variance<T>],
+      scratch: &mut [Complex<T>],
+  ) -> Result<(), Error>
+  pub fn zoom_fft_u<T: Float>(
+      x: &[T],
+      std_dev: &[T],
+      low: T,
+      high: T,
+      rate: T,
+      include_high: bool,
+      output: (&mut [Complex<T>], &mut [Variance<T>]),
+      scratch: &mut [Complex<T>],
+  ) -> Result<(), Error>
+  pub fn amplitude_phase_u<T: Float>(
+      value: Complex<T>,
+      variance: Variance<T>,
+  ) -> Result<(T, T), Error>
+summary: "Each transform with exact component variances for independent sample components, and first-order amplitude and phase uncertainty of one output value."
+fixture: none
+formula: "Values have the bits of czt, frft, dtft_band and zoom_fft; the variances are exact for a linear sum with independent components (a second CZT at twice the frequency gives the squared kernel); amplitude_phase_u uses first derivatives and returns (amplitude, phase) uncertainty, phase in radians."
+range_note: "std_dev has one item per sample or one item for all; items are finite and nonnegative; scratch needs n + m + czt_scratch_len(n, m) complex items; amplitude_phase_u fails when the squared amplitude is not greater than the total component variance."
+citations:
+  - source: "Rabiner, Schafer and Rader 1969 (PROVENANCE.md)"
+    locator: "missing"
+    read: none
+  - source: "Bluestein 1970 (PROVENANCE.md)"
+    locator: "missing"
+    read: none
+  - source: "Bailey and Swarztrauber 1991 (PROVENANCE.md)"
+    locator: "missing"
+    read: none
+  - source: "https://en.wikipedia.org/wiki/Propagation_of_uncertainty (doc comment of src/uncertainty.rs)"
+    locator: "missing"
+    read: none
+validation:
+  - route: S
+    what: "all variants match direct squares and value bits"
+    test: tests/extensions.rs::given_uncertainties_all_variants_match_direct_squares_and_value_bits
+  - route: P
+    what: "bad std_dev errors name the argument and keep the outputs"
+    test: tests/extensions.rs::given_bad_std_dev_errors_name_argument_and_preserve_outputs
+  - route: P
+    what: "zero or broadcast uncertainty and unresolved amplitude"
+    test: tests/extensions.rs::given_zero_or_broadcast_uncertainty_and_unresolved_amplitude
+  - route: P
+    what: "f32 values keep the bits"
+    test: tests/extensions.rs::given_f32_values_uncertainty_and_batches_keep_bits
+  - route: P
+    what: "exact scratch sizes and closed zoom uncertainty"
+    test: tests/extensions.rs::given_exact_scratch_sizes_and_closed_zoom_uncertainty
+  - route: S
+    what: "first derivatives agree with a seeded Monte Carlo run"
+    test: tests/extensions.rs::given_first_derivatives_amplitude_phase_matches_seeded_monte_carlo
+types:
+  - f64
+  - f32
