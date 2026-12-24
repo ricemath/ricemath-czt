@@ -1,0 +1,56 @@
+name: frft
+module: band
+status: implemented
+functions:
+  - frft
+  - frft_inverse
+  - dtft_band
+signatures: |
+  pub fn frft<T: Float>(
+      x: &[Complex<T>],
+      alpha: T,
+      out: &mut [Complex<T>],
+      scratch: &mut [Complex<T>],
+  ) -> Result<(), Error>
+  pub fn frft_inverse<T: Float>(
+      x: &[Complex<T>],
+      out: &mut [Complex<T>],
+      scratch: &mut [Complex<T>],
+  ) -> Result<(), Error>
+  pub fn dtft_band<T: Float, S: Sample<T>>(
+      x: &[S],
+      start: T,
+      step: T,
+      out: &mut [Complex<T>],
+      scratch: &mut [Complex<T>],
+  ) -> Result<(), Error>
+summary: "The fractional Fourier sum (not the optics transform), its inverse at alpha = 1/n, and the spectrum of real or complex samples at frequencies start + k step in cycles per sample."
+fixture: none
+formula: "frft: sum_j x[j] exp(-2 pi i j k alpha), that is czt with start = 0 and step = alpha; frft_inverse: czt with step -1/n, times 1/n; dtft_band: sum_j x[j] exp(-2 pi i j (start + k step))."
+range_note: "frft: alpha finite and in -1..=1; frft_inverse: out and x have the same length n; dtft_band: scratch has at least x.len() + czt_scratch_len(x.len(), out.len()) items; the rules of czt apply to all three."
+citations:
+  - source: "Rabiner, Schafer and Rader 1969 (PROVENANCE.md)"
+    locator: "missing"
+    read: none
+  - source: "Bluestein 1970 (PROVENANCE.md)"
+    locator: "missing"
+    read: none
+  - source: "Bailey and Swarztrauber 1991 (PROVENANCE.md)"
+    locator: "missing"
+    read: none
+  - source: "https://en.wikipedia.org/wiki/Discrete_Fourier_transform (doc comment of src/band.rs)"
+    locator: "missing"
+    read: none
+  - source: "https://en.wikipedia.org/wiki/Discrete-time_Fourier_transform (doc comment of src/band.rs)"
+    locator: "missing"
+    read: none
+validation:
+  - route: S
+    what: "alpha = 1/n matches the DFT, and frft_inverse undoes it"
+    test: tests/extensions.rs::given_reciprocal_length_frft_matches_dft_and_inverse
+  - route: P
+    what: "empty outputs and bad shapes leave the output unchanged"
+    test: tests/extensions.rs::given_empty_outputs_and_bad_shapes_errors_are_atomic
+types:
+  - f64
+  - f32
