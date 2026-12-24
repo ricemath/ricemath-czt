@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- The test and wheel workflows call `platform-tests.yml` and `platform-wheels.yml` of this repository, and a test checks every `uses:` line.
+
 ## 0.1.0 - 2026-12-24
 
 - Faster fast transform: the sine and cosine of the twiddles are computed once per 64 twiddles, not once per butterfly. The results are bit-identical.

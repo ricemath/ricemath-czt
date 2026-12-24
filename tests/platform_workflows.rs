@@ -2,9 +2,6 @@
 use std::{fs, path::Path, process::Command};
 
 #[cfg(test)]
-const SHARED_REVISION: &str = "cf8d8115f098bbce09c3b430c688cb653932723a";
-
-#[cfg(test)]
 fn root() -> &'static Path {
     Path::new(env!("CARGO_MANIFEST_DIR"))
 }
@@ -36,9 +33,7 @@ fn given_workflows_when_read_then_shared_calls_use_package_names() {
         ),
     ] {
         let text = fs::read_to_string(root().join(".github/workflows").join(file)).unwrap();
-        assert!(text.contains(&format!(
-            "uses: ricemath/ricemath-beams/.github/workflows/{shared}@{SHARED_REVISION}"
-        )));
+        assert!(text.contains(&format!("uses: ./.github/workflows/{shared}")));
         for input in inputs {
             assert!(text.lines().any(|line| line.trim() == input), "{input}");
         }
@@ -167,4 +162,34 @@ fn given_wheels_workflow_when_read_then_py_tag_publishes_to_pypi() {
     assert!(text.contains("environment: pypi"));
     assert!(text.contains("id-token: write"));
     assert_eq!(text.matches("runs-on:").count(), 1);
+}
+
+#[test]
+fn given_workflows_when_read_then_uses_lines_are_local_or_pinned_to_a_full_commit() {
+    let mut count = 0;
+    for entry in fs::read_dir(root().join(".github/workflows")).unwrap() {
+        let path = entry.unwrap().path();
+        if path.extension().is_none_or(|e| e != "yml") {
+            continue;
+        }
+        let text = fs::read_to_string(&path).unwrap();
+        for line in text.lines() {
+            let Some((_, action)) = line.split_once("uses:") else {
+                continue;
+            };
+            let action = action.trim();
+            count += 1;
+            assert!(!action.contains("ricemath"), "{path:?}: {line}");
+            if action.starts_with("./") {
+                continue;
+            }
+            let (_, id) = action.split_once('@').expect(line);
+            let id = id.split_whitespace().next().unwrap();
+            assert!(
+                id.len() == 40 && id.bytes().all(|b| b.is_ascii_hexdigit()),
+                "{path:?}: {line}"
+            );
+        }
+    }
+    assert!(count >= 10);
 }
