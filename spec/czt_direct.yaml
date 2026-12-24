@@ -1,0 +1,39 @@
+name: czt_direct
+module: direct
+status: implemented
+functions:
+  - czt_direct
+signatures: |
+  pub fn czt_direct<T: Float>(
+      x: &[Complex<T>],
+      start: T,
+      step: T,
+      out: &mut [Complex<T>],
+  ) -> Result<(), Error>
+summary: "The spectrum of x at out.len() chosen frequencies by the defining sum; the slow reference of czt."
+fixture: tests/fixtures/values.tsv czt
+formula: "out[k] = sum over n of x[n] e^(-2 pi i n (start + k step)); start = 0 and step = 1 / x.len() give the usual DFT; work x.len() * out.len()."
+range_note: "x is not empty and finite; start and step are finite and in -1..=1; out is unchanged on error."
+citations:
+  - source: "Rabiner, Schafer and Rader 1969 (PROVENANCE.md)"
+    locator: "missing"
+    read: none
+  - source: "Bluestein 1970 (PROVENANCE.md)"
+    locator: "missing"
+    read: none
+  - source: "Bailey and Swarztrauber 1991 (PROVENANCE.md)"
+    locator: "missing"
+    read: none
+  - source: "https://en.wikipedia.org/wiki/Chirp_Z-transform (doc comment of src/direct.rs)"
+    locator: "missing"
+    read: none
+validation:
+  - route: O
+    what: "czt rows of the fixture generator, replayed for f64 and f32"
+    test: tests/direct.rs::czt_direct_replays_the_fixtures
+  - route: P
+    what: "input rules and error names"
+    test: tests/direct.rs::input_rules
+types:
+  - f64
+  - f32
