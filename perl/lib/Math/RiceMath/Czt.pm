@@ -30,6 +30,8 @@ my @TABLE = (
     [ 'czt_u',            'cx:x cx:std_dev f:start f:step m:m co:out vo:variance sc:scratch' ],
     [ 'frft_u',           'cx:x cx:std_dev f:alpha m:m co:out vo:variance sc:scratch' ],
     [ 'dtft_band_u',      'cx:x cx:std_dev f:start f:step m:m co:out vo:variance sc:scratch' ],
+    [ 'dtft_band_real',   'rx:x f:start f:step m:m co:out sc:scratch' ],
+    [ 'dtft_band_real_u', 'rx:x rx:std_dev f:start f:step m:m co:out vo:variance sc:scratch' ],
     [   'zoom_fft_u',
         'rx:x rx:std_dev f:low f:high f:rate b:include_high m:m co:out vo:variance sc:scratch'
     ],
@@ -294,6 +296,22 @@ The spectrum of complex C<x> in a band, in cycles per sample.
 =head2 dtft_band_f32
 
 The spectrum of complex C<x> in a band, in cycles per sample. Single precision.
+
+=head2 dtft_band_real
+
+The spectrum of real C<x> in a band, in cycles per sample.
+
+=head2 dtft_band_real_f32
+
+The spectrum of real C<x> in a band, in cycles per sample. Single precision.
+
+=head2 dtft_band_real_u
+
+C<dtft_band_real> with the variance of each output.
+
+=head2 dtft_band_real_u_f32
+
+C<dtft_band_real> with the variance of each output. Single precision.
 
 =head2 czt_spiral
 
