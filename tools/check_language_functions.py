@@ -208,13 +208,20 @@ def self_test(root):
             return 1
         target = "czt_batch"
         lang = "go"
+        cands = candidates(target)
+
+        def scrub(match):
+            t = match.group(0)
+            low = norm(t[len(PREFIX):] if t.lower().startswith(PREFIX) else t)
+            return "removed_name" if low in cands else t
+
         for dp, _, fns in os.walk(os.path.join(tmp, lang)):
             for fn in fns:
                 if fn.endswith(".go") and not fn.endswith("_test.go"):
                     p = os.path.join(dp, fn)
                     with open(p, encoding="utf-8") as fh:
                         text = fh.read()
-                    new = re.sub(r"(?i)\bczt_?batch\w*", "removed_name", text)
+                    new = IDENT.sub(scrub, text)
                     if new != text:
                         with open(p, "w", encoding="utf-8") as fh:
                             fh.write(new)
