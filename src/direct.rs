@@ -25,6 +25,12 @@ fn unit<T: Float>(turns: T) -> Complex<T> {
 /// [`Error::Length`] when `x` is empty; [`Error::InvalidInput`] when `x`, `start` or `step` is not finite, or
 /// when `start` or `step` is outside `-1..=1`. `out` is then unchanged.
 ///
+/// # References
+///
+/// Method: section `czt_direct` of `docs/methods/direct.md`. Kind: definition.
+/// - Rabiner and others (1969), The Chirp z-Transform Algorithm and Its Application (see-also; not read by the authors of this crate; named as a see-also source only; locator: missing).
+/// Note: The sum is the definition of the transform on the unit circle.
+///
 /// # Examples
 /// ```
 /// use ricemath_czt::{Complex, czt_direct};

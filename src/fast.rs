@@ -66,6 +66,10 @@ fn square(k: usize, t: u128) -> u128 {
 /// # How it fits
 /// Call this function before [`czt`], [`czt_batch`] and the functions built on them, to size the `scratch` slice.
 ///
+/// # References
+///
+/// Method: section `czt_scratch_len` of `docs/methods/fast.md`. Kind: definition.
+///
 /// # Examples
 /// ```
 /// use ricemath_czt::czt_scratch_len;
@@ -101,6 +105,13 @@ pub fn czt_scratch_len(n: usize, m: usize) -> Option<usize> {
 /// [`Error::InvalidInput`] when `x`, `start` or `step` is not finite, or when `start` or `step` is
 /// outside `-1..=1`; [`Error::Overflow`] when the scratch length does not fit in `usize`.
 /// `out` is then unchanged.
+///
+/// # References
+///
+/// Method: section `czt` of `docs/methods/fast.md`. Kind: derived.
+/// - Rabiner and others (1969), The Chirp z-Transform Algorithm and Its Application (see-also; not read by the authors of this crate; named as a see-also source only; locator: missing).
+/// - Bluestein (1970), A linear filtering approach to the computation of discrete Fourier transform (see-also; not read by the authors of this crate; named as a see-also source only; locator: missing).
+/// Note: The spec names the sources as recalled, not read. The method section derives the algorithm from the defining sum, so the works are see-also. The code reduces the chirp phase in exact fixed point; the derivation is in exact arithmetic.
 ///
 /// # Examples
 /// ```

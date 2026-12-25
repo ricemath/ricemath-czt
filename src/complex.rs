@@ -22,6 +22,10 @@ impl<T: Float> Complex<T> {
     };
 
     /// The number `re + i im`.
+    ///
+    /// # References
+    ///
+    /// Method: section `complexnew` of `docs/methods/complex.md`. Kind: definition.
     #[must_use]
     pub const fn new(re: T, im: T) -> Self {
         Self { re, im }

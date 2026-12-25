@@ -83,6 +83,8 @@ assert!(out[1].re < 1e-15 && out[1].re > -1e-15);
 
 ### czt
 
+**Sources:** derived; method: [czt](../methods/fast.md#czt); works: bluestein1970, rabiner1969. See the [bibliography](bibliography.md).
+
 **In plain words:** Finds the spectrum of a signal at frequencies that you choose, and does it fast. Use it for long inputs.
 
 **Inputs:**
@@ -104,6 +106,8 @@ assert!(out[1].re < 1e-15 && out[1].re > -1e-15);
 
 ### czt_direct
 
+**Sources:** definition; method: [czt_direct](../methods/direct.md#czt_direct); works: rabiner1969. See the [bibliography](bibliography.md).
+
 **In plain words:** Finds the spectrum of a signal at frequencies that you choose, by adding up the plain sum. Use it for short inputs, for a few frequencies, or to check [czt](#czt).
 
 **Inputs:**
@@ -124,6 +128,8 @@ assert!(out[1].re < 1e-15 && out[1].re > -1e-15);
 
 ### czt_scratch_len
 
+**Sources:** definition; method: [czt_scratch_len](../methods/fast.md#czt_scratch_len); works: none. See the [bibliography](bibliography.md).
+
 **In plain words:** Tells you how long the `scratch` buffer must be for [czt](#czt). Call it before you make the buffer.
 
 **Inputs:**
@@ -141,6 +147,8 @@ assert!(out[1].re < 1e-15 && out[1].re > -1e-15);
 **How it fits:** Use it before [czt](#czt), [czt_batch](#czt_batch), [frft](#frft) and [dtft_band](#dtft_band).
 
 ### czt_batch
+
+**Sources:** gap: entry and method section not written yet; a later part of this row. See the [bibliography](bibliography.md).
 
 **In plain words:** Finds the spectrum of many signals of the same length in one call. Use it when you have many rows of data.
 
@@ -162,6 +170,8 @@ assert!(out[1].re < 1e-15 && out[1].re > -1e-15);
 **How it fits:** It gives the same result as many calls of [czt](#czt). Use [czt_scratch_len](#czt_scratch_len) for the first part of the scratch size.
 
 ### czt_spiral
+
+**Sources:** definition; method: [czt_spiral](../methods/spiral.md#czt_spiral); works: rabiner1969. See the [bibliography](bibliography.md).
 
 **In plain words:** Finds the spectrum of a signal at points on a spiral. Use it when the signal grows or decays and you need points off the unit circle.
 
@@ -186,6 +196,8 @@ assert!(out[1].re < 1e-15 && out[1].re > -1e-15);
 
 ### band_frequencies
 
+**Sources:** definition; method: [band_frequencies](../methods/zoom.md#band_frequencies); works: none. See the [bibliography](bibliography.md).
+
 **In plain words:** Writes the list of frequencies of a band, equally spaced. Use it as the axis of a plot of a [zoom_fft](#zoom_fft) result.
 
 **Inputs:**
@@ -205,6 +217,8 @@ assert!(out[1].re < 1e-15 && out[1].re > -1e-15);
 **How it fits:** Call it with the same `low`, `high`, `include_high` and length as [zoom_fft](#zoom_fft) to label its outputs.
 
 ### zoom_fft
+
+**Sources:** derived; method: [zoom_fft](../methods/zoom.md#zoom_fft); works: bluestein1970. See the [bibliography](bibliography.md).
 
 **In plain words:** Zooms into one band of a real signal. It gives the spectrum between two frequencies with as many points as you want.
 
@@ -228,6 +242,8 @@ assert!(out[1].re < 1e-15 && out[1].re > -1e-15);
 **How it fits:** It calls [czt](#czt). [band_frequencies](#band_frequencies) gives the frequency of each output. [dtft_band](#dtft_band) takes the band in cycles per sample and accepts complex samples. [zoom_fft_u](#zoom_fft_u) adds uncertainties.
 
 ### dtft_band
+
+**Sources:** definition; method: [dtft_band](../methods/band.md#dtft_band); works: none. See the [bibliography](bibliography.md).
 
 **In plain words:** Finds the spectrum of real or complex samples at equally spaced frequencies, with the band given in cycles for each sample.
 
@@ -270,6 +286,8 @@ assert!(out[1].re < 1e-15 && out[1].re > -1e-15);
 
 ### frft
 
+**Sources:** definition; method: [frft](../methods/band.md#frft); works: bailey1991. See the [bibliography](bibliography.md).
+
 **In plain words:** Finds the spectrum with one frequency step `alpha`. At `alpha = 1/n` it gives the usual discrete Fourier transform.
 
 **Inputs:**
@@ -289,6 +307,8 @@ assert!(out[1].re < 1e-15 && out[1].re > -1e-15);
 **How it fits:** [frft_inverse](#frft_inverse) undoes the case `alpha = 1/n`. [frft_u](#frft_u) adds uncertainties.
 
 ### frft_inverse
+
+**Sources:** derived; method: [frft_inverse](../methods/band.md#frft_inverse); works: bailey1991. See the [bibliography](bibliography.md).
 
 **In plain words:** Goes back from a spectrum to the signal. It inverts [frft](#frft) at `alpha = 1/n`.
 
@@ -313,6 +333,8 @@ All functions of this group take `std_dev`: the standard uncertainty of each sam
 
 ### czt_u
 
+**Sources:** gap: entry and method section not written yet; a later part of this row. See the [bibliography](bibliography.md).
+
 **In plain words:** Does [czt](#czt) and also tells how uncertain each output value is, when the samples are uncertain.
 
 **Inputs:**
@@ -334,6 +356,8 @@ All functions of this group take `std_dev`: the standard uncertainty of each sam
 
 ### frft_u
 
+**Sources:** gap: entry and method section not written yet; a later part of this row. See the [bibliography](bibliography.md).
+
 **In plain words:** Does [frft](#frft) and also tells how uncertain each output value is.
 
 **Inputs:**
@@ -354,6 +378,8 @@ All functions of this group take `std_dev`: the standard uncertainty of each sam
 **How it fits:** It adds uncertainty to [frft](#frft), as [czt_u](#czt_u) does to [czt](#czt).
 
 ### dtft_band_u
+
+**Sources:** gap: entry and method section not written yet; a later part of this row. See the [bibliography](bibliography.md).
 
 **In plain words:** Does [dtft_band](#dtft_band) and also tells how uncertain each output value is.
 
@@ -393,6 +419,8 @@ All functions of this group take `std_dev`: the standard uncertainty of each sam
 
 ### zoom_fft_u
 
+**Sources:** gap: entry and method section not written yet; a later part of this row. See the [bibliography](bibliography.md).
+
 **In plain words:** Does [zoom_fft](#zoom_fft) and also tells how uncertain each output value is.
 
 **Inputs:**
@@ -413,6 +441,8 @@ All functions of this group take `std_dev`: the standard uncertainty of each sam
 **How it fits:** It adds uncertainty to [zoom_fft](#zoom_fft), as [czt_u](#czt_u) does to [czt](#czt).
 
 ### amplitude_phase_u
+
+**Sources:** derived; method: [amplitude_phase_u](../methods/uncertainty.md#amplitude_phase_u); works: none. See the [bibliography](bibliography.md).
 
 **In plain words:** Turns the uncertainty of one complex spectrum value into an uncertainty of its amplitude and of its phase.
 

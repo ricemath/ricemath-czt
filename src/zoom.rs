@@ -46,6 +46,10 @@ fn intervals(m: usize, include_high: bool) -> f64 {
 /// [`Error::InvalidInput`] names `low` or `high` when an endpoint breaks a rule.
 /// On error, `out` is unchanged.
 ///
+/// # References
+///
+/// Method: section `band_frequencies` of `docs/methods/zoom.md`. Kind: definition.
+///
 /// # Examples
 /// ```
 /// use ricemath_czt::band_frequencies;
@@ -96,6 +100,11 @@ pub fn band_frequencies<T: Float>(
 /// [`Error::Length`] names `x` if it is empty, or `scratch` if it is too short.
 /// [`Error::Overflow`] means that the scratch length does not fit in `usize`.
 /// On error, `out` is unchanged.
+///
+/// # References
+///
+/// Method: section `zoom_fft` of `docs/methods/zoom.md`. Kind: derived.
+/// - Bluestein (1970), A linear filtering approach to the computation of discrete Fourier transform (see-also; not read by the authors of this crate; named as a see-also source only; locator: missing).
 ///
 /// # Examples
 /// ```

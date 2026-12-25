@@ -441,8 +441,8 @@ def functions_page(text: str, d: dict, names: dict) -> str:
 
 def counts(d: dict, names: dict) -> tuple[int, int, int]:
     """Total public functions, complete ones and gaps."""
-    root_complete = sum(1 for n in names if n not in d["gaps"] and entry_of(d["functions"], n) is not None)
-    return len(names), root_complete, len(d["gaps"])
+    done = sum(1 for n in names if n not in d["gaps"] and entry_of(d["functions"], n) is not None)
+    return len(names), done, len(d["gaps"])
 
 
 def readme_text(text: str, d: dict, names: dict) -> str:
@@ -457,7 +457,7 @@ def readme_text(text: str, d: dict, names: dict) -> str:
             break
     else:
         lines += ["", line]
-    return "\n".join(lines) + "\n"
+    return re.sub(r"\n{3,}", "\n\n", "\n".join(lines)) + "\n"
 
 
 def check_written(root: Path, d: dict, names: dict) -> list[str]:

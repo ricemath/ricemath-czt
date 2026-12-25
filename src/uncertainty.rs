@@ -276,6 +276,11 @@ pub fn zoom_fft_u<T: Float>(
 /// If squared amplitude is no greater than the total component variance,
 /// the error names `value`: the output is zero within its uncertainty.
 ///
+/// # References
+///
+/// Method: section `amplitude_phase_u` of `docs/methods/uncertainty.md`. Kind: derived.
+/// Note: Count note: the task counts one public function in src/uncertainty.rs; the file has five. This part covers amplitude_phase_u; the four transform variants with variances are open gaps.
+///
 /// # Examples
 /// ```
 /// use ricemath_czt::{Complex, Variance, amplitude_phase_u};
