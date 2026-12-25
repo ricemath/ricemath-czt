@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- `tools/gate.sh`: when the Ada gnatcheck step fails, it prints each finding (file, line, column and rule text) from `gnatcheck.out`, and it deletes an old `gnatcheck.out` first.
 - Excel (`excel/`): a coverage test reads the C header and fails when a function has no Excel function and no reasoned exception. `dtft_band_real` and `dtft_band_real_u` are exported already. Open: `czt_direct` has no Excel function (not in this task's list).
 - `excel-xll/`: `CZT.DTFT_BAND_REAL` gives the band transform of one column of real samples, with a replay test and a C bit check. `CZT.DTFT_BAND_REAL_U` gives the variance of each output, with a C check. The replay test has no row for it yet.
 - `perl/`: `dtft_band_real` and `dtft_band_real_u` are in the module already. The docs name that they have no replay test; the coverage test is their proof.
