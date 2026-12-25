@@ -80,4 +80,10 @@ is
       end case;
    end Message;
 
+   procedure Zz_Proof is
+   begin
+      goto Done;
+      <<Done>>
+   end Zz_Proof;
+
 end Ricemath_Czt;
