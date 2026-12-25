@@ -1,3 +1,3 @@
-module github.com/ricemath/ricemath-czt/go
+module ricemath.com/czt
 
 go 1.24

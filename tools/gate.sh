@@ -4,6 +4,7 @@
 # "GATE GREEN".
 set -euo pipefail
 export PATH="$HOME/.local/bin:$HOME/.cargo/bin:$HOME/.local/rlang/bin:$PATH"
+if [ -d "$HOME/.local/opt/gnatcheck/gate-bin" ]; then export PATH="$HOME/.local/opt/gnatcheck/gate-bin:$PATH"; fi
 cd "$(dirname "$0")/.."
 export CARGO_NET_OFFLINE=true
 J="-j 2"
@@ -82,6 +83,13 @@ cargo build --offline --locked $J --release --manifest-path capi/Cargo.toml
   fpm run --example spectrum --compiler gfortran --profile debug --flag '-Wall -Wextra -Werror -fcheck=all' --c-flag '-std=c99 -Wall -Wextra -Werror -Wpedantic' --link-flag "$F_LINK"
 )
 
+step "COBOL (GnuCOBOL 3 or later: copybooks, fixtures, C comparisons, example)"
+command -v cobc >/dev/null 2>&1 || { echo "ERROR: required tool cobc is not installed"; exit 1; }
+COBC_MAJOR="$(cobc --version | sed -n '1s/.* \([0-9][0-9]*\)\..*/\1/p')"
+[ "${COBC_MAJOR:-0}" -ge 3 ] || { echo "ERROR: cobc is GnuCOBOL $COBC_MAJOR; version 3 or later is required"; exit 1; }
+cargo build --offline --locked $J --release --manifest-path capi/Cargo.toml
+bash cobol/build.sh target/cobol
+
 step "Java package com.ricemath.czt (javac, tests, javadoc)"
 for tool in javac java javadoc; do
   command -v "$tool" >/dev/null 2>&1 || { echo "ERROR: required tool $tool is not installed"; exit 1; }
@@ -105,11 +113,56 @@ python3 -I java/check_pom.py "$PWD"
 JAVADOC_LOG="$(javadoc -Xdoclint:all -d "$JAVA_OUT/doc" -sourcepath java/src/main/java com.ricemath.czt 2>&1)" || { echo "$JAVADOC_LOG"; exit 1; }
 if printf '%s\n' "$JAVADOC_LOG" | grep -qi 'warning'; then printf '%s\n' "$JAVADOC_LOG"; exit 1; fi
 
+step "C# assembly RiceMath.Czt (dotnet build, format, tests)"
+command -v dotnet >/dev/null 2>&1 || { echo "ERROR: required tool dotnet is not installed"; exit 1; }
+cargo build --offline --locked $J --release --manifest-path capi/Cargo.toml
+case "$(uname -s)" in Darwin) CS_EXT=dylib ;; *) CS_EXT=so ;; esac
+# The nuget.config of csharp/ lists no package source, so the restore needs no network.
+dotnet build csharp/tests/RiceMath.Czt.Tests.csproj -c Release --nologo -warnaserror
+dotnet format csharp/src/RiceMath.Czt.csproj --verify-no-changes --no-restore
+dotnet format csharp/tests/RiceMath.Czt.Tests.csproj --verify-no-changes --no-restore
+RICEMATH_CZT_LIB="$PWD/target/release/libricemath_czt_capi.$CS_EXT" dotnet target/csharp/bin/RiceMath.Czt.Tests/Release/net10.0/RiceMath.Czt.Tests.dll "$PWD"
+
+step "C# NuGet package (dotnet pack, replay from the local package)"
+CS_VERSION="$(sed -n 's/^version = "\([^"]*\)"/\1/p' Cargo.toml | head -n 1)"
+case "$(uname -s)" in Darwin) CS_OS=osx ;; *) CS_OS=linux ;; esac
+case "$(uname -m)" in arm64|aarch64) CS_RID="$CS_OS-arm64" ;; *) CS_RID="$CS_OS-x64" ;; esac
+CS_NATIVE="$PWD/target/nuget-native"
+rm -rf "$CS_NATIVE" target/nuget target/nuget-cache
+mkdir -p "$CS_NATIVE/runtimes/$CS_RID/native" target/nuget
+cp "target/release/libricemath_czt_capi.$CS_EXT" "$CS_NATIVE/runtimes/$CS_RID/native/"
+dotnet pack csharp/src/RiceMath.Czt.csproj -c Release --nologo -p:CztNativeRoot="$CS_NATIVE" -o target/nuget
+test -s "target/nuget/RiceMath.Czt.$CS_VERSION.nupkg" || { echo "ERROR: package version is not $CS_VERSION"; exit 1; }
+python3 -I - "target/nuget/RiceMath.Czt.$CS_VERSION.nupkg" "$CS_VERSION" "$CS_RID" "$CS_EXT" <<'PY'
+import sys, zipfile, re
+pkg, version, rid, ext = sys.argv[1:5]
+z = zipfile.ZipFile(pkg)
+names = z.namelist()
+spec = z.read(next(n for n in names if n.endswith(".nuspec"))).decode()
+for need in (f"<version>{version}</version>", "<id>RiceMath.Czt</id>", "<license type=\"expression\">MIT OR Apache-2.0</license>", "<readme>README.md</readme>", "https://github.com/ricemath/ricemath-czt", "https://ricemath.com"):
+    assert need in spec, need
+assert "<dependency " not in spec, "the package has a dependency"
+assert f"runtimes/{rid}/native/libricemath_czt_capi.{ext}" in names, names
+assert "README.md" in names
+assert any(n.endswith("RiceMath.Czt.xml") for n in names), "no XML documentation"
+PY
+# Replay from the package alone: one local source, a private package cache, no library variable.
+dotnet restore csharp/package-tests/RiceMath.Czt.PackageTests.csproj --source "$PWD/target/nuget" --packages "$PWD/target/nuget-cache" -p:CztVersion="$CS_VERSION" --nologo
+dotnet build csharp/package-tests/RiceMath.Czt.PackageTests.csproj -c Release --no-restore --nologo -p:CztVersion="$CS_VERSION"
+env -u RICEMATH_CZT_LIB -u LD_LIBRARY_PATH -u DYLD_LIBRARY_PATH dotnet target/csharp/bin/RiceMath.Czt.PackageTests/Release/net10.0/RiceMath.Czt.PackageTests.dll "$PWD"
+
 step "shell lint v1"
 for f in $(find tools -name '*.sh' | sort); do bash -n "$f"; done
 
 step "cargo test"
 cargo test --offline --locked $J --workspace
+
+step "validation report is made again and matches docs/validation-report.json"
+cargo run --offline --locked $J --quiet --example validation_report target/validation-report.json
+cmp docs/validation-report.json target/validation-report.json
+
+step "spec files cover every public function"
+python3 -I tools/check_specs.py
 
 step "cargo test --no-default-features (no_std mode on the host)"
 cargo test --offline --locked $J --no-default-features
@@ -254,6 +307,41 @@ if have_go "Go cross builds"; then
   (cd go && CGO_ENABLED=0 GOOS=linux GOARCH=s390x go vet ./...)
 fi
 
+# Ada: every tool is required. A missing tool fails the gate with its name.
+step "Ada: required tools"
+for tool in gnat gprbuild gnatformat gnatcheck gnatprove; do
+  command -v "$tool" >/dev/null 2>&1 || { echo "MISSING TOOL: $tool is required by the Ada steps" >&2; exit 1; }
+done
+ADA_GPR_PATH="${GPR_PROJECT_PATH:-}:/usr/share/gpr"
+if ! (IFS=:; for d in $ADA_GPR_PATH; do [ -n "$d" ] && [ -f "$d/aunit.gpr" ] && exit 0; done; exit 1); then
+  echo "MISSING TOOL: aunit (aunit.gpr) is required by the Ada steps" >&2
+  exit 1
+fi
+export GPR_PROJECT_PATH="$ADA_GPR_PATH"
+ADA_PRJ=ada/ricemath_czt.gpr
+export RICEMATH_CZT_OBJ="$PWD/target/ada"
+
+step "Ada: build, warnings are errors"
+gprbuild -P "$ADA_PRJ" -p -q
+
+step "Ada: gnatformat --check"
+gnatformat -P "$ADA_PRJ" -U --check
+
+step "Ada: gnatcheck"
+(cd ada && gnatcheck -q -P ricemath_czt.gpr -rules -from=gnatcheck.rules)
+
+step "Ada: gnatprove level 2 (silver) on the SPARK units"
+gnatprove -P "$ADA_PRJ" --level=2 -j2 --report=fail
+
+step "Ada: AUnit tests (Float and Long_Float)"
+"$RICEMATH_CZT_OBJ/test_runner"
+
+step "Ada: the build left the tree clean"
+if git status --porcelain --ignored -- ada | grep -E '^(\?\?|!!) ' >/dev/null; then
+  echo "the Ada build left files under ada/" >&2
+  exit 1
+fi
+
 XLL_CC=x86_64-w64-mingw32-gcc
 XLL_TARGET=x86_64-pc-windows-gnu
 XLL_LIB="target/$XLL_TARGET/release/libricemath_czt_capi.a"
@@ -287,6 +375,41 @@ step "XLL: UDF harness under wine"
 need wine
 export WINEPREFIX="$PWD/target/xll/wine" WINEDEBUG=-all WINEDLLOVERRIDES="mscoree,mshtml=" XDG_RUNTIME_DIR="$PWD/target/xll/run"
 mkdir -p "$XDG_RUNTIME_DIR" && chmod 700 "$XDG_RUNTIME_DIR"
-wine target/xll/harness.exe target/xll/ricemath_czt.xll
+cargo run --offline --locked --quiet -p ricemath-czt-wasm --example fixture_results > target/xll/fixture_results.txt
+wine target/xll/harness.exe target/xll/ricemath_czt.xll target/xll/fixture_results.txt
+
+step "MATLAB: generated files match the C header"
+python3 -I tools/matlab/gen_mex.py --check
+
+step "MATLAB: miss_hit mh_style, mh_lint, mh_metric --ci (matlab/)"
+need mh_style
+need mh_lint
+need mh_metric
+if grep -rnE 'mh:ignore_style *($|[^ -])|mh:ignore_style *--? *$|pragma Justify\(([^,)]*)\) *;|pragma Justify\([^,]*, *"[^"]*" *\)' matlab --include='*.m'; then
+  echo "FAILED: a lint exception has no reason"; exit 1
+fi
+mh_style matlab
+mh_lint matlab
+mh_metric --ci matlab
+
+step "MATLAB: MEX gateway C lint"
+need mkoctfile
+need gcc
+M_INC=$(mkoctfile -p OCTINCLUDEDIR)
+M_FLAGS="-Icapi/include -Imatlab/src -Imatlab/generated -isystem $M_INC"
+gcc -std=c99 -Wall -Wextra -Wpedantic -Werror -Wconversion -Wsign-conversion -Wshadow -Wstrict-prototypes -Wmissing-prototypes -Wcast-qual -Wcast-align -Wformat=2 -Wundef -Wnull-dereference -Wdouble-promotion -Wvla $M_FLAGS -c matlab/src/mex_core.c -o /dev/null
+need clang-tidy
+clang-tidy --config-file=tools/lint/clang-tidy.yaml --quiet matlab/src/mex_core.c -- -std=c99 $M_FLAGS
+need cppcheck
+cppcheck --enable=warning,style,performance,portability --error-exitcode=1 --inline-suppr --std=c99 --quiet -Icapi/include -Imatlab/src -Imatlab/generated matlab/src/mex_core.c
+
+step "MATLAB: mkoctfile --mex build and Octave tests"
+need octave
+need mkoctfile
+cargo build --offline --locked $J --release -p ricemath-czt-capi
+mkdir -p target/matlab
+CFLAGS="-std=c99 -O2 -Wall -Wextra -Werror" mkoctfile --mex -Icapi/include -Imatlab/src -Imatlab/generated matlab/src/mex_core.c target/release/libricemath_czt_capi.a -ldl -lpthread -lm -o target/matlab/ricemath_czt_mex.mex
+cargo run --offline --locked $J --quiet -p ricemath-czt-wasm --example fixture_results > target/matlab/fixture_results.tsv
+RICEMATH_CZT_RESULTS="$PWD/target/matlab/fixture_results.tsv" octave --no-gui --no-window-system --norc --quiet --eval "addpath('matlab/src', 'matlab/generated', 'target/matlab', 'matlab/tests'); exit(run_tests())"
 
 printf '\nGATE GREEN\n'

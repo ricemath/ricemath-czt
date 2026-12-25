@@ -1,6 +1,6 @@
 [package]
 name = "ricemath-czt"
-version = "0.0.0"
+version = "0.1.0"
 edition = "2024"
 rust-version = "1.85"
 description = "Chirp z-transform for f32 and f64: the spectrum on any arc or spiral of the z-plane, and a zoom into one frequency band with as many points as you want. no_std, no allocation, bit-identical on every platform through libm."
@@ -9,8 +9,7 @@ readme = "README.md"
 keywords = ["czt", "zoom-fft", "chirp-z", "spectrum", "no-std"]
 categories = ["science", "mathematics", "no-std"]
 repository = "https://github.com/ricemath/ricemath-czt"
-# Guard: refuses `cargo publish`. The owner removes it for the first publish of the name.
-publish = false
+include = ["/src/**", "/tests/**", "/examples/**", "/README.md", "/LICENSE-MIT", "/LICENSE-APACHE", "/NOTICE", "/PROVENANCE.md", "/CHANGELOG.md", "/CITATION.cff", "/Cargo.toml"]
 
 [lib]
 name = "ricemath_czt"

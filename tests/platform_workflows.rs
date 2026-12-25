@@ -2,9 +2,6 @@
 use std::{fs, path::Path, process::Command};
 
 #[cfg(test)]
-const SHARED_REVISION: &str = "cf8d8115f098bbce09c3b430c688cb653932723a";
-
-#[cfg(test)]
 fn root() -> &'static Path {
     Path::new(env!("CARGO_MANIFEST_DIR"))
 }
@@ -36,19 +33,17 @@ fn given_workflows_when_read_then_shared_calls_use_package_names() {
         ),
     ] {
         let text = fs::read_to_string(root().join(".github/workflows").join(file)).unwrap();
-        assert!(text.contains(&format!(
-            "uses: ricemath/ricemath-beams/.github/workflows/{shared}@{SHARED_REVISION}"
-        )));
+        assert!(text.contains(&format!("uses: ./.github/workflows/{shared}")));
         for input in inputs {
             assert!(text.lines().any(|line| line.trim() == input), "{input}");
         }
-        assert!(text.contains("tags: ['v*']"));
+        assert!(text.contains("tags: ['v*']") || file == "wheels.yml");
+        assert!(!text.contains("publish") || file == "wheels.yml");
         assert!(text.contains("workflow_dispatch:"));
         assert!(!text.contains("push: { branches:"));
-        assert!(!text.contains("publish"));
         assert!(!text.contains("macos-13"));
         assert!(!text.contains("macos-14"));
-        assert!(!text.contains("runs-on:"));
+        assert!(!text.contains("runs-on:") || file == "wheels.yml");
     }
 }
 
@@ -142,4 +137,59 @@ fn given_pom_when_read_then_it_has_central_fields_and_the_cargo_version() {
     }
     assert!(pom.contains(&format!("<version>{version}</version>")));
     assert!(!pom.contains("<dependencies>"));
+}
+
+#[test]
+fn given_release_files_when_read_then_version_is_0_1_0_and_root_may_publish() {
+    let cargo = fs::read_to_string(root().join("Cargo.toml")).unwrap();
+    assert!(cargo.contains("version = \"0.1.0\""));
+    assert!(!cargo.contains("publish = false"));
+    assert!(cargo.contains("include = [\"/src/**\""));
+    let lock = fs::read_to_string(root().join("Cargo.lock")).unwrap();
+    assert!(!lock.contains("version = \"0.0.0\""));
+    let log = fs::read_to_string(root().join("CHANGELOG.md")).unwrap();
+    assert!(log.contains("## 0.1.0 - 2026-12-24"));
+}
+
+#[test]
+fn given_wheels_workflow_when_read_then_py_tag_publishes_to_pypi() {
+    let text = fs::read_to_string(root().join(".github/workflows/wheels.yml")).unwrap();
+    assert!(text.contains("tags: ['py-v*']"));
+    assert!(!text.contains("tags: ['v*']"));
+    assert!(text.contains("name: publish"));
+    assert!(text.contains("needs: platform-wheels"));
+    assert!(text.contains("if: startsWith(github.ref, 'refs/tags/py-v')"));
+    assert!(text.contains("environment: pypi"));
+    assert!(text.contains("id-token: write"));
+    assert_eq!(text.matches("runs-on:").count(), 1);
+}
+
+#[test]
+fn given_workflows_when_read_then_uses_lines_are_local_or_pinned_to_a_full_commit() {
+    let mut count = 0;
+    for entry in fs::read_dir(root().join(".github/workflows")).unwrap() {
+        let path = entry.unwrap().path();
+        if path.extension().is_none_or(|e| e != "yml") {
+            continue;
+        }
+        let text = fs::read_to_string(&path).unwrap();
+        for line in text.lines() {
+            let Some((_, action)) = line.split_once("uses:") else {
+                continue;
+            };
+            let action = action.trim();
+            count += 1;
+            assert!(!action.contains("ricemath"), "{path:?}: {line}");
+            if action.starts_with("./") {
+                continue;
+            }
+            let (_, id) = action.split_once('@').expect(line);
+            let id = id.split_whitespace().next().unwrap();
+            assert!(
+                id.len() == 40 && id.bytes().all(|b| b.is_ascii_hexdigit()),
+                "{path:?}: {line}"
+            );
+        }
+    }
+    assert!(count >= 10);
 }

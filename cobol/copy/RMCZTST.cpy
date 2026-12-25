@@ -1,0 +1,7 @@
+      *> Status codes of ricemath_czt.h (RM_CZT_STATUS_*).
+       78 RM-CZT-STATUS-OK            VALUE 0.
+       78 RM-CZT-STATUS-INVALID-INPUT VALUE 1.
+       78 RM-CZT-STATUS-LENGTH        VALUE 2.
+       78 RM-CZT-STATUS-OVERFLOW      VALUE 3.
+       78 RM-CZT-STATUS-NULL-POINTER  VALUE 4.
+       78 RM-CZT-STATUS-INTERNAL      VALUE 5.

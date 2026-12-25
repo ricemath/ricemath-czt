@@ -4,7 +4,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "pyrmathczt"
-version = "0.0.0"
+version = "0.1.0"
 description = "Chirp z-transform and zoom FFT over the ricemath-czt C library."
 readme = "README.md"
 requires-python = ">=3.10"

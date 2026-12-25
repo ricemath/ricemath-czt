@@ -1,0 +1,13 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <UseAppHost>false</UseAppHost>
+    <IsPackable>false</IsPackable>
+    <RootNamespace>RiceMath.Czt.Tests</RootNamespace>
+    <CztVersion Condition="'$(CztVersion)' == ''">0.1.0</CztVersion>
+  </PropertyGroup>
+  <ItemGroup>
+    <Compile Include="../tests/Program.cs" />
+    <PackageReference Include="RiceMath.Czt" Version="$(CztVersion)" />
+  </ItemGroup>
+</Project>

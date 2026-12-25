@@ -2,7 +2,14 @@
 
 ## Unreleased
 
+- The test and wheel workflows call `platform-tests.yml` and `platform-wheels.yml` of this repository, and a test checks every `uses:` line.
+- `spec/`: one spec file for each public function (source, formula, range, citations, validation), checked by `tools/check_specs.py`.
+- `examples/validation_report.rs` makes `docs/validation-report.json`, the measured error of each fixture function; the gate makes it again and compares.
+
+## 0.1.0 - 2026-12-24
+
 - Faster fast transform: the sine and cosine of the twiddles are computed once per 64 twiddles, not once per butterfly. The results are bit-identical.
+- `cobol/`: GnuCOBOL copybooks and CALL examples for all C functions in both precisions, with a pointer entry shim for the calls GnuCOBOL cannot make, fixture and C-result tests, and a user page.
 - `fortran/`: iso_c_binding module for all C functions in both precisions, with optional uncertainty and status errors.
 - Prebuilt C library archives for Linux, macOS and Windows (x86_64 and aarch64) on each `v*` or `c-v*` tag.
 - `java/`: Maven jar `com.ricemath:ricemath-czt` with the C library for six platforms, and the workflow `maven.yml` that publishes on a `v*` tag.
@@ -26,5 +33,8 @@
 - Seed: `czt_direct`, type `Complex`, the error type, the fixtures and the gate.
 
 ## Unreleased
+
+- `spec/`: one spec file for each public function (source, formula, range, citations, validation), checked by `tools/check_specs.py`.
+- `examples/validation_report.rs` makes `docs/validation-report.json`, the measured error of each fixture function; the gate makes it again and compares.
 
 - `capi/`: C library `ricemath-czt-capi` with the header `capi/include/ricemath_czt.h` and `docs/c-api.md`.

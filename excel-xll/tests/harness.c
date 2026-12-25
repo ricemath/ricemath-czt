@@ -1,5 +1,6 @@
 /* Console harness of the XLL: plays the part of Excel (exports MdCallBack12), loads the XLL, checks the
- * registration and calls each UDF. Usage: harness <xll path> [more arguments are ignored]. */
+ * registration and calls each UDF. Usage: harness <xll path> [results file]. */
+#include <stddef.h>
 #include <stdint.h>
 #include <stdio.h>
 #include <stdlib.h>
@@ -10,6 +11,7 @@
 #include "xll_abi.h"
 
 #define MAX_CALLS 64U
+#define BIG_SCRATCH 512U
 
 typedef struct registered {
     char procedure[64];
@@ -118,6 +120,8 @@ static int same_bits(const XLOPER12 *result, const rm_czt_complex64 *want, size_
     return 1;
 }
 
+#include "replay.c" // NOLINT(bugprone-suspicious-include)
+
 static void fill_source(size_t samples)
 {
     size_t i;
@@ -131,6 +135,33 @@ static void fill_source(size_t samples)
     g_source_array.val.array.rows = (int32_t)samples;
     g_source_array.val.array.columns = 2;
     g_source_array.xltype = xltypeMulti;
+}
+
+/* The C functions of the header in scope (f64, no callback) and the C functions that the rows of udf_list.h call. */
+static const char *const g_in_scope[] = {
+    "rm_czt_czt_direct", "rm_czt_czt_scratch_len", "rm_czt_czt", "rm_czt_czt_batch", "rm_czt_czt_spiral",
+    "rm_czt_band_frequencies", "rm_czt_zoom_fft", "rm_czt_frft", "rm_czt_frft_inverse", "rm_czt_dtft_band",
+    "rm_czt_czt_u", "rm_czt_frft_u", "rm_czt_dtft_band_u", "rm_czt_zoom_fft_u", "rm_czt_amplitude_phase_u"};
+static const char *const g_with_rows[] = {
+#define UDF(u_name, u_cfn, u_id, u_shape, u_types, u_args, u_help, u_arg_help) #u_cfn,
+#include "udf_list.h"
+#undef UDF
+};
+
+static void check_exports_have_rows(void)
+{
+    size_t i;
+    size_t k;
+    for (i = 0; i < sizeof g_in_scope / sizeof g_in_scope[0]; i++) {
+        int found = 0;
+        for (k = 0; k < sizeof g_with_rows / sizeof g_with_rows[0]; k++) {
+            found = found || strcmp(g_in_scope[i], g_with_rows[k]) == 0;
+        }
+        if (!found) {
+            (void)printf("FAIL: the C export %s has no UDF row\n", g_in_scope[i]);
+            g_failures++;
+        }
+    }
 }
 
 static void check_registration(HMODULE xll)
@@ -156,6 +187,7 @@ static void check_registration(HMODULE xll)
 #include "udf_list.h"
 #undef UDF
     check(index == g_register_count, "each row is registered once");
+    check_exports_have_rows();
 }
 
 static void check_udfs(HMODULE xll)
@@ -241,6 +273,237 @@ static void check_udfs(HMODULE xll)
     }
 }
 
+/* The numbers of `result` are exactly `want` (row by row), in `count` cells. */
+static int same_flat(const XLOPER12 *result, const double *want, size_t count)
+{
+    size_t i;
+    if (result == NULL || (result->xltype & xltypeMask) != xltypeMulti ||
+        (size_t)result->val.array.rows * (size_t)result->val.array.columns != count) {
+        return 0;
+    }
+    for (i = 0; i < count; i++) {
+        if (bits(result->val.array.lparray[i].val.num) != bits(want[i])) {
+            return 0;
+        }
+    }
+    return 1;
+}
+
+static void unc_flat(const rm_czt_complex64 *out, const rm_czt_variance64 *var, size_t rows, double *flat)
+{
+    size_t i;
+    for (i = 0; i < rows; i++) {
+        flat[5U * i] = out[i].re;
+        flat[5U * i + 1U] = out[i].im;
+        flat[5U * i + 2U] = var[i].re;
+        flat[5U * i + 3U] = var[i].im;
+        flat[5U * i + 4U] = var[i].cov;
+    }
+}
+
+static FARPROC need_proc(HMODULE xll, const char *name)
+{
+    FARPROC address = GetProcAddress(xll, name);
+    if (address == NULL) {
+        (void)printf("FAIL: %s is not exported\n", name);
+        g_failures++;
+    }
+    return address;
+}
+
+typedef XLOPER12 *(*udf_frft)(XLOPER12 *, double, double);
+typedef XLOPER12 *(*udf_one)(XLOPER12 *);
+typedef XLOPER12 *(*udf_two)(XLOPER12 *, XLOPER12 *);
+typedef XLOPER12 *(*udf_unc_czt)(XLOPER12 *, XLOPER12 *, double, double, double);
+typedef XLOPER12 *(*udf_unc_frft)(XLOPER12 *, XLOPER12 *, double, double);
+typedef XLOPER12 *(*udf_unc_zoom)(XLOPER12 *, XLOPER12 *, double, double, double, double, double);
+
+#define NEW_N ((size_t)4U)
+#define NEW_M ((size_t)3U)
+
+static rm_czt_complex64 g_in[NEW_N];
+static double g_sd_flat[2U * NEW_N];
+static rm_czt_complex64 g_sd[NEW_N];
+static rm_czt_complex64 g_want_c[NEW_N];
+static rm_czt_variance64 g_want_v[NEW_N];
+static rm_czt_complex64 g_scratch[BIG_SCRATCH];
+static double g_flat[5U * NEW_N];
+
+static void check_spectrum_udfs(HMODULE xll)
+{
+    rm_czt_detail detail;
+    udf_frft frft = NULL;
+    udf_one inverse = NULL;
+    udf_direct band = NULL;
+    udf_spiral spiral = NULL;
+    rm_czt_complex64 a = {1.0, 0.0};
+    rm_czt_complex64 w = {0.5, -0.5};
+    const double a_cells[2] = {1.0, 0.0};
+    double w_cells[2] = {0.5, -0.5};
+    FARPROC p_frft = need_proc(xll, "xll_frft");
+    FARPROC p_inverse = need_proc(xll, "xll_frft_inverse");
+    FARPROC p_band = need_proc(xll, "xll_dtft_band");
+    FARPROC p_spiral = need_proc(xll, "xll_czt_spiral");
+
+    if (p_frft == NULL || p_inverse == NULL || p_band == NULL || p_spiral == NULL) {
+        return;
+    }
+    load_proc((void *)&frft, p_frft);
+    load_proc((void *)&inverse, p_inverse);
+    load_proc((void *)&band, p_band);
+    load_proc((void *)&spiral, p_spiral);
+
+    check(rm_czt_frft(g_in, NEW_N, 0.25, g_want_c, NEW_M, g_scratch, BIG_SCRATCH, &detail) == RM_CZT_STATUS_OK,
+          "C frft runs");
+    check(same_bits(frft(&g_source_array, 0.25, 3.0), g_want_c, NEW_M), "CZT.FRFT bits equal the C function");
+    check(is_error(frft(&g_source_array, 0.25, 0.0), xlerrNum), "CZT.FRFT m 0 gives #NUM!");
+
+    check(rm_czt_frft_inverse(g_in, NEW_N, g_want_c, NEW_N, g_scratch, BIG_SCRATCH, &detail) == RM_CZT_STATUS_OK,
+          "C frft_inverse runs");
+    check(same_bits(inverse(&g_source_array), g_want_c, NEW_N), "CZT.FRFT_INVERSE bits equal the C function");
+
+    check(rm_czt_dtft_band(g_in, NEW_N, 0.1, 0.05, g_want_c, NEW_M, g_scratch, BIG_SCRATCH, &detail) ==
+              RM_CZT_STATUS_OK,
+          "C dtft_band runs");
+    check(same_bits(band(&g_source_array, 0.1, 0.05, 3.0), g_want_c, NEW_M), "CZT.DTFT_BAND bits equal the C function");
+    check(is_error(band(&g_source_array, 0.1, 2.0, 3.0), xlerrNum), "CZT.DTFT_BAND step 2 gives #NUM!");
+
+    check(rm_czt_czt_spiral(g_in, NEW_N, a, w, g_want_c, NEW_M, g_scratch, BIG_SCRATCH, &detail) == RM_CZT_STATUS_OK,
+          "C czt_spiral runs");
+    make_array(1, a_cells, 2U, 2U);
+    make_array(2, w_cells, 2U, 2U);
+    check(same_bits(spiral(&g_source_array, &g_replay_arrays[1], &g_replay_arrays[2], 3.0), g_want_c, NEW_M),
+          "CZT.CZT_SPIRAL bits equal the C function");
+    w_cells[0] = 0.0;
+    w_cells[1] = 0.0;
+    make_array(2, w_cells, 2U, 2U);
+    check(is_error(spiral(&g_source_array, &g_replay_arrays[1], &g_replay_arrays[2], 3.0), xlerrNum),
+          "CZT.CZT_SPIRAL w 0 gives #NUM!");
+}
+
+static void check_zoom_udfs(HMODULE xll)
+{
+    rm_czt_detail detail;
+    udf_band band = NULL;
+    udf_zoom zoom = NULL;
+    udf_two amp = NULL;
+    const double real_in[NEW_N] = {1.0, 0.0, -1.0, 0.0};
+    double freqs[NEW_M];
+    rm_czt_complex64 value = {3.0, 4.0};
+    rm_czt_variance64 variance = {0.1, 0.2, 0.05};
+    double pair[2];
+    const double value_cells[2] = {3.0, 4.0};
+    const double variance_cells[3] = {0.1, 0.2, 0.05};
+    FARPROC p_band = need_proc(xll, "xll_band_frequencies");
+    FARPROC p_zoom = need_proc(xll, "xll_zoom_fft");
+    FARPROC p_amp = need_proc(xll, "xll_amplitude_phase_u");
+
+    if (p_band == NULL || p_zoom == NULL || p_amp == NULL) {
+        return;
+    }
+    load_proc((void *)&band, p_band);
+    load_proc((void *)&zoom, p_zoom);
+    load_proc((void *)&amp, p_amp);
+
+    check(rm_czt_band_frequencies(0.5, 1.5, 1, freqs, NEW_M, &detail) == RM_CZT_STATUS_OK, "C band_frequencies runs");
+    check(same_flat(band(0.5, 1.5, 3.0, 1.0), freqs, NEW_M), "CZT.BAND_FREQUENCIES bits equal the C function");
+    check(is_error(band(1.5, 0.5, 3.0, 1.0), xlerrNum), "CZT.BAND_FREQUENCIES low above high gives #NUM!");
+
+    make_array(1, real_in, NEW_N, 1U);
+    check(rm_czt_zoom_fft(real_in, NEW_N, 0.5, 1.5, 4.0, 1, g_want_c, NEW_M, g_scratch, BIG_SCRATCH, &detail) ==
+              RM_CZT_STATUS_OK,
+          "C zoom_fft runs");
+    check(same_bits(zoom(&g_replay_arrays[1], 0.5, 1.5, 4.0, 3.0, 1.0), g_want_c, NEW_M),
+          "CZT.ZOOM_FFT bits equal the C function");
+    check(is_error(zoom(&g_replay_arrays[1], 0.5, 1.5, 4.0, 0.0, 1.0), xlerrNum), "CZT.ZOOM_FFT m 0 gives #NUM!");
+
+    check(rm_czt_amplitude_phase_u(value, variance, &pair[0], &pair[1], &detail) == RM_CZT_STATUS_OK,
+          "C amplitude_phase_u runs");
+    make_array(1, value_cells, 2U, 2U);
+    make_array(2, variance_cells, 3U, 3U);
+    check(same_flat(amp(&g_replay_arrays[1], &g_replay_arrays[2]), pair, 2U),
+          "CZT.AMPLITUDE_PHASE_U bits equal the C function");
+    check(is_error(amp(&g_replay_arrays[1], &g_replay_arrays[1]), xlerrValue),
+          "CZT.AMPLITUDE_PHASE_U with 2 variance cells gives #VALUE!");
+}
+
+static void check_uncertainty_udfs(HMODULE xll)
+{
+    rm_czt_detail detail;
+    udf_unc_czt unc_czt = NULL;
+    udf_unc_czt unc_band = NULL;
+    udf_unc_frft unc_frft = NULL;
+    udf_unc_zoom unc_zoom = NULL;
+    const double real_in[NEW_N] = {1.0, 0.0, -1.0, 0.0};
+    const double real_sd[NEW_N] = {0.1, 0.1, 0.1, 0.1};
+    FARPROC p_czt = need_proc(xll, "xll_czt_u");
+    FARPROC p_band = need_proc(xll, "xll_dtft_band_u");
+    FARPROC p_frft = need_proc(xll, "xll_frft_u");
+    FARPROC p_zoom = need_proc(xll, "xll_zoom_fft_u");
+
+    if (p_czt == NULL || p_band == NULL || p_frft == NULL || p_zoom == NULL) {
+        return;
+    }
+    load_proc((void *)&unc_czt, p_czt);
+    load_proc((void *)&unc_band, p_band);
+    load_proc((void *)&unc_frft, p_frft);
+    load_proc((void *)&unc_zoom, p_zoom);
+    make_array(1, g_sd_flat, 2U * NEW_N, 2U);
+
+    check(rm_czt_czt_u(g_in, NEW_N, g_sd, NEW_N, 0.1, 0.05, g_want_c, NEW_M, g_want_v, NEW_M, g_scratch,
+                       BIG_SCRATCH, &detail) == RM_CZT_STATUS_OK,
+          "C czt_u runs");
+    unc_flat(g_want_c, g_want_v, NEW_M, g_flat);
+    check(same_flat(unc_czt(&g_source_array, &g_replay_arrays[1], 0.1, 0.05, 3.0), g_flat, 5U * NEW_M),
+          "CZT.CZT_U bits equal the C function");
+    check(is_error(unc_czt(&g_source_array, &g_replay_arrays[1], 0.1, 2.0, 3.0), xlerrNum),
+          "CZT.CZT_U step 2 gives #NUM!");
+
+    check(rm_czt_dtft_band_u(g_in, NEW_N, g_sd, NEW_N, 0.1, 0.05, g_want_c, NEW_M, g_want_v, NEW_M, g_scratch,
+                             BIG_SCRATCH, &detail) == RM_CZT_STATUS_OK,
+          "C dtft_band_u runs");
+    unc_flat(g_want_c, g_want_v, NEW_M, g_flat);
+    check(same_flat(unc_band(&g_source_array, &g_replay_arrays[1], 0.1, 0.05, 3.0), g_flat, 5U * NEW_M),
+          "CZT.DTFT_BAND_U bits equal the C function");
+
+    check(rm_czt_frft_u(g_in, NEW_N, g_sd, NEW_N, 0.25, g_want_c, NEW_M, g_want_v, NEW_M, g_scratch, BIG_SCRATCH,
+                        &detail) == RM_CZT_STATUS_OK,
+          "C frft_u runs");
+    unc_flat(g_want_c, g_want_v, NEW_M, g_flat);
+    check(same_flat(unc_frft(&g_source_array, &g_replay_arrays[1], 0.25, 3.0), g_flat, 5U * NEW_M),
+          "CZT.FRFT_U bits equal the C function");
+
+    check(rm_czt_zoom_fft_u(real_in, NEW_N, real_sd, NEW_N, 0.5, 1.5, 4.0, 1, g_want_c, NEW_M, g_want_v, NEW_M,
+                            g_scratch, BIG_SCRATCH, &detail) == RM_CZT_STATUS_OK,
+          "C zoom_fft_u runs");
+    unc_flat(g_want_c, g_want_v, NEW_M, g_flat);
+    make_array(2, real_in, NEW_N, 1U);
+    make_array(0, real_sd, NEW_N, 1U);
+    check(same_flat(unc_zoom(&g_replay_arrays[2], &g_replay_arrays[0], 0.5, 1.5, 4.0, 3.0, 1.0), g_flat,
+                    5U * NEW_M),
+          "CZT.ZOOM_FFT_U bits equal the C function");
+}
+
+#include "docs.c" // NOLINT(bugprone-suspicious-include)
+
+/* One valid input for each new UDF: the bits equal the C function. */
+static void check_new_udfs(HMODULE xll)
+{
+    size_t i;
+    fill_source(NEW_N);
+    for (i = 0; i < NEW_N; i++) {
+        g_in[i].re = g_source[2U * i].val.num;
+        g_in[i].im = g_source[2U * i + 1U].val.num;
+        g_sd[i].re = 0.1;
+        g_sd[i].im = 0.2;
+        g_sd_flat[2U * i] = 0.1;
+        g_sd_flat[2U * i + 1U] = 0.2;
+    }
+    check_spectrum_udfs(xll);
+    check_zoom_udfs(xll);
+    check_uncertainty_udfs(xll);
+}
+
 int main(int argc, char **argv)
 {
     wchar_t path[MAX_PATH];
@@ -258,6 +521,13 @@ int main(int argc, char **argv)
     }
     check_registration(xll);
     check_udfs(xll);
+    check_new_udfs(xll);
+    run_docs_check(xll, "docs/excel-xll.md");
+    if (argc >= 3) {
+        run_replay(xll, argv[2]);
+    } else {
+        (void)puts("NOTE: no results file argument; the replay did not run");
+    }
     info = GetProcAddress(xll, "xlAddInManagerInfo12");
     check(info != NULL && GetProcAddress(xll, "xlAutoClose") != NULL, "xlAddInManagerInfo12 and xlAutoClose are exported");
     (void)printf("harness: %u rows registered, %d failures\n", (unsigned)g_register_count, g_failures);

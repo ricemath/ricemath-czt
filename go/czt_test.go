@@ -8,7 +8,7 @@ import (
 	"regexp"
 	"testing"
 
-	"github.com/ricemath/ricemath-czt/go/internal/fixture"
+	"ricemath.com/czt/internal/fixture"
 )
 
 func TestVersion(t *testing.T) {

@@ -1,0 +1,33 @@
+name: band_frequencies
+module: zoom
+status: implemented
+functions:
+  - band_frequencies
+signatures: |
+  pub fn band_frequencies<T: Float>(
+      low: T,
+      high: T,
+      include_high: bool,
+      out: &mut [T],
+  ) -> Result<(), Error>
+summary: "The list of equally spaced frequencies from low towards high that zoom_fft uses."
+fixture: tests/fixtures/values.tsv band_frequencies
+formula: "out[k] = low + (high - low) k / d, with d = m - 1 if include_high and d = m otherwise (m = out.len(), d at least 1); the last output is exactly high if include_high and m > 1."
+range_note: "low and high are finite and 0 <= low < high; an empty output does nothing; out is unchanged on error."
+citations:
+  - source: "none: the function does no computation (PROVENANCE.md lists no source for it)"
+    locator: "missing"
+    read: none
+validation:
+  - route: O
+    what: "band_frequencies rows of the fixture generator, replayed for f64 and f32"
+    test: tests/zoom.rs::zoom_and_frequencies_replay_every_fixture
+  - route: P
+    what: "frequency grid agrees at other sizes"
+    test: tests/zoom.rs::other_sizes_agree_with_direct_sums_and_frequency_grid
+  - route: P
+    what: "invalid arguments name the rule and keep the output"
+    test: tests/zoom.rs::invalid_arguments_name_the_rule_and_keep_output
+types:
+  - f64
+  - f32

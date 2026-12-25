@@ -17,7 +17,7 @@ See the [library page](docs/pages/functions.md) for plain-words explanations, dr
 
 ## Status
 
-Started. Nothing is published. `PLAN.md` lists the functions that follow.
+Started. The crate is public as 0.1.0. `PLAN.md` lists the functions that follow.
 
 ## Example
 
@@ -37,14 +37,24 @@ assert_eq!(out[0].re, 2.0);
 
 See [docs/fourier-extensions.md](docs/fourier-extensions.md) for formulas, buffer sizes and uncertainty rules.
 
+Each function has a spec file in `spec/`. The measured error against the fixtures is in `docs/validation-report.json`.
+
 ## C library
 
 `capi/` has a C library and a generated header. See `docs/c-api.md`.
+
+A pure Go port of every function is in `go/` (package `czt`, standard library only, `float32` and `float64`); see [docs/go.md](docs/go.md).
+A native Ada 2022 port of every function is in `ada/` (crate `ricemath_czt`, generic over the float type, errors as values).
+- [Excel XLL](docs/excel-xll.md)
+- MATLAB and Octave functions `ricemath.czt` over one MEX gateway: [docs/matlab.md](docs/matlab.md)
+- Perl module `Math::RiceMath::Czt` over the C library with FFI::Platypus: [docs/perl.md](docs/perl.md)
 
 ## JavaScript and TypeScript
 
 `wasm/` builds the local package `@ricemath/czt` for browsers and Node.
 See [wasm/js/README.md](wasm/js/README.md) for installation, functions and errors.
+
+- [Excel add-in](docs/excel.md)
 
 ## Python
 
@@ -63,3 +73,8 @@ MIT OR Apache-2.0. See `PROVENANCE.md` for the sources.
 
 Use the [Fortran module](fortran/README.md) for both precisions and optional uncertainties.
 The gate needs gfortran and fpm on PATH or in `$HOME/.local/rlang/bin`.
+
+## COBOL
+
+Use the [COBOL copybooks and examples](cobol/README.md) with GnuCOBOL 3 or later.
+The gate needs `cobc` on PATH.

@@ -1,0 +1,9 @@
+Name: ricemath-czt
+Version: 0.1.0
+Date: 2026-12-23
+Author: Kevin J. Rice
+Maintainer: Kevin J. Rice
+Title: Chirp Z transform functions
+Description: Chirp Z transform, zoom FFT, fractional Fourier transform and band functions with uncertainty. Each function calls the C library through one MEX file.
+License: MIT OR Apache-2.0
+Depends: octave (>= 8.0.0)
