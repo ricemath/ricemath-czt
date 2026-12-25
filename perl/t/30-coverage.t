@@ -9,9 +9,10 @@ use Test2::V0;
 # The test reads the source text only, so it runs without FFI::Platypus.
 
 # Header names that Perl does not offer, each with its reason.
-my %EXCEPTIONS = (
-    status_message => 'returns the text of a status code; Perl raises the error classes of Math::RiceMath::Czt::Error',
-);
+my %EXCEPTIONS
+    = ( status_message =>
+        'returns the text of a status code; Perl raises the error classes of Math::RiceMath::Czt::Error',
+    );
 
 sub read_text {
     my ($path) = @_;
@@ -58,7 +59,10 @@ is( [ missing_names( $header, $table ) ], [], 'every header function has a Perl 
 
 # The check itself: a header with one more name is reported by name.
 my $extra = $header . "\nint32_t rm_czt_no_such_function(void);\n";
-is( [ missing_names( $extra, $table ) ], ['no_such_function'], 'a missing name is reported by name' );
+is( [ missing_names( $extra, $table ) ],
+    ['no_such_function'],
+    'a missing name is reported by name'
+);
 
 for my $name ( sort keys %EXCEPTIONS ) {
     ok( length $EXCEPTIONS{$name}, "exception $name has a reason" );
