@@ -1,0 +1,1 @@
+- Plan: fix gate failure (Excel Node custom-functions test 'Missing expected exception'), then check perl/excel-xll dtft_band_real coverage per task.
