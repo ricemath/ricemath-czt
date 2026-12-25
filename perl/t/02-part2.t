@@ -243,7 +243,7 @@ is( Math::RiceMath::Czt::dtft_band_real( $xr, 0.1, 0.2, 4 ),
     Math::RiceMath::Czt::dtft_band_real_u( $xr, [ 0.1, 0.1, 0.1, 0.1 ], 0.1, 0.2, 4 )->{out},
     'dtft_band_real_u same bits'
 );
-ok( !eval { Math::RiceMath::Czt::dtft_band_real( $xr, 0.1, 2.0, 4 ); 1 },
+ok( dies { Math::RiceMath::Czt::dtft_band_real( $xr, 0.1, 2.0, 4 ) },
     'dtft_band_real with step 2 is an error'
 );
 

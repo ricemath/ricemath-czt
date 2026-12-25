@@ -30,7 +30,8 @@ sub header_base_names {
         $name =~ s/_f32\z//xms;
         $seen{$name} = 1;
     }
-    return sort keys %seen;
+    my @names = sort keys %seen;
+    return @names;
 }
 
 sub table_names {
