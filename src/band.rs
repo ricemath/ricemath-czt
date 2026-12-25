@@ -38,7 +38,7 @@ impl<T: Float> Sample<T> for T {
 /// # References
 ///
 /// Method: section `frft` of `docs/methods/band.md`. Kind: definition.
-/// - Bailey and others (1991), The Fractional Fourier Transform and Applications (see-also; not read by the authors of this crate; named as a see-also source only; locator: missing).
+/// - Bailey and others (1991), The Fractional Fourier Transform and Applications (see-also; not read by the authors of this crate; locator: missing).
 /// Note: The sum is the definition used here. It is not the optics transform.
 ///
 /// # Examples
@@ -79,7 +79,7 @@ pub fn frft<T: Float>(
 /// # References
 ///
 /// Method: section `frft_inverse` of `docs/methods/band.md`. Kind: derived.
-/// - Bailey and others (1991), The Fractional Fourier Transform and Applications (see-also; not read by the authors of this crate; named as a see-also source only; locator: missing).
+/// - Bailey and others (1991), The Fractional Fourier Transform and Applications (see-also; not read by the authors of this crate; locator: missing).
 ///
 /// # Examples
 /// ```

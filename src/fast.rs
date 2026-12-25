@@ -109,8 +109,8 @@ pub fn czt_scratch_len(n: usize, m: usize) -> Option<usize> {
 /// # References
 ///
 /// Method: section `czt` of `docs/methods/fast.md`. Kind: derived.
-/// - Rabiner and others (1969), The Chirp z-Transform Algorithm and Its Application (see-also; not read by the authors of this crate; named as a see-also source only; locator: missing).
-/// - Bluestein (1970), A linear filtering approach to the computation of discrete Fourier transform (see-also; not read by the authors of this crate; named as a see-also source only; locator: missing).
+/// - Rabiner and others (1969), The Chirp z-Transform Algorithm and Its Application (see-also; not read by the authors of this crate; locator: missing).
+/// - Bluestein (1970), A linear filtering approach to the computation of discrete Fourier transform (see-also; not read by the authors of this crate; locator: missing).
 /// Note: The spec names the sources as recalled, not read. The method section derives the algorithm from the defining sum, so the works are see-also. The code reduces the chirp phase in exact fixed point; the derivation is in exact arithmetic.
 ///
 /// # Examples

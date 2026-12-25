@@ -104,7 +104,7 @@ pub fn band_frequencies<T: Float>(
 /// # References
 ///
 /// Method: section `zoom_fft` of `docs/methods/zoom.md`. Kind: derived.
-/// - Bluestein (1970), A linear filtering approach to the computation of discrete Fourier transform (see-also; not read by the authors of this crate; named as a see-also source only; locator: missing).
+/// - Bluestein (1970), A linear filtering approach to the computation of discrete Fourier transform (see-also; not read by the authors of this crate; locator: missing).
 ///
 /// # Examples
 /// ```

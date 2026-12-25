@@ -283,7 +283,7 @@ def read_words(read: str) -> str:
     return {
         "direct": "read directly by the authors of this crate",
         "via": "known through another work that was read",
-        "none": "not read by the authors of this crate; named as a see-also source only",
+        "none": "not read by the authors of this crate",
     }[read]
 
 
@@ -335,15 +335,17 @@ def refs_block(d: dict, name: str, entry: dict) -> list[str]:
     if entry["kind"] == "same-as":
         out.append(f"/// Same method as [`{entry['of']}`]; see there.")
         return out
-    sect = entry["method"].split("#")
+    sect = entry.get("method", "docs/methods/missing.md#missing").split("#")
     out.append(f"/// Method: section `{sect[1]}` of `{sect[0]}`. Kind: {entry['kind']}.")
     for ref in entry.get("refs", []):
+        if ref.get("work") not in works:
+            continue
         work = works[ref["work"]]
         first = work["authors"][0].split(",")[0]
         more = " and others" if len(work["authors"]) > 1 else ""
         out.append(
             f"/// - {first}{more} ({work['year']}), {work['title']}"
-            f" ({ref['role']}; {read_words(ref['read'])}; locator: {ref['locator']})."
+            f" ({ref.get('role')}; {read_words(ref.get('read', 'none'))}; locator: {ref.get('locator', 'missing')})."
         )
     if entry.get("note"):
         out.append(f"/// Note: {entry['note']}")

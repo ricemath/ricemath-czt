@@ -11,8 +11,8 @@ Bailey, D. H.; Swarztrauber, P. N. (1991). The Fractional Fourier Transform and 
 
 Publication data checked: Crossref register, 2026-12-25.
 
-- `frft`: not read by the authors of this crate; named as a see-also source only.
-- `frft_inverse`: not read by the authors of this crate; named as a see-also source only.
+- `frft`: not read by the authors of this crate.
+- `frft_inverse`: not read by the authors of this crate.
 
 ### bluestein1970
 
@@ -20,8 +20,8 @@ Bluestein, L. I. (1970). A linear filtering approach to the computation of discr
 
 Publication data checked: no.
 
-- `czt`: not read by the authors of this crate; named as a see-also source only.
-- `zoom_fft`: not read by the authors of this crate; named as a see-also source only.
+- `czt`: not read by the authors of this crate.
+- `zoom_fft`: not read by the authors of this crate.
 
 ### rabiner1969
 
@@ -29,9 +29,9 @@ Rabiner, L. R.; Schafer, R. W.; Rader, C. M. (1969). The Chirp z-Transform Algor
 
 Publication data checked: Crossref register, 2026-12-25.
 
-- `czt`: not read by the authors of this crate; named as a see-also source only.
-- `czt_direct`: not read by the authors of this crate; named as a see-also source only.
-- `czt_spiral`: not read by the authors of this crate; named as a see-also source only.
+- `czt`: not read by the authors of this crate.
+- `czt_direct`: not read by the authors of this crate.
+- `czt_spiral`: not read by the authors of this crate.
 
 ## Functions with a gap
 
