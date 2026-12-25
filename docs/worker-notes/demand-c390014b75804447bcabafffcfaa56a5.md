@@ -1,0 +1,4 @@
+- Plan: add dtft_band_real (and _U form if C has it) to excel/, perl/, excel-xll/ with tests; coverage tests; docs; CHANGELOG.
+- Started: reading AGENTS.md, PLAN.md, existing folder layout.
+- Finding: dtft_band_real already exists in excel/ (DTFT_BAND_REAL), perl/ (Czt.pm), excel-xll/ (harness.c). Checking tests/coverage.
+- XLL udf_list.h, Perl Czt.pm, Excel register.ts all have dtft_band_real already. Running coverage tests to confirm.
