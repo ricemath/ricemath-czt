@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- Excel (`excel/`): a coverage test reads the C header and fails when a function has no Excel function and no reasoned exception. `dtft_band_real` and `dtft_band_real_u` are exported already. Open: `czt_direct` has no Excel function (not in this task's list).
 - `excel-xll/`: `CZT.DTFT_BAND_REAL` gives the band transform of one column of real samples, with a replay test and a C bit check. `CZT.DTFT_BAND_REAL_U` gives the variance of each output, with a C check. The replay test has no row for it yet.
 - The test and wheel workflows call `platform-tests.yml` and `platform-wheels.yml` of this repository, and a test checks every `uses:` line.
 - `spec/`: one spec file for each public function (source, formula, range, citations, validation), checked by `tools/check_specs.py`.
