@@ -10,9 +10,9 @@ import argparse
 import os
 import re
 import shutil
-import subprocess
 import sys
 import tempfile
+from pathlib import Path
 
 PREFIX = "rm_czt_"
 HEADER_DIR = "capi/include"
@@ -28,7 +28,7 @@ EXTRA_WORDS = ("detail",)
 # Words that an exception reason may not be.
 BAD_REASONS = ("not written yet", "todo", "tbd", "later", "missing", "not done")
 
-# Source folders per language: (folder, source extensions, skipped folder names).
+# Source folders per language: (source extensions).
 SKIP_DIRS = {"tests", "test", "t", "examples", "example", "package-tests", "target",
              "node_modules", "generated_tests", "docs", "man"}
 LANGUAGES = {
@@ -56,14 +56,13 @@ def norm(text):
 def header_names(root):
     """Names of the functions in the headers, prefix removed."""
     names = []
-    hdir = os.path.join(root, HEADER_DIR)
-    if os.path.isdir(hdir):
-        for fn in sorted(os.listdir(hdir)):
-            if fn.endswith(".h"):
-                with open(os.path.join(hdir, fn), encoding="utf-8") as fh:
-                    for m in re.finditer(r"\b" + PREFIX + r"([a-z0-9_]+)\s*\(", fh.read()):
-                        if m.group(1) not in names:
-                            names.append(m.group(1))
+    hdir = Path(root) / HEADER_DIR
+    if hdir.is_dir():
+        for path in sorted(hdir.glob("*.h")):
+            text = path.read_text(encoding="utf-8")
+            for m in re.finditer(r"\b" + PREFIX + r"([a-z0-9_]+)\s*\(", text):
+                if m.group(1) not in names:
+                    names.append(m.group(1))
     if not names:
         raise SystemExit("ERROR: no function name found in " + HEADER_DIR)
     return names
@@ -89,14 +88,10 @@ def candidates(name):
         bases.add(norm(base[:-6]) + "batch")
     out = set()
     for b in bases:
-        for u in (UNCERTAINTY_WORDS if unc else ("",)):
-            for pre in ("", "u") if False else ("",):
-                out.add(b + u + pre)
-            if unc:
-                out.add(b + "u")
-        for e in ("",) + EXTRA_WORDS:
-            if not unc:
-                out.add(b + e)
+        if unc:
+            out.update(b + u for u in UNCERTAINTY_WORDS)
+        else:
+            out.update(b + e for e in ("", *EXTRA_WORDS))
     if f32:
         out = {c + w for c in out for w in F32_WORDS}
     return out
@@ -105,8 +100,7 @@ def candidates(name):
 def tokens_of(path):
     toks = set()
     try:
-        with open(path, encoding="utf-8", errors="replace") as fh:
-            text = fh.read()
+        text = Path(path).read_text(encoding="utf-8", errors="replace")
     except OSError:
         return toks
     for m in IDENT.finditer(text):
@@ -120,18 +114,14 @@ def tokens_of(path):
 def language_tokens(root, lang):
     exts = LANGUAGES[lang]
     toks = set()
-    base = os.path.join(root, lang)
-    for dp, dns, fns in os.walk(base):
+    for dp, dns, fns in os.walk(os.path.join(root, lang)):
         dns[:] = [d for d in dns if d not in SKIP_DIRS]
         for fn in fns:
             ext = os.path.splitext(fn)[1]
-            if ext not in exts:
-                continue
-            if ext == ".md" and lang != "cobol":
+            if ext not in exts or (ext == ".md" and lang != "cobol"):
                 continue
             low = fn.lower()
-            if low.endswith("_test.go") or low.endswith("test.java") or low.startswith("test_") \
-                    or ".test." in low:
+            if low.endswith(("_test.go", "test.java")) or low.startswith("test_") or ".test." in low:
                 continue
             toks |= tokens_of(os.path.join(dp, fn))
     return toks
@@ -139,94 +129,109 @@ def language_tokens(root, lang):
 
 def parse_exceptions(root):
     """Rows of the exception table: (language, function, reason)."""
-    path = os.path.join(root, COVERAGE_DOC)
+    path = Path(root) / COVERAGE_DOC
     rows = []
-    if not os.path.isfile(path):
+    if not path.is_file():
         return rows
-    with open(path, encoding="utf-8") as fh:
-        for line in fh:
-            if not line.startswith("|"):
-                continue
-            cells = [c.strip().strip("`") for c in line.strip().strip("|").split("|")]
-            if len(cells) < 3 or cells[0].lower() == "language" or set(cells[0]) <= set("-: "):
-                continue
-            rows.append((cells[0], cells[1], " | ".join(cells[2:])))
+    for line in path.read_text(encoding="utf-8").splitlines():
+        if not line.startswith("|"):
+            continue
+        cells = [c.strip().strip("`") for c in line.strip().strip("|").split("|")]
+        if len(cells) < 3 or cells[0].lower() == "language" or set(cells[0]) <= set("-: "):
+            continue
+        rows.append((cells[0], cells[1], " | ".join(cells[2:])))
     return rows
 
 
-def run_check(root):
+def check_rows(rows):
+    """Errors of the exception table itself."""
     errors = []
-    names = header_names(root)
-    callable_names = [n for n in names if n not in NOT_CALLED]
-    rows = parse_exceptions(root)
-    used = set()
     for lang, fn, reason in rows:
         if lang not in LANGUAGES:
-            errors.append("%s: exception for unknown language (function %s)" % (lang, fn))
+            errors.append(f"{lang}: exception for unknown language (function {fn})")
         if any(b in reason.lower() for b in BAD_REASONS):
-            errors.append("%s: exception for %s has no real reason: %s" % (lang, fn, reason))
+            errors.append(f"{lang}: exception for {fn} has no real reason: {reason}")
+    return errors
+
+
+def check_language(root, lang, callable_names, rows, used):
+    """(count, errors) of one language."""
+    errors = []
+    toks = language_tokens(root, lang)
+    count = 0
+    f32_marker = any(t.endswith(("f32", "float32")) for t in toks)
+    for n in callable_names:
+        present = bool(candidates(n) & toks)
+        if not present and n.endswith("_f32") and f32_marker and (candidates(n[:-4]) & toks):
+            present = True  # the 32-bit form is chosen by a suffix or a precision argument
+        excs = [r for r in rows
+                if r[0] == lang and (r[1] == n or (r[1] == "*_f32" and n.endswith("_f32")))]
+        used.update(excs)
+        if present:
+            count += 1
+            errors += [f"{lang}: exception for {r[1]} is not necessary: the function is there"
+                       for r in excs]
+        elif not excs:
+            errors.append(f"{lang}: function {n} is absent")
+    return count, errors
+
+
+def run_check(root):
+    callable_names = [n for n in header_names(root) if n not in NOT_CALLED]
+    rows = parse_exceptions(root)
+    errors = check_rows(rows)
+    used = set()
     lines = []
     for lang in LANGUAGES:
-        toks = language_tokens(root, lang)
-        count = 0
-        f32_marker = any(t.endswith("f32") or t.endswith("float32") for t in toks)
-        for n in callable_names:
-            present = bool(candidates(n) & toks)
-            if not present and n.endswith("_f32") and f32_marker and (candidates(n[:-4]) & toks):
-                present = True  # the 32-bit form is chosen by a suffix or a precision argument
-            excs = [r for r in rows if r[0] == lang and (r[1] == n or (r[1] == "*_f32" and n.endswith("_f32")))]
-            for r in excs:
-                used.add(r)
-            if present:
-                count += 1
-                for r in excs:
-                    errors.append("%s: exception for %s is not necessary: the function is there" % (lang, r[1]))
-            elif not excs:
-                errors.append("%s: function %s is absent" % (lang, n))
-        lines.append("%s: %d of %d functions" % (lang, count, len(callable_names)))
+        count, errs = check_language(root, lang, callable_names, rows, used)
+        errors += errs
+        lines.append(f"{lang}: {count} of {len(callable_names)} functions")
     for r in rows:
-        if r not in used and r[0] in LANGUAGES and not any(
-                x for x in errors if x.startswith(r[0] + ": exception for " + r[1])):
-            errors.append("%s: exception for %s is not necessary: no such function" % (r[0], r[1]))
+        prefix = f"{r[0]}: exception for {r[1]}"
+        if r not in used and r[0] in LANGUAGES and not any(x.startswith(prefix) for x in errors):
+            errors.append(f"{prefix} is not necessary: no such function")
     return lines, sorted(set(errors))
+
+
+def copy_tree(root, tmp):
+    for part in (HEADER_DIR, COVERAGE_DOC, *LANGUAGES):
+        src = Path(root) / part
+        dst = Path(tmp) / part
+        dst.parent.mkdir(parents=True, exist_ok=True)
+        if src.is_dir():
+            shutil.copytree(src, dst, ignore=shutil.ignore_patterns("target", "node_modules"))
+        elif src.is_file():
+            shutil.copy(src, dst)
+
+
+def remove_function(tmp, lang, target):
+    cands = candidates(target)
+
+    def scrub(match):
+        t = match.group(0)
+        low = norm(t[len(PREFIX):] if t.lower().startswith(PREFIX) else t)
+        return "removed_name" if low in cands else t
+
+    for p in Path(tmp, lang).rglob("*.go"):
+        if not p.name.endswith("_test.go"):
+            text = p.read_text(encoding="utf-8")
+            new = IDENT.sub(scrub, text)
+            if new != text:
+                p.write_text(new, encoding="utf-8")
 
 
 def self_test(root):
     """Copy one folder, remove one function, expect the check to name it."""
     with tempfile.TemporaryDirectory() as tmp:
-        for part in (HEADER_DIR, "docs/language-coverage.md") + tuple(LANGUAGES):
-            src = os.path.join(root, part)
-            dst = os.path.join(tmp, part)
-            os.makedirs(os.path.dirname(dst), exist_ok=True)
-            if os.path.isdir(src):
-                shutil.copytree(src, dst, ignore=shutil.ignore_patterns("target", "node_modules"))
-            elif os.path.isfile(src):
-                shutil.copy(src, dst)
+        copy_tree(root, tmp)
         _, base_errors = run_check(tmp)
         if base_errors:
             print("SELF-TEST FAILED: the copy is not clean: " + base_errors[0])
             return 1
-        target = "czt_batch"
-        lang = "go"
-        cands = candidates(target)
-
-        def scrub(match):
-            t = match.group(0)
-            low = norm(t[len(PREFIX):] if t.lower().startswith(PREFIX) else t)
-            return "removed_name" if low in cands else t
-
-        for dp, _, fns in os.walk(os.path.join(tmp, lang)):
-            for fn in fns:
-                if fn.endswith(".go") and not fn.endswith("_test.go"):
-                    p = os.path.join(dp, fn)
-                    with open(p, encoding="utf-8") as fh:
-                        text = fh.read()
-                    new = IDENT.sub(scrub, text)
-                    if new != text:
-                        with open(p, "w", encoding="utf-8") as fh:
-                            fh.write(new)
+        lang, target = "go", "czt_batch"
+        remove_function(tmp, lang, target)
         _, errs = run_check(tmp)
-        want = "%s: function %s is absent" % (lang, target)
+        want = f"{lang}: function {target} is absent"
         if want not in errs:
             print("SELF-TEST FAILED: the check did not name " + want)
             return 1
@@ -242,8 +247,8 @@ def main():
     if a.self_test:
         return self_test(a.root)
     lines, errors = run_check(a.root)
-    for l in lines:
-        print(l)
+    for line in lines:
+        print(line)
     for e in errors:
         print("ERROR " + e)
     return 1 if errors else 0
