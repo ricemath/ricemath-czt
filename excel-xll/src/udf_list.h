@@ -30,6 +30,10 @@ UDF(dtft_band_real, rm_czt_dtft_band_real, "CZT.DTFT_BAND_REAL", REAL_BAND, "QQB
     "Spectrum of real samples in a band. Two columns (real, imaginary), one row for each output point.",
     "Real samples, one column|First frequency, cycles per sample|"
     "Frequency step, cycles per sample|Number of output points, a whole number")
+UDF(dtft_band_real_u, rm_czt_dtft_band_real_u, "CZT.DTFT_BAND_REAL_U", UNC_REAL_BAND, "QQQBBB$", "x,std_dev,start,step,m",
+    "Spectrum of real samples in a band, with the variance of each output. Five columns (real, imaginary, variance of real, variance of imaginary, covariance), one row for each output point.",
+    "Real samples, one column|Standard deviation of each sample, one column|First frequency, cycles per sample|"
+    "Frequency step, cycles per sample|Number of output points, a whole number")
 UDF(czt_spiral, rm_czt_czt_spiral, "CZT.CZT_SPIRAL", SPIRAL, "QQQQB$", "x,a,w,m",
     "Chirp z-transform on a spiral z = a w^-k. Two columns (real, imaginary), one row for each output point.",
     "Complex samples: real and imaginary columns|Start point a: real and imaginary cells, not zero|"

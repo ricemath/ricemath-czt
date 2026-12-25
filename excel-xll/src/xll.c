@@ -365,6 +365,9 @@ typedef int32_t (*fn_zoom)(const double *, size_t, double, double, double, int32
                            rm_czt_complex64 *, size_t, rm_czt_detail *);
 typedef int32_t (*fn_real_band)(const double *, size_t, double, double, rm_czt_complex64 *, size_t,
                                 rm_czt_complex64 *, size_t, rm_czt_detail *);
+typedef int32_t (*fn_unc_real_band)(const double *, size_t, const double *, size_t, double, double,
+                                    rm_czt_complex64 *, size_t, rm_czt_variance64 *, size_t, rm_czt_complex64 *, size_t,
+                                    rm_czt_detail *);
 typedef int32_t (*fn_unc_czt)(const rm_czt_complex64 *, size_t, const rm_czt_complex64 *, size_t, double, double,
                               rm_czt_complex64 *, size_t, rm_czt_variance64 *, size_t, rm_czt_complex64 *, size_t,
                               rm_czt_detail *);
@@ -650,6 +653,28 @@ static XLOPER12 *shape_unc_czt(XLOPER12 *x, XLOPER12 *sd, double start, double s
                                  j.rows, j.scratch, j.scratch_len, &j.detail));
 }
 
+/* Real samples with a standard deviation for each sample; the band transform with the variance of each output (`dtft_band_real_u`). */
+static XLOPER12 *shape_unc_real_band(XLOPER12 *x, XLOPER12 *sd, double start, double step, double m, fn_unc_real_band call)
+{
+    job j;
+    double *in = NULL;
+    size_t count = 0;
+    double *dev = NULL;
+    size_t dev_count = 0;
+    int32_t err;
+
+    job_init(&j);
+    err = job_rows(&j, m);
+    err = err == 0 ? job_real(&j, x, &in, &count) : err;
+    err = err == 0 ? job_real(&j, sd, &dev, &dev_count) : err;
+    err = err == 0 ? job_buffers(&j, count, 1) : err;
+    if (err != 0) {
+        return job_fail(&j, err);
+    }
+    return job_unc_done(&j, call(in, count, dev, dev_count, start, step, j.out, j.rows, j.var, j.rows, j.scratch,
+                                 j.scratch_len, &j.detail));
+}
+
 static XLOPER12 *shape_unc_frft(XLOPER12 *x, XLOPER12 *sd, double alpha, double m, fn_unc_frft call)
 {
     job j;
@@ -745,6 +770,8 @@ static XLOPER12 *shape_amp(XLOPER12 *value, XLOPER12 *variance, fn_amp call)
 #define XLL_CALL_REAL_BAND(cfn) shape_real_band(x, start, step, m, cfn)
 #define XLL_PARAMS_UNC_CZT XLOPER12 *x, XLOPER12 *sd, double start, double step, double m
 #define XLL_CALL_UNC_CZT(cfn) shape_unc_czt(x, sd, start, step, m, cfn)
+#define XLL_PARAMS_UNC_REAL_BAND XLOPER12 *x, XLOPER12 *sd, double start, double step, double m
+#define XLL_CALL_UNC_REAL_BAND(cfn) shape_unc_real_band(x, sd, start, step, m, cfn)
 #define XLL_PARAMS_UNC_FRFT XLOPER12 *x, XLOPER12 *sd, double alpha, double m
 #define XLL_CALL_UNC_FRFT(cfn) shape_unc_frft(x, sd, alpha, m, cfn)
 #define XLL_PARAMS_UNC_ZOOM \
