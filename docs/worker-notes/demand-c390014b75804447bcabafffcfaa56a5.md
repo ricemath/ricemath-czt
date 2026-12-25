@@ -7,3 +7,4 @@
 - 2026-12-25T14:20:57Z launcher: no commit for 60 s; 120 s elapsed. Files changed so far: docs/worker-notes/demand-c390014b75804447bcabafffcfaa56a5.md, perl/t/02-part2.t, perl/t/30-coverage.t.
 - 2026-12-25T14:21:57Z launcher: no commit for 60 s; 181 s elapsed. Files changed so far: docs/worker-notes/demand-c390014b75804447bcabafffcfaa56a5.md, perl/t/02-part2.t, perl/t/30-coverage.t.
 - Gate EXIT 2 was in perlcritic step (Perl::Critic::Command missing on host, env issue); fixed ProhibitReturnSort in 30-coverage.t and eval->dies in 02-part2.t. Re-running gate.
+- 2026-12-25T14:23:28Z launcher: no commit for 60 s; 272 s elapsed. Files changed so far: docs/worker-notes/demand-c390014b75804447bcabafffcfaa56a5.md, perl/t/02-part2.t, perl/t/30-coverage.t.
