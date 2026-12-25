@@ -405,7 +405,7 @@ static void check_real_band_u_udf(HMODULE xll)
 {
     typedef XLOPER12 *(*udf_real_unc)(XLOPER12 *, XLOPER12 *, double, double, double);
     udf_real_unc real_unc = NULL;
-    XLOPER12 *ok_result = NULL;
+    const XLOPER12 *ok_result = NULL;
     FARPROC p_unc = need_proc(xll, "xll_dtft_band_real_u");
     const double real_in[NEW_N] = {1.0, 0.0, -1.0, 0.0};
     const double dev[NEW_N] = {0.1, 0.1, 0.1, 0.1};
