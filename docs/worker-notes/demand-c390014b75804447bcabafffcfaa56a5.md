@@ -4,3 +4,4 @@
 - XLL udf_list.h, Perl Czt.pm, Excel register.ts all have dtft_band_real already. Running coverage tests to confirm.
 - Fixed perl/t/30-coverage.t test 1 (scalar of sort list). Next: verify perl replay covers dtft_band_real, run gate.
 - Added perl/t/02-part2.t dtft_band_real tests (not runnable: FFI::Platypus missing). Gate running in background.
+- 2026-12-25T14:20:57Z launcher: no commit for 60 s; 120 s elapsed. Files changed so far: docs/worker-notes/demand-c390014b75804447bcabafffcfaa56a5.md, perl/t/02-part2.t, perl/t/30-coverage.t.
