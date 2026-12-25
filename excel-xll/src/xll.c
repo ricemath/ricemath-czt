@@ -363,6 +363,8 @@ typedef int32_t (*fn_spiral)(const rm_czt_complex64 *, size_t, rm_czt_complex64,
 typedef int32_t (*fn_band)(double, double, int32_t, double *, size_t, rm_czt_detail *);
 typedef int32_t (*fn_zoom)(const double *, size_t, double, double, double, int32_t, rm_czt_complex64 *, size_t,
                            rm_czt_complex64 *, size_t, rm_czt_detail *);
+typedef int32_t (*fn_real_band)(const double *, size_t, double, double, rm_czt_complex64 *, size_t,
+                                rm_czt_complex64 *, size_t, rm_czt_detail *);
 typedef int32_t (*fn_unc_czt)(const rm_czt_complex64 *, size_t, const rm_czt_complex64 *, size_t, double, double,
                               rm_czt_complex64 *, size_t, rm_czt_variance64 *, size_t, rm_czt_complex64 *, size_t,
                               rm_czt_detail *);
@@ -611,6 +613,24 @@ static XLOPER12 *shape_zoom(XLOPER12 *x, double low, double high, double rate, d
                                      j.scratch, j.scratch_len, &j.detail));
 }
 
+/* Real samples in one column; the band transform of them (`dtft_band_real`). */
+static XLOPER12 *shape_real_band(XLOPER12 *x, double start, double step, double m, fn_real_band call)
+{
+    job j;
+    double *in = NULL;
+    size_t count = 0;
+    int32_t err;
+
+    job_init(&j);
+    err = job_rows(&j, m);
+    err = err == 0 ? job_real(&j, x, &in, &count) : err;
+    err = err == 0 ? job_buffers(&j, count, 0) : err;
+    if (err != 0) {
+        return job_fail(&j, err);
+    }
+    return job_complex_done(&j, call(in, count, start, step, j.out, j.rows, j.scratch, j.scratch_len, &j.detail));
+}
+
 static XLOPER12 *shape_unc_czt(XLOPER12 *x, XLOPER12 *sd, double start, double step, double m, fn_unc_czt call)
 {
     job j;
@@ -721,6 +741,8 @@ static XLOPER12 *shape_amp(XLOPER12 *value, XLOPER12 *variance, fn_amp call)
 #define XLL_CALL_BAND(cfn) shape_band(low, high, m, include_high, cfn)
 #define XLL_PARAMS_ZOOM XLOPER12 *x, double low, double high, double rate, double m, double include_high
 #define XLL_CALL_ZOOM(cfn) shape_zoom(x, low, high, rate, m, include_high, cfn)
+#define XLL_PARAMS_REAL_BAND XLOPER12 *x, double start, double step, double m
+#define XLL_CALL_REAL_BAND(cfn) shape_real_band(x, start, step, m, cfn)
 #define XLL_PARAMS_UNC_CZT XLOPER12 *x, XLOPER12 *sd, double start, double step, double m
 #define XLL_CALL_UNC_CZT(cfn) shape_unc_czt(x, sd, start, step, m, cfn)
 #define XLL_PARAMS_UNC_FRFT XLOPER12 *x, XLOPER12 *sd, double alpha, double m
