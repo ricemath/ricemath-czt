@@ -24,6 +24,10 @@ have() { command -v "$1" >/dev/null 2>&1 || { echo "SKIPPED: $1 is not installed
 step "lint standard v1"
 python3 -I tools/lint/check_lints.py
 python3 -I tools/lint/check_lints.py --self-test
+step "sources and methods register (standard library only)"
+python3 -I tools/bibliography.py --check
+python3 -I tests/bibliography/test_bibliography.py
+
 step "C header matches the exports"
 python3 -I tools/gen_capi.py --check
 

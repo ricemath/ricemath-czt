@@ -30,12 +30,15 @@ formula: "frft: sum_j x[j] exp(-2 pi i j k alpha), that is czt with start = 0 an
 range_note: "frft: alpha finite and in -1..=1; frft_inverse: out and x have the same length n; dtft_band: scratch has at least x.len() + czt_scratch_len(x.len(), out.len()) items; the rules of czt apply to all three."
 citations:
   - source: "Rabiner, Schafer and Rader 1969 (PROVENANCE.md)"
+    work: rabiner1969
     locator: "missing"
     read: none
   - source: "Bluestein 1970 (PROVENANCE.md)"
+    work: bluestein1970
     locator: "missing"
     read: none
   - source: "Bailey and Swarztrauber 1991 (PROVENANCE.md)"
+    work: bailey1991
     locator: "missing"
     read: none
   - source: "https://en.wikipedia.org/wiki/Discrete_Fourier_transform (doc comment of src/band.rs)"

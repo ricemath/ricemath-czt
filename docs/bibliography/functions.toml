@@ -25,7 +25,7 @@ method = "docs/methods/spiral.md#czt_spiral"
 refs = [
   { work = "rabiner1969", locator = "missing", read = "none", role = "see-also" },
 ]
-note = "The sum on z_k = a w^-k is the definition; the code forms powers by repeated multiplication."
+note = "The sum on the spiral points is the definition; the code forms powers by repeated multiplication."
 
 ["frft"]
 kind = "definition"

@@ -58,7 +58,8 @@ fn inverse<T: Float>(value: Complex<T>) -> Result<Complex<T>, Error> {
 ///
 /// Method: section `czt_spiral` of `docs/methods/spiral.md`. Kind: definition.
 /// - Rabiner and others (1969), The Chirp z-Transform Algorithm and Its Application (see-also; not read by the authors of this crate; locator: missing).
-/// Note: The sum on z_k = a w^-k is the definition; the code forms powers by repeated multiplication.
+///
+/// Note: The sum on the spiral points is the definition; the code forms powers by repeated multiplication.
 ///
 /// # Examples
 /// ```

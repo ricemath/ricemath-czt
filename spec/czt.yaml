@@ -28,12 +28,15 @@ formula: "out[k] = sum over n of x[n] e^(-2 pi i n (start + k step)); czt_scratc
 range_note: "start and step must be finite and in -1..=1; x is not empty and finite; scratch has at least czt_scratch_len(n, m) items (czt_batch: czt_scratch_len(n, m) + n + m). The chirp phase k^2 step is reduced modulo 2 in exact fixed-point numbers."
 citations:
   - source: "Rabiner, Schafer and Rader 1969 (PROVENANCE.md)"
+    work: rabiner1969
     locator: "missing"
     read: none
   - source: "Bluestein 1970 (PROVENANCE.md)"
+    work: bluestein1970
     locator: "missing"
     read: none
   - source: "Bailey and Swarztrauber 1991 (PROVENANCE.md)"
+    work: bailey1991
     locator: "missing"
     read: none
   - source: "https://en.wikipedia.org/wiki/Bluestein%27s_FFT_algorithm (doc comment of src/fast.rs)"

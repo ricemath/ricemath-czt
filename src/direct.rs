@@ -29,6 +29,7 @@ fn unit<T: Float>(turns: T) -> Complex<T> {
 ///
 /// Method: section `czt_direct` of `docs/methods/direct.md`. Kind: definition.
 /// - Rabiner and others (1969), The Chirp z-Transform Algorithm and Its Application (see-also; not read by the authors of this crate; locator: missing).
+///
 /// Note: The sum is the definition of the transform on the unit circle.
 ///
 /// # Examples

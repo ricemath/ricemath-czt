@@ -348,6 +348,7 @@ def refs_block(d: dict, name: str, entry: dict) -> list[str]:
             f" ({ref.get('role')}; {read_words(ref.get('read', 'none'))}; locator: {ref.get('locator', 'missing')})."
         )
     if entry.get("note"):
+        out.append("///")
         out.append(f"/// Note: {entry['note']}")
     return out
 

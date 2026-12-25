@@ -132,7 +132,7 @@ def as_list(value: object) -> list[object]:
 def check_lists(where: Path, data: Spec, problems: list[str]) -> None:
     """Check the citations and the validation items of a spec."""
     for entry in as_list(data.get("citations", [])):
-        if not isinstance(entry, dict) or set(entry) != {"source", "locator", "read"}:
+        if not isinstance(entry, dict) or set(entry) - {"work"} != {"source", "locator", "read"}:
             problems.append(f"{where}: a citation needs source, locator and read")
         elif entry["read"] not in ("direct", "none"):
             problems.append(f"{where}: citation read must be direct or none")
