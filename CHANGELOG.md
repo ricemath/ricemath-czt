@@ -2,7 +2,7 @@
 
 ## Unreleased
 
-- `excel-xll/`: `CZT.DTFT_BAND_REAL` gives the band transform of one column of real samples, with a replay test and a C bit check. Its uncertain form is not there yet.
+- `excel-xll/`: `CZT.DTFT_BAND_REAL` gives the band transform of one column of real samples, with a replay test and a C bit check. `CZT.DTFT_BAND_REAL_U` gives the variance of each output, with a C check. The replay test has no row for it yet.
 - The test and wheel workflows call `platform-tests.yml` and `platform-wheels.yml` of this repository, and a test checks every `uses:` line.
 - `spec/`: one spec file for each public function (source, formula, range, citations, validation), checked by `tools/check_specs.py`.
 - `examples/validation_report.rs` makes `docs/validation-report.json`, the measured error of each fixture function; the gate makes it again and compares.
