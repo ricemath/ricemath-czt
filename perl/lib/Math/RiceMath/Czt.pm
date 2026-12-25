@@ -301,6 +301,8 @@ The spectrum of complex C<x> in a band, in cycles per sample. Single precision.
 
 The spectrum of real C<x> in a band, in cycles per sample.
 
+No replay test: the fixture file has no row for C<dtft_band_real>. The coverage test in F<t/30-coverage.t> proves that the function exists.
+
 =head2 dtft_band_real_f32
 
 The spectrum of real C<x> in a band, in cycles per sample. Single precision.
@@ -308,6 +310,8 @@ The spectrum of real C<x> in a band, in cycles per sample. Single precision.
 =head2 dtft_band_real_u
 
 C<dtft_band_real> with the variance of each output.
+
+No replay test: the fixture file has no row for C<dtft_band_real_u>. The coverage test in F<t/30-coverage.t> proves that the function exists.
 
 =head2 dtft_band_real_u_f32
 
