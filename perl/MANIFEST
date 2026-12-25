@@ -10,5 +10,6 @@ t/02-part2.t
 t/10-replay.t
 t/20-docs.t
 t/21-dist.t
+t/30-coverage.t
 examples/example.pl
 t/lib/Replay.pm
