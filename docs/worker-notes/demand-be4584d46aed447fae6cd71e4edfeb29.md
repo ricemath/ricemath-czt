@@ -1,1 +1,2 @@
 - Plan: fix gate failure (Excel Node custom-functions test 'Missing expected exception'), then check perl/excel-xll dtft_band_real coverage per task.
+- Turn ~8: base already has dtft_band_real in excel, perl (no-replay doc note), excel-xll. Gate failure: addin.test.ts hard-coded 15 functions; changed to 17 (functions.json has 17). Waiting on gate log /tmp/gate1.log for 'Missing expected exception'.
