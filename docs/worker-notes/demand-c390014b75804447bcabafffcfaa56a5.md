@@ -2,3 +2,5 @@
 - Started: reading AGENTS.md, PLAN.md, existing folder layout.
 - Finding: dtft_band_real already exists in excel/ (DTFT_BAND_REAL), perl/ (Czt.pm), excel-xll/ (harness.c). Checking tests/coverage.
 - XLL udf_list.h, Perl Czt.pm, Excel register.ts all have dtft_band_real already. Running coverage tests to confirm.
+- Fixed perl/t/30-coverage.t test 1 (scalar of sort list). Next: verify perl replay covers dtft_band_real, run gate.
+- Added perl/t/02-part2.t dtft_band_real tests (not runnable: FFI::Platypus missing). Gate running in background.

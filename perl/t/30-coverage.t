@@ -51,7 +51,8 @@ sub missing_names {
 my $header = read_text('capi/include/ricemath_czt.h');
 my $table  = table_names( read_text('perl/lib/Math/RiceMath/Czt.pm') );
 
-ok( scalar header_base_names($header), 'the header names functions' );
+my @header_names = header_base_names($header);
+ok( scalar @header_names, 'the header names functions' );
 is( [ missing_names( $header, $table ) ], [], 'every header function has a Perl function' );
 
 # The check itself: a header with one more name is reported by name.

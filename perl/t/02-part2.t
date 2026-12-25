@@ -233,6 +233,20 @@ for my $x (@inputs) {
     );
 }
 
+# dtft_band_real: real samples; the sum is the same as complex samples with zero imaginary part.
+my $xr = [ 1, 2, 0.5, -1 ];
+ok( near( Math::RiceMath::Czt::dtft_band_real( $xr, 0.1, 0.2, 4 ),
+        direct_sum( [ map { [ $_, 0 ] } @{$xr} ], 0.1, 0.2, 4 ) ),
+    'dtft_band_real sum'
+);
+is( Math::RiceMath::Czt::dtft_band_real( $xr, 0.1, 0.2, 4 ),
+    Math::RiceMath::Czt::dtft_band_real_u( $xr, [ 0.1, 0.1, 0.1, 0.1 ], 0.1, 0.2, 4 )->{out},
+    'dtft_band_real_u same bits'
+);
+ok( !eval { Math::RiceMath::Czt::dtft_band_real( $xr, 0.1, 2.0, 4 ); 1 },
+    'dtft_band_real with step 2 is an error'
+);
+
 is( Math::RiceMath::Czt::czt_scratch_len( 4, 5 ) > 0, 1, 'czt_scratch_len' );
 is( scalar @{ Math::RiceMath::Czt::czt_batch( [ @{ $inputs[0] }, @{ $inputs[0] } ], 4, 0, 0.25, 8 )
     },
