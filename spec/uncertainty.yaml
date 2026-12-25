@@ -54,12 +54,15 @@ formula: "Values have the bits of czt, frft, dtft_band and zoom_fft; the varianc
 range_note: "std_dev has one item per sample or one item for all; items are finite and nonnegative; scratch needs n + m + czt_scratch_len(n, m) complex items; amplitude_phase_u fails when the squared amplitude is not greater than the total component variance."
 citations:
   - source: "Rabiner, Schafer and Rader 1969 (PROVENANCE.md)"
+    work: rabiner1969
     locator: "missing"
     read: none
   - source: "Bluestein 1970 (PROVENANCE.md)"
+    work: bluestein1970
     locator: "missing"
     read: none
   - source: "Bailey and Swarztrauber 1991 (PROVENANCE.md)"
+    work: bailey1991
     locator: "missing"
     read: none
   - source: "https://en.wikipedia.org/wiki/Propagation_of_uncertainty (doc comment of src/uncertainty.rs)"

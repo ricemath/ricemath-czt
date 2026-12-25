@@ -35,6 +35,13 @@ impl<T: Float> Sample<T> for T {
 /// The input, output and scratch rules are those of [`czt`].
 /// `alpha` must be finite and in `-1..=1`. Output is unchanged on error.
 ///
+/// # References
+///
+/// Method: section `frft` of `docs/methods/band.md`. Kind: definition.
+/// - Bailey and others (1991), The Fractional Fourier Transform and Applications (see-also; not read by the authors of this crate; locator: missing).
+///
+/// Note: The sum is the definition used here. It is not the optics transform.
+///
 /// # Examples
 /// ```
 /// use ricemath_czt::{Complex, frft};
@@ -69,6 +76,11 @@ pub fn frft<T: Float>(
 /// # Errors
 /// The rules are those of [`czt`]. A different output length names `out`.
 /// Output is unchanged on error.
+///
+/// # References
+///
+/// Method: section `frft_inverse` of `docs/methods/band.md`. Kind: derived.
+/// - Bailey and others (1991), The Fractional Fourier Transform and Applications (see-also; not read by the authors of this crate; locator: missing).
 ///
 /// # Examples
 /// ```
@@ -120,6 +132,10 @@ pub(crate) fn count(n: usize) -> f64 {
 /// # Errors
 /// The rules are those of [`czt`]. Scratch must also hold the converted input.
 /// Output is unchanged on error.
+///
+/// # References
+///
+/// Method: section `dtft_band` of `docs/methods/band.md`. Kind: definition.
 ///
 /// # Examples
 /// ```

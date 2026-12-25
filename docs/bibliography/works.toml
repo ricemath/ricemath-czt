@@ -1,0 +1,31 @@
+[bailey1991]
+kind = "paper"
+authors = ["Bailey, D. H.", "Swarztrauber, P. N."]
+title = "The Fractional Fourier Transform and Applications"
+year = 1991
+container = "SIAM Review"
+volume = "33"
+issue = "3"
+pages = "389-404"
+doi = "10.1137/1033097"
+checked = "Crossref register, 2026-12-25"
+
+[rabiner1969]
+kind = "paper"
+authors = ["Rabiner, L. R.", "Schafer, R. W.", "Rader, C. M."]
+title = "The Chirp z-Transform Algorithm and Its Application"
+year = 1969
+container = "Bell System Technical Journal"
+volume = "48"
+issue = "5"
+pages = "1249-1292"
+doi = "10.1002/j.1538-7305.1969.tb04268.x"
+checked = "Crossref register, 2026-12-25"
+
+[bluestein1970]
+kind = "paper"
+authors = ["Bluestein, L. I."]
+title = "A linear filtering approach to the computation of discrete Fourier transform"
+year = 1970
+container = "IEEE Transactions on Audio and Electroacoustics"
+checked = "no"

@@ -5,6 +5,7 @@ Read `PLAN.md` first.
 ## 1. Sources
 
 1. Read only the sources that `PROVENANCE.md` permits. Before you add a source, check its licence and add it.
+   Owner decision of 2026-12-25. Use only public academic papers, government publications, and open source works whose licence fits MIT OR Apache-2.0. Do not read or use a paid standard (ISO, IEC, ASTM and others), a draft or a copy of one, or code with a licence that conflicts with MIT or Apache-2.0. Trace each formula and number to a source that was read; a number from memory is not a source. A free paper gives us the formula, not the right to copy its text, tables or figures.
 2. FFTW and every other GPL code: do not read or copy it.
 3. Write the code new from the mathematics. The Rust library depends on `libm` only.
 4. Code, comments and documents name no build machine, no development branch and no person other than the
@@ -17,6 +18,8 @@ Read `PLAN.md` first.
 2. When a fixture looks wrong, do not change the test to pass: say so in the answer with the evidence.
 3. In a test file write `#[cfg(test)]` before `mod common;` and before each helper function: the lint rules for
    tests then apply to them. The gate does not run the generator. The generator does not call the crate.
+
+A new public function comes with its entry in `docs/bibliography/functions.toml` and its method section in `docs/methods/`. `python3 -I tools/bibliography.py --check` must pass; `--write` makes the generated files. See `docs/bibliography/README.md`.
 
 ## 3. File set of a row
 

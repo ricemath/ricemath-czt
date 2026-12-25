@@ -54,6 +54,13 @@ fn inverse<T: Float>(value: Complex<T>) -> Result<Complex<T>, Error> {
 /// inverse, power, term or sum. Unused powers are not formed.
 /// Every error leaves `out` unchanged.
 ///
+/// # References
+///
+/// Method: section `czt_spiral` of `docs/methods/spiral.md`. Kind: definition.
+/// - Rabiner and others (1969), The Chirp z-Transform Algorithm and Its Application (see-also; not read by the authors of this crate; locator: missing).
+///
+/// Note: The sum on the spiral points is the definition; the code forms powers by repeated multiplication.
+///
 /// # Examples
 /// ```
 /// use ricemath_czt::{Complex, czt_spiral};

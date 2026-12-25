@@ -1,0 +1,67 @@
+["czt"]
+kind = "derived"
+method = "docs/methods/fast.md#czt"
+refs = [
+  { work = "rabiner1969", locator = "missing", read = "none", role = "see-also" },
+  { work = "bluestein1970", locator = "missing", read = "none", role = "see-also" },
+]
+note = "The spec names the sources as recalled, not read. The method section derives the algorithm from the defining sum, so the works are see-also. The code reduces the chirp phase in exact fixed point; the derivation is in exact arithmetic."
+
+["czt_scratch_len"]
+kind = "definition"
+method = "docs/methods/fast.md#czt_scratch_len"
+
+["czt_direct"]
+kind = "definition"
+method = "docs/methods/direct.md#czt_direct"
+refs = [
+  { work = "rabiner1969", locator = "missing", read = "none", role = "see-also" },
+]
+note = "The sum is the definition of the transform on the unit circle."
+
+["czt_spiral"]
+kind = "definition"
+method = "docs/methods/spiral.md#czt_spiral"
+refs = [
+  { work = "rabiner1969", locator = "missing", read = "none", role = "see-also" },
+]
+note = "The sum on the spiral points is the definition; the code forms powers by repeated multiplication."
+
+["frft"]
+kind = "definition"
+method = "docs/methods/band.md#frft"
+refs = [
+  { work = "bailey1991", locator = "missing", read = "none", role = "see-also" },
+]
+note = "The sum is the definition used here. It is not the optics transform."
+
+["frft_inverse"]
+kind = "derived"
+method = "docs/methods/band.md#frft_inverse"
+refs = [
+  { work = "bailey1991", locator = "missing", read = "none", role = "see-also" },
+]
+
+["dtft_band"]
+kind = "definition"
+method = "docs/methods/band.md#dtft_band"
+
+["band_frequencies"]
+kind = "definition"
+method = "docs/methods/zoom.md#band_frequencies"
+
+["zoom_fft"]
+kind = "derived"
+method = "docs/methods/zoom.md#zoom_fft"
+refs = [
+  { work = "bluestein1970", locator = "missing", read = "none", role = "see-also" },
+]
+
+["Complex::new"]
+kind = "definition"
+method = "docs/methods/complex.md#complexnew"
+
+["amplitude_phase_u"]
+kind = "derived"
+method = "docs/methods/uncertainty.md#amplitude_phase_u"
+
