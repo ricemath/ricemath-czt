@@ -65,3 +65,5 @@ for my $name ( sort keys %EXCEPTIONS ) {
 }
 
 done_testing;
+
+1;
