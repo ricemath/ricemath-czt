@@ -12,7 +12,7 @@
 #define REPLAY_SHOWN 10U
 #define REPLAY_MAX_COUNT 9007199254740992.0 /* integer arguments above 2^53 are not replayed */
 
-typedef enum replay_kind { KIND_CZT, KIND_SPIRAL, KIND_BAND, KIND_ZOOM, KIND_NONE } replay_kind;
+typedef enum replay_kind { KIND_CZT, KIND_SPIRAL, KIND_BAND, KIND_ZOOM, KIND_REAL_BAND, KIND_NONE } replay_kind;
 
 typedef struct replay_counts {
     unsigned lines;
@@ -137,11 +137,15 @@ static replay_kind kind_of(const char *name)
     if (strcmp(name, "band_frequencies") == 0) {
         return KIND_BAND;
     }
+    if (strcmp(name, "dtft_band_real") == 0) {
+        return KIND_REAL_BAND;
+    }
     return strcmp(name, "zoom_fft") == 0 ? KIND_ZOOM : KIND_NONE;
 }
 
 typedef XLOPER12 *(*udf_spiral)(XLOPER12 *, XLOPER12 *, XLOPER12 *, double);
 typedef XLOPER12 *(*udf_band)(double, double, double, double);
+typedef XLOPER12 *(*udf_real_band)(XLOPER12 *, double, double, double);
 typedef XLOPER12 *(*udf_zoom)(XLOPER12 *, double, double, double, double, double);
 
 /* Call the UDF of a row through its exported address. */
@@ -152,6 +156,7 @@ static XLOPER12 *call_row(FARPROC address, replay_kind kind, const replay_list *
     udf_spiral spiral = NULL;
     udf_band band = NULL;
     udf_zoom zoom = NULL;
+    udf_real_band real_band = NULL;
 
     switch (kind) {
     case KIND_CZT:
@@ -168,6 +173,10 @@ static XLOPER12 *call_row(FARPROC address, replay_kind kind, const replay_list *
     case KIND_BAND:
         load_proc((void *)&band, address);
         return args->scalar_count == 4U ? band(s[0], s[1], s[2], s[3]) : NULL;
+    case KIND_REAL_BAND:
+        make_array(0, args->slice, args->slice_count, 1U);
+        load_proc((void *)&real_band, address);
+        return args->scalar_count == 3U ? real_band(&g_replay_arrays[0], s[0], s[1], s[2]) : NULL;
     case KIND_ZOOM:
         make_array(0, args->slice, args->slice_count, 1U);
         load_proc((void *)&zoom, address);

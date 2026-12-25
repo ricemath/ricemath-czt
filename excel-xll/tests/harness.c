@@ -141,7 +141,7 @@ static void fill_source(size_t samples)
 static const char *const g_in_scope[] = {
     "rm_czt_czt_direct", "rm_czt_czt_scratch_len", "rm_czt_czt", "rm_czt_czt_batch", "rm_czt_czt_spiral",
     "rm_czt_band_frequencies", "rm_czt_zoom_fft", "rm_czt_frft", "rm_czt_frft_inverse", "rm_czt_dtft_band",
-    "rm_czt_czt_u", "rm_czt_frft_u", "rm_czt_dtft_band_u", "rm_czt_zoom_fft_u", "rm_czt_amplitude_phase_u"};
+    "rm_czt_czt_u", "rm_czt_frft_u", "rm_czt_dtft_band_u", "rm_czt_dtft_band_real", "rm_czt_zoom_fft_u", "rm_czt_amplitude_phase_u"};
 static const char *const g_with_rows[] = {
 #define UDF(u_name, u_cfn, u_id, u_shape, u_types, u_args, u_help, u_arg_help) #u_cfn,
 #include "udf_list.h"
@@ -381,6 +381,26 @@ static void check_spectrum_udfs(HMODULE xll)
           "CZT.CZT_SPIRAL w 0 gives #NUM!");
 }
 
+static void check_real_band_udf(HMODULE xll)
+{
+    rm_czt_detail detail;
+    udf_direct real_band = NULL;
+    const double real_in[NEW_N] = {1.0, 0.0, -1.0, 0.0};
+    FARPROC p_real = need_proc(xll, "xll_dtft_band_real");
+
+    if (p_real == NULL) {
+        return;
+    }
+    load_proc((void *)&real_band, p_real);
+    check(rm_czt_dtft_band_real(real_in, NEW_N, 0.1, 0.05, g_want_c, NEW_M, g_scratch, BIG_SCRATCH, &detail) ==
+              RM_CZT_STATUS_OK,
+          "C dtft_band_real runs");
+    make_array(0, real_in, NEW_N, 1U);
+    check(same_bits(real_band(&g_replay_arrays[0], 0.1, 0.05, 3.0), g_want_c, NEW_M),
+          "CZT.DTFT_BAND_REAL bits equal the C function");
+    check(is_error(real_band(&g_replay_arrays[0], 0.1, 2.0, 3.0), xlerrNum), "CZT.DTFT_BAND_REAL step 2 gives #NUM!");
+}
+
 static void check_zoom_udfs(HMODULE xll)
 {
     rm_czt_detail detail;
@@ -501,6 +521,7 @@ static void check_new_udfs(HMODULE xll)
     }
     check_spectrum_udfs(xll);
     check_zoom_udfs(xll);
+    check_real_band_udf(xll);
     check_uncertainty_udfs(xll);
 }
 
