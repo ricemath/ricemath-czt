@@ -6,5 +6,7 @@
   {"name":"czt_spiral","type":"f64","rows":18,"error_rows":0,"worst":2.231021e0},
   {"name":"czt_spiral","type":"f32","rows":18,"error_rows":0,"worst":2.659535e0},
   {"name":"zoom_fft","type":"f64","rows":24,"error_rows":0,"worst":2.000000e0},
-  {"name":"zoom_fft","type":"f32","rows":24,"error_rows":0,"worst":2.000000e0}
+  {"name":"zoom_fft","type":"f32","rows":24,"error_rows":0,"worst":2.000000e0},
+  {"name":"czt_direct","type":"f64","rows":32,"error_rows":0,"worst":7.500000e-1},
+  {"name":"czt_direct","type":"f32","rows":32,"error_rows":0,"worst":8.101997e-1}
 ]
