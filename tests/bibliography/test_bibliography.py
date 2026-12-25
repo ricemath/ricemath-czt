@@ -3,7 +3,6 @@
 import subprocess
 import sys
 import tempfile
-import unittest
 from pathlib import Path
 
 TOOL = Path(__file__).resolve().parents[2] / "tools" / "bibliography.py"
@@ -61,84 +60,103 @@ def run(root: Path, flag: str) -> subprocess.CompletedProcess:
     """Run the tool on a sample root."""
     return subprocess.run(
         [sys.executable, "-I", str(TOOL), flag, "--root", str(root)],
-        capture_output=True, text=True, check=False,
+        capture_output=True,
+        text=True,
+        check=False,
     )
 
 
-class Bibliography(unittest.TestCase):
-    """Each failure of the check, and the green case."""
+def sample(functions: str, **kw: str) -> Path:
+    """Make a sample in a new temporary folder and return its path."""
+    root = Path(tempfile.mkdtemp(prefix="bib-test-"))
+    make(root, functions, **kw)
+    return root
 
-    def sample(self, functions, **kw):
-        """Make a sample in a temporary folder and return its path."""
-        tmp = tempfile.TemporaryDirectory()
-        self.addCleanup(tmp.cleanup)
-        root = Path(tmp.name)
-        make(root, functions, **kw)
-        return root
 
-    def fails(self, root, text):
-        """The check fails and its output has `text`."""
-        result = run(root, "--check")
-        self.assertEqual(result.returncode, 1, result.stdout)
-        self.assertIn(text, result.stdout)
+def fails(root: Path, text: str) -> None:
+    """Assert that the check fails and its output has `text`."""
+    result = run(root, "--check")
+    assert result.returncode == 1, result.stdout
+    assert text in result.stdout, result.stdout
 
-    def test_good_sample_passes_and_write_is_stable(self):
-        root = self.sample(DEF_ALPHA + DEF_BETA)
-        self.assertEqual(run(root, "--check").returncode, 0)
-        self.assertIn("# References", (root / "src" / "m.rs").read_text(encoding="utf-8"))
 
-    def test_function_without_entry_fails_and_names_it(self):
-        root = self.sample(DEF_ALPHA)
-        self.fails(root, "beta: no entry")
+def test_good_sample_passes_and_write_is_stable() -> None:
+    """Given a good sample, the check passes and the rustdoc has a References part."""
+    root = sample(DEF_ALPHA + DEF_BETA)
+    assert run(root, "--check").returncode == 0
+    assert "# References" in (root / "src" / "m.rs").read_text(encoding="utf-8")
 
-    def test_complete_function_in_gap_list_fails(self):
-        root = self.sample(DEF_ALPHA + DEF_BETA, gaps="alpha\tno reason\n", first="alpha\n")
-        self.fails(root, "alpha: is complete but is in docs/missing-citations.txt")
 
-    def test_gap_not_in_first_gaps_fails(self):
-        root = self.sample(DEF_ALPHA, gaps="beta\tnot written\n", first="")
-        self.fails(root, "beta: is a gap but not in docs/bibliography/first-gaps.txt")
+def test_function_without_entry_fails_and_names_it() -> None:
+    """Given a function with no entry, the check names it."""
+    fails(sample(DEF_ALPHA), "beta: no entry")
 
-    def test_gap_in_first_gaps_passes(self):
-        root = self.sample(DEF_ALPHA, gaps="beta\tnot written\n", first="beta\n")
-        self.assertEqual(run(root, "--check").returncode, 0)
 
-    def test_name_not_in_src_fails(self):
-        root = self.sample(DEF_ALPHA + DEF_BETA + '["gamma"]\nkind = "definition"\nmethod = "docs/methods/m.md#alpha"\n')
-        self.fails(root, "gamma: the function does not exist in src/")
+def test_complete_function_in_gap_list_fails() -> None:
+    """Given a complete function in the gap list, the check fails."""
+    root = sample(DEF_ALPHA + DEF_BETA, gaps="alpha\tno reason\n", first="alpha\n")
+    fails(root, "alpha: is complete but is in docs/missing-citations.txt")
 
-    def test_ref_names_no_work_fails(self):
-        bad = DEF_BETA.replace("smith2000", "nobody1999")
-        root = self.sample(DEF_ALPHA + bad)
-        self.fails(root, "ref names no work")
 
-    def test_via_missing_fails(self):
-        bad = DEF_BETA.replace('read = "direct"', 'read = "via"')
-        root = self.sample(DEF_ALPHA + bad)
-        self.fails(root, "needs `via`")
+def test_gap_not_in_first_gaps_fails() -> None:
+    """Given a gap name that is not in first-gaps.txt, the check fails."""
+    root = sample(DEF_ALPHA, gaps="beta\tnot written\n", first="")
+    fails(root, "beta: is a gap but not in docs/bibliography/first-gaps.txt")
 
-    def test_heading_missing_fails(self):
-        bad = DEF_ALPHA.replace("#alpha", "#nothing")
-        root = self.sample(bad + DEF_BETA)
-        self.fails(root, "the method is missing")
 
-    def test_direct_ref_without_locator_fails(self):
-        bad = DEF_BETA.replace('locator = "p. 3"', 'locator = "missing"')
-        root = self.sample(DEF_ALPHA + bad)
-        self.fails(root, "needs a locator")
+def test_gap_in_first_gaps_passes() -> None:
+    """Given a gap name in first-gaps.txt, the check passes."""
+    root = sample(DEF_ALPHA, gaps="beta\tnot written\n", first="beta\n")
+    assert run(root, "--check").returncode == 0
 
-    def test_changed_generated_file_fails(self):
-        root = self.sample(DEF_ALPHA + DEF_BETA)
-        page = root / "docs" / "pages" / "bibliography.md"
-        page.write_text(page.read_text(encoding="utf-8") + "x\n", encoding="utf-8")
-        self.fails(root, "bibliography.md: differs from the generated text")
 
-    def test_spec_read_stronger_than_register_fails(self):
-        spec = ("name: s\nfunctions:\n  - alpha\ncitations:\n  - source: \"S\"\n    work: smith2000\n"
-                "    locator: \"p. 1\"\n    read: direct\n")
-        root = self.sample(DEF_ALPHA + DEF_BETA, spec=spec)
-        self.fails(root, "more than the register")
+def test_name_not_in_src_fails() -> None:
+    """Given an entry for a name that is not in src/, the check fails."""
+    extra = '["gamma"]\nkind = "definition"\nmethod = "docs/methods/m.md#alpha"\n'
+    fails(sample(DEF_ALPHA + DEF_BETA + extra), "gamma: the function does not exist in src/")
+
+
+def test_ref_names_no_work_fails() -> None:
+    """Given a ref to a work that is not in works.toml, the check fails."""
+    fails(sample(DEF_ALPHA + DEF_BETA.replace("smith2000", "nobody1999")), "ref names no work")
+
+
+def test_via_missing_fails() -> None:
+    """Given a via ref with no `via` key, the check fails."""
+    bad = DEF_BETA.replace('read = "direct"', 'read = "via"')
+    fails(sample(DEF_ALPHA + bad), "needs `via`")
+
+
+def test_heading_missing_fails() -> None:
+    """Given a method heading that does not exist, the check fails."""
+    fails(sample(DEF_ALPHA.replace("#alpha", "#nothing") + DEF_BETA), "the method is missing")
+
+
+def test_direct_ref_without_locator_fails() -> None:
+    """Given a direct ref with no locator, the check fails."""
+    bad = DEF_BETA.replace('locator = "p. 3"', 'locator = "missing"')
+    fails(sample(DEF_ALPHA + bad), "needs a locator")
+
+
+def test_changed_generated_file_fails() -> None:
+    """Given a generated file that was changed, the check fails."""
+    root = sample(DEF_ALPHA + DEF_BETA)
+    page = root / "docs" / "pages" / "bibliography.md"
+    page.write_text(page.read_text(encoding="utf-8") + "x\n", encoding="utf-8")
+    fails(root, "bibliography.md: differs from the generated text")
+
+
+def test_spec_read_stronger_than_register_fails() -> None:
+    """Given a spec that says direct for a work the register has as none, the check fails."""
+    spec = (
+        'name: s\nfunctions:\n  - alpha\ncitations:\n  - source: "S"\n    work: smith2000\n'
+        '    locator: "p. 1"\n    read: direct\n'
+    )
+    fails(sample(DEF_ALPHA + DEF_BETA, spec=spec), "more than the register")
 
 
 if __name__ == "__main__":
-    unittest.main()
+    for name, fn in sorted(globals().items()):
+        if name.startswith("test_"):
+            fn()
+    print("bibliography tests ok")
