@@ -281,6 +281,82 @@
       }
     },
     {
+      "id": "DTFT_BAND_REAL",
+      "name": "DTFT_BAND_REAL",
+      "description": "Band transform of real samples in cycles per sample.",
+      "parameters": [
+        {
+          "name": "x",
+          "description": "Real samples, as a range.",
+          "type": "number",
+          "dimensionality": "matrix"
+        },
+        {
+          "name": "start",
+          "description": "First frequency in cycles per sample.",
+          "type": "number",
+          "dimensionality": "scalar"
+        },
+        {
+          "name": "step",
+          "description": "Frequency step in cycles per sample.",
+          "type": "number",
+          "dimensionality": "scalar"
+        },
+        {
+          "name": "m",
+          "description": "Number of output points, a whole number.",
+          "type": "number",
+          "dimensionality": "scalar"
+        }
+      ],
+      "result": {
+        "type": "number",
+        "dimensionality": "matrix"
+      }
+    },
+    {
+      "id": "DTFT_BAND_REAL_U",
+      "name": "DTFT_BAND_REAL_U",
+      "description": "Band transform of real samples with exact variances.",
+      "parameters": [
+        {
+          "name": "x",
+          "description": "Real samples, as a range.",
+          "type": "number",
+          "dimensionality": "matrix"
+        },
+        {
+          "name": "stdDev",
+          "description": "Standard deviation of each sample, 0 or more.",
+          "type": "number",
+          "dimensionality": "scalar"
+        },
+        {
+          "name": "start",
+          "description": "First frequency in cycles per sample.",
+          "type": "number",
+          "dimensionality": "scalar"
+        },
+        {
+          "name": "step",
+          "description": "Frequency step in cycles per sample.",
+          "type": "number",
+          "dimensionality": "scalar"
+        },
+        {
+          "name": "m",
+          "description": "Number of output points, a whole number.",
+          "type": "number",
+          "dimensionality": "scalar"
+        }
+      ],
+      "result": {
+        "type": "number",
+        "dimensionality": "matrix"
+      }
+    },
+    {
       "id": "DTFT_BAND_U",
       "name": "DTFT_BAND_U",
       "description": "Band transform with exact variances.",

@@ -248,6 +248,24 @@ assert!(out[1].re < 1e-15 && out[1].re > -1e-15);
 
 **How it fits:** It is [czt](#czt) with real input allowed. [zoom_fft](#zoom_fft) takes the band in hertz. [dtft_band_u](#dtft_band_u) adds uncertainties.
 
+### dtft_band_real
+
+**In plain words:** Finds the spectrum of real samples at equally spaced frequencies, with the band given in cycles for each sample.
+
+**Inputs:**
+- `x`: real samples. At least 1. Finite.
+- `start`, `step`: as for [dtft_band](#dtft_band).
+- `out`: the complex output. Its length is the number of points.
+- `scratch`: as for [dtft_band](#dtft_band).
+
+**Result:** As [dtft_band](#dtft_band) with real input.
+
+**It fails when:** a rule of [dtft_band](#dtft_band) is broken. The output is unchanged.
+
+**How it fits:** It is [dtft_band](#dtft_band) for real samples only. [dtft_band_real_u](#dtft_band_real_u) adds uncertainties.
+
+**Excel, Perl and Excel XLL:** Each folder has the same function. The Excel form is `CZT.DTFT_BAND_REAL`.
+
 ## Fractional sums
 
 ### frft

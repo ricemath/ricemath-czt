@@ -138,6 +138,26 @@ export function dtftBand(x: number[][], start: number, step: number, m: number):
 }
 
 /**
+ * Band transform of real samples in cycles per sample.
+ * @customfunction DTFT_BAND_REAL
+ * @param x Real samples, as a range.
+ * @param start First frequency in cycles per sample.
+ * @param step Frequency step in cycles per sample.
+ * @param m Number of output points, a whole number.
+ * @returns Two columns, real and imaginary, one row per output point.
+ */
+export function dtftBandReal(
+  x: number[][],
+  start: number,
+  step: number,
+  m: number,
+): number[][] {
+  return call(() =>
+    rows(engine().f64.dtftBand(x.flat(), start, step, count("m", m), undefined, true)),
+  );
+}
+
+/**
  * Transform at the points z_k = a * w^(-k) of a spiral.
  * @customfunction CZT_SPIRAL
  * @param x Complex samples as real and imaginary pairs, row by row.
@@ -244,6 +264,28 @@ export function dtftBandU(
 ): number[][] {
   return call(() =>
     uncertain(engine().f64.dtftBandU(x.flat(), stdDev, start, step, count("m", m))),
+  );
+}
+
+/**
+ * Band transform of real samples with exact variances.
+ * @customfunction DTFT_BAND_REAL_U
+ * @param x Real samples, as a range.
+ * @param stdDev Standard deviation of each sample, 0 or more.
+ * @param start First frequency in cycles per sample.
+ * @param step Frequency step in cycles per sample.
+ * @param m Number of output points, a whole number.
+ * @returns Five columns per point: real, imaginary, variance of real, variance of imaginary, covariance.
+ */
+export function dtftBandRealU(
+  x: number[][],
+  stdDev: number,
+  start: number,
+  step: number,
+  m: number,
+): number[][] {
+  return call(() =>
+    uncertain(engine().f64.dtftBandU(x.flat(), stdDev, start, step, count("m", m), true)),
   );
 }
 

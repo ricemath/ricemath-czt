@@ -23,6 +23,8 @@ export const FUNCTION_MAP: Readonly<Record<string, (...args: never[]) => unknown
   CZT_U: fn.cztU,
   DIRECT: fn.direct,
   DTFT_BAND: fn.dtftBand,
+  DTFT_BAND_REAL: fn.dtftBandReal,
+  DTFT_BAND_REAL_U: fn.dtftBandRealU,
   DTFT_BAND_U: fn.dtftBandU,
   FRFT: fn.frft,
   FRFT_INVERSE: fn.frftInverse,
