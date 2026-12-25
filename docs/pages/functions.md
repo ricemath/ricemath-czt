@@ -2,6 +2,8 @@
 
 **Languages:** [Rust](https://github.com/ricemath/ricemath-czt/blob/main/README.md) | [Python](https://github.com/ricemath/ricemath-czt/blob/main/python/README.md) | [JavaScript and TypeScript](https://github.com/ricemath/ricemath-czt/blob/main/wasm/js/README.md) | [C](https://github.com/ricemath/ricemath-czt/blob/main/docs/c-api.md) | [R](https://github.com/ricemath/ricemath-czt/blob/main/r/README.md) | [C# and .NET](https://github.com/ricemath/ricemath-czt/blob/main/csharp/README.md)
 
+Each language has each function of the C header, except the cases in [docs/language-coverage.md](https://github.com/ricemath/ricemath-czt/blob/main/docs/language-coverage.md): R, Excel, Excel XLL and Ada have no separate 32-bit functions, and JavaScript gives the real-sample band transform with `real = true`. The gate checks this.
+
 ## In plain words
 
 This library finds which [frequencies](https://en.wikipedia.org/wiki/Frequency) a sampled signal contains, and it lets you pick the frequencies yourself. You can look at a narrow band in fine detail, or follow a spiral in the [complex plane](https://en.wikipedia.org/wiki/Complex_plane), and not only the usual evenly spaced list of the <abbr title="the standard way to turn a list of samples into a list of frequency values">discrete Fourier transform</abbr>.
