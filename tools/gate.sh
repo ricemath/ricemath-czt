@@ -332,7 +332,23 @@ step "Ada: gnatformat --check"
 gnatformat -P "$ADA_PRJ" -U --check
 
 step "Ada: gnatcheck"
-(cd ada && gnatcheck -q -P ricemath_czt.gpr -rules -from=gnatcheck.rules)
+GNATCHECK_OUT="$RICEMATH_CZT_OBJ/gnatcheck.out"
+rm -f "$GNATCHECK_OUT"
+if ! (cd ada && gnatcheck -q -P ricemath_czt.gpr -rules -from=gnatcheck.rules); then
+  echo "gnatcheck found a rule violation; findings are in $GNATCHECK_OUT" >&2
+  found=0
+  if [ -f "$GNATCHECK_OUT" ]; then
+    while IFS= read -r line; do
+      echo "$line" >&2
+      found=$((found + 1))
+    done < <(grep -E '^[^[:space:]]+:[0-9]+:[0-9]+' "$GNATCHECK_OUT" || true)
+  fi
+  if [ "$found" -eq 0 ]; then
+    echo "no finding with a file, line and column in: $GNATCHECK_OUT" >&2
+    echo "(the file is missing or has no such line; gnatcheck output is above)" >&2
+  fi
+  exit 1
+fi
 
 step "Ada: gnatprove level 2 (silver) on the SPARK units"
 gnatprove -P "$ADA_PRJ" --level=2 -j2 --report=fail
