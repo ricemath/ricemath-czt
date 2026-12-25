@@ -1,0 +1,1 @@
+Plan: make tools/gate.sh gnatcheck step print findings from gnatcheck.out (delete old file first); copy repair pattern from aerobasic/conv; verify with temp function; update CHANGELOG line and checksum file.
