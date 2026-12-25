@@ -4,7 +4,25 @@
 
 #include "ricemath_czt.h"
 
-#define RM_MEX_VERSION "0.0.0"
+#define RM_MEX_VERSION "0.1.0"
+
+typedef struct rm_call {
+    const void *in[3];
+    size_t in_len[3];
+    double sc[8];
+    void *out[2];
+    size_t out_len;
+    void *scratch;
+    size_t scratch_len;
+    rm_czt_detail *detail;
+} rm_call;
+
+/* A size from a double: the largest size_t when the value is not a whole count. */
+static size_t rm_size(double v)
+{
+    const int whole = v >= 0.0 && v < 4503599627370496.0 && (double)(size_t)v == v;
+    return whole ? (size_t)v : (size_t)-1;
+}
 
 static const char *const rm_kind_names[] = {"ok", "invalid_input", "length", "overflow", "null_pointer", "internal"};
 
@@ -60,6 +78,206 @@ static const rm_entry rm_table[] = {
     {"amplitude_phase_u", 0, 5, 2, call_amplitude_phase_u},
     {"amplitude_phase_u", 1, 5, 2, call_amplitude_phase_u_f32},
     {"czt_scratch_len", 0, 2, 1, call_czt_scratch_len},
+};
+
+static int call_band_frequencies(const rm_call *c)
+{
+    return (int)rm_czt_band_frequencies((double)c->sc[0], (double)c->sc[1], (c->sc[2] != 0.0) ? 1 : 0, c->out[0], c->out_len, c->detail);
+}
+
+static int call_band_frequencies_f32(const rm_call *c)
+{
+    return (int)rm_czt_band_frequencies_f32((float)c->sc[0], (float)c->sc[1], (c->sc[2] != 0.0) ? 1 : 0, c->out[0], c->out_len, c->detail);
+}
+
+static int call_czt(const rm_call *c)
+{
+    return (int)rm_czt_czt(c->in[0], c->in_len[0], (double)c->sc[0], (double)c->sc[1], c->out[0], c->out_len, c->scratch, c->scratch_len, c->detail);
+}
+
+static int call_czt_f32(const rm_call *c)
+{
+    return (int)rm_czt_czt_f32(c->in[0], c->in_len[0], (float)c->sc[0], (float)c->sc[1], c->out[0], c->out_len, c->scratch, c->scratch_len, c->detail);
+}
+
+static int call_czt_batch(const rm_call *c)
+{
+    return (int)rm_czt_czt_batch(c->in[0], c->in_len[0], rm_size(c->sc[0]), (double)c->sc[1], (double)c->sc[2], c->out[0], c->out_len, c->scratch, c->scratch_len, c->detail);
+}
+
+static int call_czt_batch_f32(const rm_call *c)
+{
+    return (int)rm_czt_czt_batch_f32(c->in[0], c->in_len[0], rm_size(c->sc[0]), (float)c->sc[1], (float)c->sc[2], c->out[0], c->out_len, c->scratch, c->scratch_len, c->detail);
+}
+
+static int call_czt_direct(const rm_call *c)
+{
+    return (int)rm_czt_czt_direct(c->in[0], c->in_len[0], (double)c->sc[0], (double)c->sc[1], c->out[0], c->out_len, c->detail);
+}
+
+static int call_czt_direct_f32(const rm_call *c)
+{
+    return (int)rm_czt_czt_direct_f32(c->in[0], c->in_len[0], (float)c->sc[0], (float)c->sc[1], c->out[0], c->out_len, c->detail);
+}
+
+static int call_czt_spiral(const rm_call *c)
+{
+    const rm_czt_complex64 v_a = {(double)c->sc[0], (double)c->sc[1]};
+    const rm_czt_complex64 v_w = {(double)c->sc[2], (double)c->sc[3]};
+    return (int)rm_czt_czt_spiral(c->in[0], c->in_len[0], v_a, v_w, c->out[0], c->out_len, c->scratch, c->scratch_len, c->detail);
+}
+
+static int call_czt_spiral_f32(const rm_call *c)
+{
+    const rm_czt_complex32 v_a = {(float)c->sc[0], (float)c->sc[1]};
+    const rm_czt_complex32 v_w = {(float)c->sc[2], (float)c->sc[3]};
+    return (int)rm_czt_czt_spiral_f32(c->in[0], c->in_len[0], v_a, v_w, c->out[0], c->out_len, c->scratch, c->scratch_len, c->detail);
+}
+
+static int call_czt_u(const rm_call *c)
+{
+    return (int)rm_czt_czt_u(c->in[0], c->in_len[0], c->in[1], c->in_len[1], (double)c->sc[0], (double)c->sc[1], c->out[0], c->out_len, c->out[1], c->out_len, c->scratch, c->scratch_len, c->detail);
+}
+
+static int call_czt_u_f32(const rm_call *c)
+{
+    return (int)rm_czt_czt_u_f32(c->in[0], c->in_len[0], c->in[1], c->in_len[1], (float)c->sc[0], (float)c->sc[1], c->out[0], c->out_len, c->out[1], c->out_len, c->scratch, c->scratch_len, c->detail);
+}
+
+static int call_dtft_band(const rm_call *c)
+{
+    return (int)rm_czt_dtft_band(c->in[0], c->in_len[0], (double)c->sc[0], (double)c->sc[1], c->out[0], c->out_len, c->scratch, c->scratch_len, c->detail);
+}
+
+static int call_dtft_band_f32(const rm_call *c)
+{
+    return (int)rm_czt_dtft_band_f32(c->in[0], c->in_len[0], (float)c->sc[0], (float)c->sc[1], c->out[0], c->out_len, c->scratch, c->scratch_len, c->detail);
+}
+
+static int call_dtft_band_real(const rm_call *c)
+{
+    return (int)rm_czt_dtft_band_real(c->in[0], c->in_len[0], (double)c->sc[0], (double)c->sc[1], c->out[0], c->out_len, c->scratch, c->scratch_len, c->detail);
+}
+
+static int call_dtft_band_real_f32(const rm_call *c)
+{
+    return (int)rm_czt_dtft_band_real_f32(c->in[0], c->in_len[0], (float)c->sc[0], (float)c->sc[1], c->out[0], c->out_len, c->scratch, c->scratch_len, c->detail);
+}
+
+static int call_dtft_band_real_u(const rm_call *c)
+{
+    return (int)rm_czt_dtft_band_real_u(c->in[0], c->in_len[0], c->in[1], c->in_len[1], (double)c->sc[0], (double)c->sc[1], c->out[0], c->out_len, c->out[1], c->out_len, c->scratch, c->scratch_len, c->detail);
+}
+
+static int call_dtft_band_real_u_f32(const rm_call *c)
+{
+    return (int)rm_czt_dtft_band_real_u_f32(c->in[0], c->in_len[0], c->in[1], c->in_len[1], (float)c->sc[0], (float)c->sc[1], c->out[0], c->out_len, c->out[1], c->out_len, c->scratch, c->scratch_len, c->detail);
+}
+
+static int call_dtft_band_u(const rm_call *c)
+{
+    return (int)rm_czt_dtft_band_u(c->in[0], c->in_len[0], c->in[1], c->in_len[1], (double)c->sc[0], (double)c->sc[1], c->out[0], c->out_len, c->out[1], c->out_len, c->scratch, c->scratch_len, c->detail);
+}
+
+static int call_dtft_band_u_f32(const rm_call *c)
+{
+    return (int)rm_czt_dtft_band_u_f32(c->in[0], c->in_len[0], c->in[1], c->in_len[1], (float)c->sc[0], (float)c->sc[1], c->out[0], c->out_len, c->out[1], c->out_len, c->scratch, c->scratch_len, c->detail);
+}
+
+static int call_frft(const rm_call *c)
+{
+    return (int)rm_czt_frft(c->in[0], c->in_len[0], (double)c->sc[0], c->out[0], c->out_len, c->scratch, c->scratch_len, c->detail);
+}
+
+static int call_frft_f32(const rm_call *c)
+{
+    return (int)rm_czt_frft_f32(c->in[0], c->in_len[0], (float)c->sc[0], c->out[0], c->out_len, c->scratch, c->scratch_len, c->detail);
+}
+
+static int call_frft_inverse(const rm_call *c)
+{
+    return (int)rm_czt_frft_inverse(c->in[0], c->in_len[0], c->out[0], c->out_len, c->scratch, c->scratch_len, c->detail);
+}
+
+static int call_frft_inverse_f32(const rm_call *c)
+{
+    return (int)rm_czt_frft_inverse_f32(c->in[0], c->in_len[0], c->out[0], c->out_len, c->scratch, c->scratch_len, c->detail);
+}
+
+static int call_frft_u(const rm_call *c)
+{
+    return (int)rm_czt_frft_u(c->in[0], c->in_len[0], c->in[1], c->in_len[1], (double)c->sc[0], c->out[0], c->out_len, c->out[1], c->out_len, c->scratch, c->scratch_len, c->detail);
+}
+
+static int call_frft_u_f32(const rm_call *c)
+{
+    return (int)rm_czt_frft_u_f32(c->in[0], c->in_len[0], c->in[1], c->in_len[1], (float)c->sc[0], c->out[0], c->out_len, c->out[1], c->out_len, c->scratch, c->scratch_len, c->detail);
+}
+
+static int call_zoom_fft(const rm_call *c)
+{
+    return (int)rm_czt_zoom_fft(c->in[0], c->in_len[0], (double)c->sc[0], (double)c->sc[1], (double)c->sc[2], (c->sc[3] != 0.0) ? 1 : 0, c->out[0], c->out_len, c->scratch, c->scratch_len, c->detail);
+}
+
+static int call_zoom_fft_f32(const rm_call *c)
+{
+    return (int)rm_czt_zoom_fft_f32(c->in[0], c->in_len[0], (float)c->sc[0], (float)c->sc[1], (float)c->sc[2], (c->sc[3] != 0.0) ? 1 : 0, c->out[0], c->out_len, c->scratch, c->scratch_len, c->detail);
+}
+
+static int call_zoom_fft_u(const rm_call *c)
+{
+    return (int)rm_czt_zoom_fft_u(c->in[0], c->in_len[0], c->in[1], c->in_len[1], (double)c->sc[0], (double)c->sc[1], (double)c->sc[2], (c->sc[3] != 0.0) ? 1 : 0, c->out[0], c->out_len, c->out[1], c->out_len, c->scratch, c->scratch_len, c->detail);
+}
+
+static int call_zoom_fft_u_f32(const rm_call *c)
+{
+    return (int)rm_czt_zoom_fft_u_f32(c->in[0], c->in_len[0], c->in[1], c->in_len[1], (float)c->sc[0], (float)c->sc[1], (float)c->sc[2], (c->sc[3] != 0.0) ? 1 : 0, c->out[0], c->out_len, c->out[1], c->out_len, c->scratch, c->scratch_len, c->detail);
+}
+
+typedef int (*rm_scaller)(const rm_call *c);
+
+typedef struct rm_sentry {
+    const char *name;
+    int single;
+    int n_args;
+    const char *kinds;
+    const char *outs;
+    int out_len_at;
+    int scratch;
+    rm_scaller call;
+} rm_sentry;
+
+static const rm_sentry rm_stable[] = {
+    {"band_frequencies", 0, 4, "ssss", "R", 3, 0, call_band_frequencies},
+    {"band_frequencies", 1, 4, "ssss", "R", 3, 0, call_band_frequencies_f32},
+    {"czt", 0, 4, "csss", "C", 2, 1, call_czt},
+    {"czt", 1, 4, "csss", "C", 2, 1, call_czt_f32},
+    {"czt_batch", 0, 5, "cssss", "C", 3, 1, call_czt_batch},
+    {"czt_batch", 1, 5, "cssss", "C", 3, 1, call_czt_batch_f32},
+    {"czt_direct", 0, 4, "csss", "C", 2, 0, call_czt_direct},
+    {"czt_direct", 1, 4, "csss", "C", 2, 0, call_czt_direct_f32},
+    {"czt_spiral", 0, 6, "csssss", "C", 4, 1, call_czt_spiral},
+    {"czt_spiral", 1, 6, "csssss", "C", 4, 1, call_czt_spiral_f32},
+    {"czt_u", 0, 5, "ccsss", "CV", 2, 1, call_czt_u},
+    {"czt_u", 1, 5, "ccsss", "CV", 2, 1, call_czt_u_f32},
+    {"dtft_band", 0, 4, "csss", "C", 2, 1, call_dtft_band},
+    {"dtft_band", 1, 4, "csss", "C", 2, 1, call_dtft_band_f32},
+    {"dtft_band_real", 0, 4, "rsss", "C", 2, 1, call_dtft_band_real},
+    {"dtft_band_real", 1, 4, "rsss", "C", 2, 1, call_dtft_band_real_f32},
+    {"dtft_band_real_u", 0, 5, "rrsss", "CV", 2, 1, call_dtft_band_real_u},
+    {"dtft_band_real_u", 1, 5, "rrsss", "CV", 2, 1, call_dtft_band_real_u_f32},
+    {"dtft_band_u", 0, 5, "ccsss", "CV", 2, 1, call_dtft_band_u},
+    {"dtft_band_u", 1, 5, "ccsss", "CV", 2, 1, call_dtft_band_u_f32},
+    {"frft", 0, 3, "css", "C", 1, 1, call_frft},
+    {"frft", 1, 3, "css", "C", 1, 1, call_frft_f32},
+    {"frft_inverse", 0, 2, "cs", "C", 0, 1, call_frft_inverse},
+    {"frft_inverse", 1, 2, "cs", "C", 0, 1, call_frft_inverse_f32},
+    {"frft_u", 0, 4, "ccss", "CV", 1, 1, call_frft_u},
+    {"frft_u", 1, 4, "ccss", "CV", 1, 1, call_frft_u_f32},
+    {"zoom_fft", 0, 6, "rsssss", "C", 4, 1, call_zoom_fft},
+    {"zoom_fft", 1, 6, "rsssss", "C", 4, 1, call_zoom_fft_f32},
+    {"zoom_fft_u", 0, 7, "rrsssss", "CV", 4, 1, call_zoom_fft_u},
+    {"zoom_fft_u", 1, 7, "rrsssss", "CV", 4, 1, call_zoom_fft_u_f32},
 };
 
 #endif /* RICEMATH_CZT_MEX_TABLE_H */

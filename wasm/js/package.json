@@ -1,6 +1,6 @@
 {
   "name": "@ricemath/czt",
-  "version": "0.0.0",
+  "version": "0.1.0",
   "description": "Chirp z-transform and zoom FFT for JavaScript and TypeScript.",
   "license": "MIT OR Apache-2.0",
   "type": "module",

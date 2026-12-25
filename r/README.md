@@ -1,6 +1,6 @@
 # ricemathczt
 
-**Languages:** [Rust](https://github.com/ricemath/ricemath-czt/blob/main/README.md) | [Python](https://github.com/ricemath/ricemath-czt/blob/main/python/README.md) | [JavaScript and TypeScript](https://github.com/ricemath/ricemath-czt/blob/main/wasm/js/README.md) | [C](https://github.com/ricemath/ricemath-czt/blob/main/docs/c-api.md) | [R](https://github.com/ricemath/ricemath-czt/blob/main/r/README.md)
+**Languages:** [Rust](https://github.com/ricemath/ricemath-czt/blob/main/README.md) | [Python](https://github.com/ricemath/ricemath-czt/blob/main/python/README.md) | [JavaScript and TypeScript](https://github.com/ricemath/ricemath-czt/blob/main/wasm/js/README.md) | [C](https://github.com/ricemath/ricemath-czt/blob/main/docs/c-api.md) | [R](https://github.com/ricemath/ricemath-czt/blob/main/r/README.md) | [C# and .NET](https://github.com/ricemath/ricemath-czt/blob/main/csharp/README.md)
 
 ## What it does
 
@@ -129,7 +129,7 @@ Result: a named vector with `amplitude` and `phase`, the standard uncertainties.
 
 ## Release notes
 
-- 0.0.0: first release. All functions of the C library for 64-bit numbers, with uncertainty.
+- 0.1.0: first release. All functions of the C library for 64-bit numbers, with uncertainty.
 
 ## Source
 

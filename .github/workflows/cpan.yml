@@ -1,0 +1,67 @@
+# Publishes the CPAN distribution Math-RiceMath-Czt from perl/. This file has never run.
+# A manual run (workflow_dispatch) is a dry run: it builds and tests the distribution only.
+# Only a tag perl-v<version> makes the release job run. CPAN has no OpenID Connect login and this
+# repository stores no secret, so the job checks the tag and keeps the tarball; the owner uploads it
+# on https://pause.perl.org (docs/release-first.md).
+name: CPAN
+
+on:
+  push:
+    tags: ["perl-v*"]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Build the C library
+        run: cargo build --locked --release -p ricemath-czt-capi
+      - name: Install Perl test dependencies
+        run: cpanm --notest FFI::Platypus Test2::V0
+      - name: Build the CPAN distribution
+        working-directory: perl
+        run: perl Makefile.PL && make distcheck && make dist
+      - name: Test the unpacked distribution
+        shell: bash
+        run: |
+          dist=$(mktemp -d)
+          tarball=$(find perl -maxdepth 1 -name 'Math-RiceMath-Czt-*.tar.gz' -print -quit)
+          tar -xzf "$tarball" -C "$dist"
+          cd "$dist"/Math-RiceMath-Czt-*
+          perl Makefile.PL
+          RICEMATH_CZT_LIB="$GITHUB_WORKSPACE/target/release/libricemath_czt_capi.so" make test
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: perl-dist
+          path: perl/Math-RiceMath-Czt-*.tar.gz
+
+  release:
+    needs: test
+    if: github.event_name == 'push' && startsWith(github.ref, 'refs/tags/perl-v')
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: perl-dist
+          path: dist
+      - name: Check the tag version against the distribution
+        shell: bash
+        run: |
+          tag="$GITHUB_REF_NAME"
+          want="${tag#perl-v}"
+          tarball=$(find dist -maxdepth 1 -name 'Math-RiceMath-Czt-*.tar.gz' -print -quit)
+          have=$(basename "$tarball" | sed -E 's/^Math-RiceMath-Czt-(.*)\.tar\.gz$/\1/')
+          if [ -z "$tarball" ] || [ "$have" != "$want" ]; then
+            echo "tag version '$want' does not match distribution version '$have'" >&2
+            exit 1
+          fi
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: perl-dist-release
+          path: dist/Math-RiceMath-Czt-*.tar.gz

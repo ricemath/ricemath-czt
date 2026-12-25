@@ -1,6 +1,6 @@
 # ricemath-czt for Fortran
 
-**Languages:** [Rust](https://github.com/ricemath/ricemath-czt/blob/main/README.md) | [Python](https://github.com/ricemath/ricemath-czt/blob/main/python/README.md) | [JavaScript and TypeScript](https://github.com/ricemath/ricemath-czt/blob/main/wasm/js/README.md) | [C](https://github.com/ricemath/ricemath-czt/blob/main/docs/c-api.md) | [R](https://github.com/ricemath/ricemath-czt/blob/main/r/README.md) | [Fortran](https://github.com/ricemath/ricemath-czt/blob/main/fortran/README.md)
+**Languages:** [Rust](https://github.com/ricemath/ricemath-czt/blob/main/README.md) | [Python](https://github.com/ricemath/ricemath-czt/blob/main/python/README.md) | [JavaScript and TypeScript](https://github.com/ricemath/ricemath-czt/blob/main/wasm/js/README.md) | [C](https://github.com/ricemath/ricemath-czt/blob/main/docs/c-api.md) | [R](https://github.com/ricemath/ricemath-czt/blob/main/r/README.md) | [Fortran](https://github.com/ricemath/ricemath-czt/blob/main/fortran/README.md) | [C# and .NET](https://github.com/ricemath/ricemath-czt/blob/main/csharp/README.md)
 
 ## What it does
 
@@ -427,7 +427,7 @@ The value of each component variance is 0.5. The covariance is zero.
 
 ## Release notes
 
-- 0.0.0: local module for every C function in both precisions.
+- 0.1.0: local module for every C function in both precisions.
   Includes optional standard uncertainties, explicit `_u` calls and error details.
 
 ## Source

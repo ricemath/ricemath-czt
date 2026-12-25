@@ -1,0 +1,22 @@
+name: complex
+module: complex
+status: implemented
+functions:
+  - new
+signatures: |
+      pub const fn new(re: T, im: T) -> Self
+summary: "Complex::new builds the number re + i im, a C-layout struct with the real part first."
+fixture: none
+formula: "Complex::new(re, im) = re + i im; no arithmetic is done."
+range_note: "Any float values; no check is made."
+citations:
+  - source: "none: the function does no computation (PROVENANCE.md lists no source for it)"
+    locator: "missing"
+    read: none
+validation:
+  - route: P
+    what: "used by every replay test to build complex inputs"
+    test: tests/fast.rs::czt_replays_the_fixtures
+types:
+  - f64
+  - f32

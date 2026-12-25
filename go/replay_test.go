@@ -16,7 +16,7 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/ricemath/ricemath-czt/go/internal/fixture"
+	"ricemath.com/czt/internal/fixture"
 )
 
 // fixtureRow is one row of tests/fixtures/values.tsv.
