@@ -22,13 +22,11 @@ IMPL = re.compile(r"^impl(?:<[^>]*>)?\s+([A-Za-z_]\w*)")
 PUB_TYPE = re.compile(r"^pub\s+(?:struct|enum|trait)\s+([A-Za-z_]\w*)", re.MULTILINE)
 README_MARK = "<!-- bibliography-line -->"
 SOURCES_MARK = "**Sources:**"
-GAP_DONE = "only a paid standard; closed by the owner's decision of 2026-12-25"
 
 
 def slug(heading: str) -> str:
     """Return the anchor of a heading, in the style of GitHub."""
-    text = re.sub(r"[^\w\- ]", "", heading.strip().lower())
-    return text.replace(" ", "-")
+    return re.sub(r"[^\w\- ]", "", heading.strip().lower()).replace(" ", "-")
 
 
 def load(root: Path) -> dict:
@@ -96,7 +94,7 @@ def headings(root: Path, module: str) -> dict[str, str]:
 
 def method_target(root: Path, method: str) -> tuple[bool, str]:
     """Find `docs/methods/<module>.md#<heading>`; return the flag and the section text."""
-    found = re.fullmatch(r"docs/methods/([\w\-]+)\.md#([\w\-]+)", method or "")
+    found = re.fullmatch(r"docs/methods/([\w\-]+)\.md#([\w\-]+)", method)
     if not found:
         return False, ""
     text = headings(root, found.group(1)).get(found.group(2))
@@ -306,7 +304,7 @@ def read_words(read: str) -> str:
 
 def bib_key_text(key: str, work: dict) -> str:
     """Return a BibTeX entry."""
-    kind = {"paper": "article", "book": "book"}.get(work.get("kind"), "misc")
+    kind = {"paper": "article", "book": "book"}.get(work.get("kind", ""), "misc")
     fields = [
         ("author", " and ".join(work.get("authors", []))),
         ("title", work.get("title")),
@@ -347,8 +345,7 @@ def bibliography_page(d: dict) -> str:
     ]
     for key in sorted(works):
         lines += [f"### {key}", "", work_text(works[key]), ""]
-        lines.append(f"Publication data checked: {works[key].get('checked', 'no')}.")
-        lines.append("")
+        lines.extend((f"Publication data checked: {works[key].get('checked', 'no')}.", ""))
         for fn, read in use.get(key, []):
             lines.append(f"- `{fn}`: {read_words(read)}.")
         lines.append("")
@@ -379,8 +376,7 @@ def refs_block(d: dict, entry: dict) -> list[str]:
             f" locator: {ref.get('locator', 'missing')})."
         )
     if entry.get("note"):
-        out.append("///")
-        out.append(f"/// Note: {entry['note']}")
+        out.extend(("///", f"/// Note: {entry['note']}"))
     return out
 
 
@@ -388,11 +384,11 @@ def rewrite_doc(lines: list[str], at: int, block: list[str] | None) -> list[str]
     """Replace the `# References` part of the doc comment that ends before line `at`."""
     start = at
     while start > 0 and (
-        lines[start - 1].strip().startswith("///") or lines[start - 1].strip().startswith("#[")
+        lines[start - 1].strip().startswith(("///", "#["))
     ):
         start -= 1
     doc = lines[start:at]
-    indent = re.match(r"\s*", lines[at]).group(0)
+    indent = lines[at][: len(lines[at]) - len(lines[at].lstrip())]
     attrs = [i for i, x in enumerate(doc) if x.strip().startswith("#[")]
     end = attrs[0] if attrs else len(doc)
     text = doc[:end]
