@@ -1,11 +1,15 @@
 """Tests of tools/bibliography.py on a small sample (standard library only, under 1 s each)."""
 
-import subprocess
-import sys
+import contextlib
+import importlib.util
+import io
 import tempfile
 from pathlib import Path
 
-TOOL = Path(__file__).resolve().parents[2] / "tools" / "bibliography.py"
+TOOL_PATH = Path(__file__).resolve().parents[2] / "tools" / "bibliography.py"
+_SPEC = importlib.util.spec_from_file_location("bibliography_tool", TOOL_PATH)
+TOOL = importlib.util.module_from_spec(_SPEC)
+_SPEC.loader.exec_module(TOOL)
 
 SRC = """/// Add one.
 ///
@@ -56,14 +60,21 @@ def make(root: Path, functions: str, gaps: str = "", first: str = "", spec: str 
     run(root, "--write")
 
 
-def run(root: Path, flag: str) -> subprocess.CompletedProcess:
-    """Run the tool on a sample root."""
-    return subprocess.run(
-        [sys.executable, "-I", str(TOOL), flag, "--root", str(root)],
-        capture_output=True,
-        text=True,
-        check=False,
-    )
+class Result:
+    """The exit code and the output of one run."""
+
+    def __init__(self, returncode: int, stdout: str) -> None:
+        """Keep the two values."""
+        self.returncode = returncode
+        self.stdout = stdout
+
+
+def run(root: Path, flag: str) -> Result:
+    """Run the tool in this process on a sample root."""
+    buffer = io.StringIO()
+    with contextlib.redirect_stdout(buffer):
+        code = TOOL.main([flag, "--root", str(root)])
+    return Result(code, buffer.getvalue())
 
 
 def sample(functions: str, **kw: str) -> Path:
