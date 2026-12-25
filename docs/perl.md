@@ -92,6 +92,10 @@ Each function has a twin with the suffix `_f32` that works on single precision n
 | `czt_u` | `czt_u_f32` | hash ref `out`, `variance` |
 | `frft_u` | `frft_u_f32` | hash ref `out`, `variance` |
 | `dtft_band_u` | `dtft_band_u_f32` | hash ref `out`, `variance` |
+| `dtft_band_real` | `dtft_band_real_f32` | array ref of complex numbers |
+| `dtft_band_real_u` | `dtft_band_real_u_f32` | hash ref `out`, `variance` |
+
+`dtft_band_real` and `dtft_band_real_u` have no replay test: the fixture file has no row for them. The Perl coverage test (`perl/t/30-coverage.t`) is their proof that the functions exist.
 | `zoom_fft_u` | `zoom_fft_u_f32` | hash ref `out`, `variance` |
 | `amplitude_phase_u` | `amplitude_phase_u_f32` | hash ref `amplitude`, `phase` |
 

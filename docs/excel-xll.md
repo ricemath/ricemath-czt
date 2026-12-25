@@ -57,12 +57,14 @@ says other units. A count is a whole number from 0 to 2^53.
 | `CZT.FRFT` | x, alpha, m | `rm_czt_frft` |
 | `CZT.FRFT_INVERSE` | x | `rm_czt_frft_inverse` |
 | `CZT.DTFT_BAND` | x, start, step, m | `rm_czt_dtft_band` |
+| `CZT.DTFT_BAND_REAL` | x (one column, real), start, step, m | `rm_czt_dtft_band_real` |
 | `CZT.CZT_SPIRAL` | x, a, w, m | `rm_czt_czt_spiral` |
 | `CZT.BAND_FREQUENCIES` | low, high, m, include_high | `rm_czt_band_frequencies` |
 | `CZT.ZOOM_FFT` | x, low, high, rate, m, include_high | `rm_czt_zoom_fft` |
 | `CZT.CZT_U` | x, std_dev, start, step, m | `rm_czt_czt_u` |
 | `CZT.FRFT_U` | x, std_dev, alpha, m | `rm_czt_frft_u` |
 | `CZT.DTFT_BAND_U` | x, std_dev, start, step, m | `rm_czt_dtft_band_u` |
+| `CZT.DTFT_BAND_REAL_U` | x (one column, real), std_dev (one column), start, step, m | `rm_czt_dtft_band_real_u` |
 | `CZT.ZOOM_FFT_U` | x, std_dev, low, high, rate, m, include_high | `rm_czt_zoom_fft_u` |
 | `CZT.AMPLITUDE_PHASE_U` | value, variance | `rm_czt_amplitude_phase_u` |
 

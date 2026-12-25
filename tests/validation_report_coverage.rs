@@ -1,7 +1,7 @@
 //! Each documented function is in the validation report or in `NOT_IN_REPORT` with a reason.
 
 /// Functions with no reference rows in `tests/fixtures/values.tsv`. Each has a reason.
-const NOT_IN_REPORT: [(&str, &str); 10] = [
+const NOT_IN_REPORT: [(&str, &str); 12] = [
     (
         "czt_scratch_len",
         "helper: returns a length, no reference values",
@@ -29,6 +29,14 @@ const NOT_IN_REPORT: [(&str, &str); 10] = [
     (
         "frft_u",
         "checked against direct variance sums, no reference rows",
+    ),
+    (
+        "dtft_band_real",
+        "checked by bit equality with dtft_band on real input, no reference rows",
+    ),
+    (
+        "dtft_band_real_u",
+        "checked by bit equality with dtft_band_u on real input, no reference rows",
     ),
     (
         "dtft_band_u",

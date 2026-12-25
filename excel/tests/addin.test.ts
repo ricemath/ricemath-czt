@@ -34,11 +34,11 @@ interface Meta {
   functions: { id: string; parameters: { name: string }[] }[];
 }
 
-void test("functions.json is current and holds 15 functions", () => {
+void test("functions.json is current and holds 17 functions", () => {
   const r = addin(excel, "functions-json", "--check");
   assert.equal(r.status, 0, r.output);
   const meta = JSON.parse(readFileSync(join(excel, "generated", "functions.json"), "utf8")) as Meta;
-  assert.equal(meta.functions.length, 15);
+  assert.equal(meta.functions.length, 17);
 });
 
 void test("a changed @param text fails --check and names the function", () => {

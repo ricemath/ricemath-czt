@@ -248,6 +248,24 @@ assert!(out[1].re < 1e-15 && out[1].re > -1e-15);
 
 **How it fits:** It is [czt](#czt) with real input allowed. [zoom_fft](#zoom_fft) takes the band in hertz. [dtft_band_u](#dtft_band_u) adds uncertainties.
 
+### dtft_band_real
+
+**In plain words:** Finds the spectrum of real samples at equally spaced frequencies, with the band given in cycles for each sample.
+
+**Inputs:**
+- `x`: real samples. At least 1. Finite.
+- `start`, `step`: as for [dtft_band](#dtft_band).
+- `out`: the complex output. Its length is the number of points.
+- `scratch`: as for [dtft_band](#dtft_band).
+
+**Result:** As [dtft_band](#dtft_band) with real input.
+
+**It fails when:** a rule of [dtft_band](#dtft_band) is broken. The output is unchanged.
+
+**How it fits:** It is [dtft_band](#dtft_band) for real samples only. [dtft_band_real_u](#dtft_band_real_u) adds uncertainties.
+
+**Excel, Perl and Excel XLL:** Each folder has the same function. The Excel form is `CZT.DTFT_BAND_REAL`.
+
 ## Fractional sums
 
 ### frft
@@ -355,6 +373,23 @@ All functions of this group take `std_dev`: the standard uncertainty of each sam
 **More detail:** For a real sample, the imaginary part has no uncertainty. The values have the same bits as those of [dtft_band](#dtft_band). The variance has squared sample units.
 
 **How it fits:** It adds uncertainty to [dtft_band](#dtft_band). [czt_u](#czt_u) takes complex samples only.
+
+### dtft_band_real_u
+
+**In plain words:** Does [dtft_band_real](#dtft_band_real) and also tells how uncertain each output value is.
+
+**Inputs:**
+- `x`: real samples.
+- `std_dev`: one real value for all samples, or one for each sample.
+- `start`, `step`: as for [dtft_band](#dtft_band).
+- `out`, `variance`: the outputs, of the same length.
+- `scratch`: as for [czt_u](#czt_u).
+
+**Result:** The values of [dtft_band_real](#dtft_band_real) with their variances. The imaginary part has no uncertainty.
+
+**It fails when:** a rule of [dtft_band_real](#dtft_band_real) is broken. The output is unchanged for an input error.
+
+**How it fits:** It is [dtft_band_u](#dtft_band_u) for real samples.
 
 ### zoom_fft_u
 

@@ -162,6 +162,29 @@ void test("every fixture row of a bound function replays", () => {
   console.log(`replayed ${String(replayed)} fixture rows`);
 });
 
+void test("real band transforms equal the wrapper bit for bit and reject an invalid input", () => {
+  const real = [1, 0.5, -0.25, 2];
+  const column = real.map((v) => [v]);
+  sameBits(
+    flat(fns.dtftBandReal(column, 0.1, 0.05, 3)),
+    api.dtftBand(real, 0.1, 0.05, 3, undefined, true),
+  );
+  const got = fns.dtftBandRealU(column, 0.1, 0.1, 0.05, 3);
+  const want = api.dtftBandU(real, 0.1, 0.1, 0.05, 3, true);
+  assert.equal(got.length, 3);
+  got.forEach((r, i) => {
+    sameBits(r, [
+      want.values[2 * i] ?? 0,
+      want.values[2 * i + 1] ?? 0,
+      want.variance[3 * i] ?? 0,
+      want.variance[3 * i + 1] ?? 0,
+      want.variance[3 * i + 2] ?? 0,
+    ]);
+  });
+  assert.throws(() => fns.dtftBandReal(column, 0.1, 0.05, 1.5), /#NUM!|#VALUE!/);
+  assert.throws(() => fns.dtftBandRealU(column, -1, 0.1, 0.05, 3), /#NUM!|#VALUE!/);
+});
+
 void test("uncertainty functions equal the wrapper bit for bit", () => {
   const x = [1, 0, 0.5, -0.25, 2, 1, -1, 0.5];
   const xr = pairsOf(x);
