@@ -15,9 +15,17 @@ mod common;
 
 use std::io::Write;
 
-use ricemath_czt::{Complex, Float, band_frequencies, czt, czt_scratch_len, czt_spiral, zoom_fft};
+use ricemath_czt::{
+    Complex, Float, band_frequencies, czt, czt_direct, czt_scratch_len, czt_spiral, zoom_fft,
+};
 
-const FUNCTIONS: [&str; 4] = ["band_frequencies", "czt", "czt_spiral", "zoom_fft"];
+const FUNCTIONS: [&str; 5] = [
+    "band_frequencies",
+    "czt",
+    "czt_spiral",
+    "zoom_fft",
+    "czt_direct",
+];
 
 fn number(text: Option<&&str>) -> Result<f64, String> {
     let text = text.ok_or("a fixture row has too few arguments")?;
@@ -65,6 +73,14 @@ fn compute<T: Float>(name: &str, args: &[&str]) -> Result<Vec<f64>, String> {
             czt(&x, start, step, &mut out, &mut scratch).map_err(fail)?;
             Ok(flat(&out))
         }
+        "czt_direct" => {
+            let x = complex_list::<T>(args.get(3).ok_or("no x")?, false);
+            let mut out = vec![Complex::ZERO; count(args.get(2))?];
+            let start = T::from_f64(number(args.first())?);
+            let step = T::from_f64(number(args.get(1))?);
+            czt_direct(&x, start, step, &mut out).map_err(fail)?;
+            Ok(flat(&out))
+        }
         "czt_spiral" => {
             let x = complex_list::<T>(args.get(5).ok_or("no x")?, false);
             let m = count(args.get(4))?;
@@ -103,7 +119,9 @@ fn compute<T: Float>(name: &str, args: &[&str]) -> Result<Vec<f64>, String> {
 
 fn record<T: Float>(name: &'static str, kind: &str) -> Result<String, String> {
     let (mut rows, mut error_rows, mut worst) = (0_usize, 0_usize, 0.0_f64);
-    for row in common::rows(name) {
+    // `czt_direct` replays the rows of `czt`: both compute the same sum.
+    let source = if name == "czt_direct" { "czt" } else { name };
+    for row in common::rows(source) {
         rows += 1;
         if !row.error.is_empty() {
             error_rows += 1;
