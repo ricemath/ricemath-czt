@@ -29,12 +29,14 @@ Frequencies are in cycles per sample, except `BAND_FREQUENCIES` and `ZOOM_FFT`, 
 | `CZT.FRFT` | `x`, `alpha`, `m` | `frft` |
 | `CZT.FRFT_INVERSE` | `x` | `frft_inverse` |
 | `CZT.DTFT_BAND` | `x`, `start`, `step`, `m` | `dtft_band` |
+| `CZT.DTFT_BAND_REAL` | `x` (real), `start`, `step`, `m` | `dtft_band_real` |
 | `CZT.CZT_SPIRAL` | `x`, `a` (re, im), `w` (re, im), `m` | `czt_spiral` |
 | `CZT.BAND_FREQUENCIES` | `low`, `high`, `includeHigh`, `m` | `band_frequencies` |
 | `CZT.ZOOM_FFT` | `x` (real), `low`, `high`, `rate` (above 0), `includeHigh`, `m` | `zoom_fft` |
 | `CZT.CZT_U` | `x`, `stdDev`, `start`, `step`, `m` | `czt_u` |
 | `CZT.FRFT_U` | `x`, `stdDev`, `alpha`, `m` | `frft_u` |
 | `CZT.DTFT_BAND_U` | `x`, `stdDev`, `start`, `step`, `m` | `dtft_band_u` |
+| `CZT.DTFT_BAND_REAL_U` | `x` (real), `stdDev`, `start`, `step`, `m` | `dtft_band_real_u` |
 | `CZT.ZOOM_FFT_U` | `x` (real), `stdDev`, `low`, `high`, `rate`, `includeHigh`, `m` | `zoom_fft_u` |
 | `CZT.AMPLITUDE_PHASE_U` | `value` (re, im), `variance` (var re, var im, covariance) | `amplitude_phase_u` |
 

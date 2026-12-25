@@ -374,6 +374,23 @@ All functions of this group take `std_dev`: the standard uncertainty of each sam
 
 **How it fits:** It adds uncertainty to [dtft_band](#dtft_band). [czt_u](#czt_u) takes complex samples only.
 
+### dtft_band_real_u
+
+**In plain words:** Does [dtft_band_real](#dtft_band_real) and also tells how uncertain each output value is.
+
+**Inputs:**
+- `x`: real samples.
+- `std_dev`: one real value for all samples, or one for each sample.
+- `start`, `step`: as for [dtft_band](#dtft_band).
+- `out`, `variance`: the outputs, of the same length.
+- `scratch`: as for [czt_u](#czt_u).
+
+**Result:** The values of [dtft_band_real](#dtft_band_real) with their variances. The imaginary part has no uncertainty.
+
+**It fails when:** a rule of [dtft_band_real](#dtft_band_real) is broken. The output is unchanged for an input error.
+
+**How it fits:** It is [dtft_band_u](#dtft_band_u) for real samples.
+
 ### zoom_fft_u
 
 **In plain words:** Does [zoom_fft](#zoom_fft) and also tells how uncertain each output value is.
