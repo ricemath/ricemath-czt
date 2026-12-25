@@ -9,7 +9,10 @@ fn header_names(header: &str) -> Vec<String> {
     let mut names = Vec::new();
     for line in header.lines() {
         if let Some(rest) = line.trim_start().strip_prefix("int32_t rm_czt_") {
-            let name: String = rest.chars().take_while(|c| c.is_ascii_alphanumeric() || *c == '_').collect();
+            let name: String = rest
+                .chars()
+                .take_while(|c| c.is_ascii_alphanumeric() || *c == '_')
+                .collect();
             if !name.is_empty() && !name.ends_with("_f32") && !names.contains(&name) {
                 names.push(name);
             }
@@ -63,7 +66,10 @@ fn excel_has_every_header_function() {
     assert!(!names.is_empty(), "the header names functions");
     let has = |id: &str| register.contains(&format!("{id}: fn."));
     let missing = missing_in(&names, &has);
-    assert!(missing.is_empty(), "excel/ has no function for: {missing:?}");
+    assert!(
+        missing.is_empty(),
+        "excel/ has no function for: {missing:?}"
+    );
 }
 
 #[test]
@@ -75,7 +81,10 @@ fn xll_has_every_header_function() {
     assert!(!names.is_empty(), "the header names functions");
     let has = |id: &str| udf.contains(&format!("\"CZT.{id}\""));
     let missing = missing_in(&names, &has);
-    assert!(missing.is_empty(), "excel-xll/ has no function for: {missing:?}");
+    assert!(
+        missing.is_empty(),
+        "excel-xll/ has no function for: {missing:?}"
+    );
 }
 
 #[test]
@@ -84,5 +93,11 @@ fn a_missing_name_is_named() {
     let names = header_names(header);
     let has = |_: &str| false;
     let missing = missing_in(&names, &has);
-    assert_eq!(missing, vec!["dtft_band_real_u".to_string(), "no_such_function".to_string()]);
+    assert_eq!(
+        missing,
+        vec![
+            "dtft_band_real_u".to_string(),
+            "no_such_function".to_string()
+        ]
+    );
 }
