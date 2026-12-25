@@ -12,13 +12,26 @@ It targets `net10.0`. It needs no other package.
 
 ## Install
 
-Add the package. It holds the C library for each platform, so you install no other file:
+The package is not on NuGet yet.
+
+Until then, build it from the source. Do these steps from the repository root:
+
+```sh
+cargo build --release -p ricemath-czt-capi
+dotnet build csharp/src/RiceMath.Czt.csproj -c Release
+dotnet add <your project>.csproj reference csharp/src/RiceMath.Czt.csproj
+```
+
+The first step builds the C library `ricemath_czt_capi` in `target/release/`.
+Set the environment variable `RICEMATH_CZT_LIB` to the path of this file, so the assembly can load it.
+
+When the package is on NuGet, this command installs it:
 
 ```sh
 dotnet add package RiceMath.Czt
 ```
 
-The package has the C library in `runtimes/<rid>/native/` for these platforms:
+The NuGet package has the C library in `runtimes/<rid>/native/` for these platforms:
 `linux-x64`, `linux-arm64`, `osx-x64`, `osx-arm64`, `win-x64` and `win-arm64`.
 Every platform of the list is built. No platform is left out.
 
@@ -31,13 +44,6 @@ The assembly calls the C library `ricemath_czt_capi`. The loader looks for it in
 The file is `libricemath_czt_capi.so` on Linux, `libricemath_czt_capi.dylib` on macOS
 and `ricemath_czt_capi.dll` on Windows.
 When no file loads, the error message names the variable and this file name.
-
-To build the sources, build the C library from the repository root, then build the assembly:
-
-```sh
-cargo build --offline --locked --release --manifest-path capi/Cargo.toml
-dotnet build csharp/src/RiceMath.Czt.csproj -c Release
-```
 
 ## Example
 
