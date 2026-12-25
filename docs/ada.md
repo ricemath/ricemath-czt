@@ -23,20 +23,21 @@ For the plain-words explanation of each function, see [functions.md](pages/funct
 
 ## Install
 
-With Alire, add the crate to your project:
+The crate is not in the Alire index yet. Use a copy of this repository.
+Add the crate by its path. The crate name is in `ada/alire.toml`:
 
 ```sh
-alr with ricemath_czt
+alr with ricemath_czt --use=<path of the copy>/ada
 ```
 
-From a clone of the repository, add the crate by its path:
+Or build with the project file in `ada/` and `gprbuild`:
 
 ```sh
-alr with ricemath_czt --use ../ricemath-czt/ada
+gprbuild -P <path of the copy>/ada/ricemath_czt.gpr
 ```
 
 Without Alire, add `with "ricemath_czt.gpr";` to your project file and set `GPR_PROJECT_PATH` to the folder `ada/`.
-You need GNAT with Ada 2022 support. The crate is not published yet.
+You need GNAT with Ada 2022 support.
 
 ## Quick start
 

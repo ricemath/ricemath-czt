@@ -12,7 +12,20 @@ It needs Java 22 or later. It uses no JNI and no other package.
 
 ## Install
 
-Add one dependency. The jar holds the C library, so you install no C library.
+The package is not on Maven Central yet.
+
+Until then, build it from the source. Do these steps from the repository root:
+
+```sh
+cargo build --release -p ricemath-czt-capi
+javac --release 22 -d target/java/classes java/src/main/java/com/ricemath/czt/*.java
+jar --create --file target/ricemath-czt.jar -C target/java/classes .
+```
+
+Put `target/ricemath-czt.jar` on the class path of your program.
+Set the system property `ricemath.czt.lib` to the path of the C library file in `target/release/`.
+
+When the package is on Maven Central, this command installs it:
 
 Maven:
 
@@ -30,7 +43,7 @@ Gradle:
 implementation 'com.ricemath:ricemath-czt:0.1.0'
 ```
 
-The jar holds the C library for these platforms, in `native/<os>-<arch>/`:
+The published jar holds the C library for these platforms, in `native/<os>-<arch>/`:
 
 - `linux-x86_64`, `linux-aarch64`
 - `macos-x86_64`, `macos-aarch64`
@@ -38,13 +51,6 @@ The jar holds the C library for these platforms, in `native/<os>-<arch>/`:
 
 The loader writes the file to a private temporary folder, loads it and removes it at the end.
 On another platform the error names the platform and the property `ricemath.czt.lib`.
-
-To build from the sources, build the C library from the repository root, then compile the package:
-
-```sh
-cargo build --offline --locked --release --manifest-path capi/Cargo.toml
-javac --release 22 -d target/java/classes java/src/main/java/com/ricemath/czt/*.java
-```
 
 Run your program with `--enable-native-access=ALL-UNNAMED`.
 The library finds the C library file in this order:
