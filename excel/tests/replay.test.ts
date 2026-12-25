@@ -181,7 +181,7 @@ void test("real band transforms equal the wrapper bit for bit and reject an inva
       want.variance[3 * i + 2] ?? 0,
     ]);
   });
-  assert.throws(() => fns.dtftBandReal(column, 0.1, 0.05, 0), /#NUM!|#VALUE!/);
+  assert.throws(() => fns.dtftBandReal(column, 0.1, 0.05, 1.5), /#NUM!|#VALUE!/);
   assert.throws(() => fns.dtftBandRealU(column, -1, 0.1, 0.05, 3), /#NUM!|#VALUE!/);
 });
 

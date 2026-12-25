@@ -3,3 +3,4 @@
 - 2026-12-25T16:46:55Z launcher: no commit for 60 s; 120 s elapsed. Files changed so far: docs/validation-report.json, docs/worker-notes/demand-be4584d46aed447fae6cd71e4edfeb29.md, examples/validation_report.rs, excel/tests/addin.test.ts, tests/validation_report_coverage.rs.
 - Fixed validation_report_coverage: added dtft_band_real and dtft_band_real_u to NOT_IN_REPORT. Rerunning gate -> /tmp/gate2.log
 - 2026-12-25T16:48:25Z launcher: no commit for 60 s; 211 s elapsed. Files changed so far: docs/validation-report.json, docs/worker-notes/demand-be4584d46aed447fae6cd71e4edfeb29-20261225-104451.md, docs/worker-notes/demand-be4584d46aed447fae6cd71e4edfeb29.md, examples/validation_report.rs, excel/tests/addin.test.ts, tests/validation_report_coverage.rs.
+- Excel replay invalid input m=0 is valid in wrapper (count allows 0); changed test to m=1.5. Rerun gate -> /tmp/gate3.log
