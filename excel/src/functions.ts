@@ -146,12 +146,7 @@ export function dtftBand(x: number[][], start: number, step: number, m: number):
  * @param m Number of output points, a whole number.
  * @returns Two columns, real and imaginary, one row per output point.
  */
-export function dtftBandReal(
-  x: number[][],
-  start: number,
-  step: number,
-  m: number,
-): number[][] {
+export function dtftBandReal(x: number[][], start: number, step: number, m: number): number[][] {
   return call(() =>
     rows(engine().f64.dtftBand(x.flat(), start, step, count("m", m), undefined, true)),
   );
