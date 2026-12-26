@@ -107,7 +107,7 @@ def main() -> None:
         x = signal(n)
         pts = [mp.expjpi(-2 * (mp.mpf(start) + k * mp.mpf(step))) for k in range(m)]
         out, size = total(x, pts)
-        up = up_value(x, m, mp.expjpi(-2 * step) and complex(mp.expjpi(-2 * step)), complex(mp.expjpi(2 * start)))
+        up = up_value(x, m, complex(mp.expjpi(-2 * step)), complex(mp.expjpi(2 * start)))
         emit("czt", [start, step, m, oracle.pairs(x)], oracle.pairs(out), size, up)
 
     spirals = (
