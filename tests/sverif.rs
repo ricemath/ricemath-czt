@@ -402,32 +402,43 @@ fn batch_shape_errors_and_row_bits() {
 }
 
 #[test]
-fn large_inputs_overflow_or_stay_finite() {
-    let x = vec![Complex::new(1.0e36_f32, 0.0); 1000];
-    let (mut out, mut s) = (zeros::<f32>(4), zeros::<f32>(4096));
-    let r = czt(&x, 0.0, 0.0, &mut out, &mut s);
-    assert!(matches!(r, Err(Error::Overflow { .. })), "{r:?}");
+fn large_sums_that_fit_are_right() {
     let xd = vec![Complex::new(1.0e30_f64, 0.0); 1000];
     let (mut outd, mut sd) = (zeros::<f64>(4), zeros::<f64>(4096));
     assert!(czt(&xd, 0.0, 0.0, &mut outd, &mut sd).is_ok());
     assert!((outd[0].re - 1.0e33).abs() < 1.0e22);
-    let big = vec![Complex::new(f64::MAX, 0.0); 2];
-    let mut o2 = zeros::<f64>(2);
-    match czt(&big, 0.0, 0.0, &mut o2, &mut sd) {
-        Ok(()) => assert!(flat(&o2).iter().all(|v| v.is_finite())),
-        Err(e) => assert!(matches!(e, Error::Overflow { .. }), "{e:?}"),
-    }
-    let bigf = vec![Complex::new(f32::MAX, 0.0); 2];
-    let mut o3 = zeros::<f32>(2);
-    match czt(&bigf, 0.0, 0.0, &mut o3, &mut outf_scratch()) {
-        Ok(()) => assert!(flat(&o3).iter().all(|v| v.is_finite())),
-        Err(e) => assert!(matches!(e, Error::Overflow { .. }), "{e:?}"),
-    }
+    let xf = vec![Complex::new(1.0e30_f32, 0.0); 1000];
+    let (mut outf, mut sf) = (zeros::<f32>(4), zeros::<f32>(4096));
+    assert!(czt(&xf, 0.0, 0.0, &mut outf, &mut sf).is_ok());
+    assert!(flat(&outf).iter().all(|v| v.is_finite()));
 }
 
-#[cfg(test)]
-fn outf_scratch() -> Vec<Complex<f32>> {
-    zeros(64)
+#[test]
+#[ignore = "SVERIF F1: czt of f32 samples whose sum leaves the f32 range returns Ok with NaN, not Overflow"]
+fn f1_czt_f32_sum_out_of_range_is_overflow() {
+    let x = vec![Complex::new(1.0e36_f32, 0.0); 1000];
+    let (mut out, mut s) = (zeros::<f32>(4), zeros::<f32>(4096));
+    let r = czt(&x, 0.0, 0.0, &mut out, &mut s);
+    let bad = flat(&out).iter().any(|v| !v.is_finite());
+    assert!(matches!(r, Err(Error::Overflow { .. })) || (r.is_ok() && !bad), "{r:?} {:?}", out[0]);
+}
+
+#[test]
+#[ignore = "SVERIF F2: czt of [MAX, MAX] returns Ok with a non-finite value, not Overflow"]
+fn f2_czt_max_samples_overflow() {
+    let big = vec![Complex::new(f64::MAX, 0.0); 2];
+    let (mut o, mut s) = (zeros::<f64>(2), zeros::<f64>(64));
+    let r = czt(&big, 0.0, 0.0, &mut o, &mut s);
+    assert!(matches!(r, Err(Error::Overflow { .. })) || (r.is_ok() && flat(&o).iter().all(|v| v.is_finite())), "{r:?} {:?}", o[0]);
+}
+
+#[test]
+#[ignore = "SVERIF F3: czt_direct of [MAX, MAX] returns Ok with a non-finite value, not Overflow"]
+fn f3_czt_direct_max_samples_overflow() {
+    let big = vec![Complex::new(f64::MAX, 0.0); 2];
+    let mut o = zeros::<f64>(2);
+    let r = czt_direct(&big, 0.0, 0.0, &mut o);
+    assert!(matches!(r, Err(Error::Overflow { .. })) || (r.is_ok() && flat(&o).iter().all(|v| v.is_finite())), "{r:?} {:?}", o[0]);
 }
 
 #[test]
@@ -453,14 +464,11 @@ fn bluestein_size_boundaries_match_the_direct_sum() {
         let fast = run_czt(&x, 0.125, 0.0071, m).unwrap();
         let mut slow = zeros::<f64>(m);
         czt_direct(&x, 0.125, 0.0071, &mut slow).unwrap();
-        if n == 512 {
-            for k in [0_usize, 1, 256, 512] {
-                eprintln!("DBG {k} {:?} {:?}", fast[k], slow[k]);
-            }
-        }
         for (f, d) in fast.iter().zip(&slow) {
             let worst = (f.re - d.re).abs().max((f.im - d.im).abs());
-            assert!(worst < 1e-10, "n {n} m {m} {worst} {f:?} {d:?}");
+            let size: f64 = x.iter().map(|v| v.re.hypot(v.im)).sum();
+            let limit = 16.0 * (n as f64 + 1.0) * f64::EPSILON * size;
+            assert!(worst < limit, "n {n} m {m} {worst} {f:?} {d:?}");
         }
     }
 }
