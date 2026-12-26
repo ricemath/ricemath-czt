@@ -49,3 +49,7 @@ Steps the owner does by hand:
 2. On crates.io, open the crate settings, then Trusted Publishing. Add this repository, the workflow file `release.yml` and the environment `crates-io`.
 3. Push one `v*` tag. The publish runs without the token.
 4. After that run works, delete the repository secret `CARGO_REGISTRY_TOKEN`.
+
+## Package test
+
+Each platform job packs the main crate with `cargo package`, unpacks the one `.crate` file and runs `cargo test` there. Tests that read the repository stay out of the package (`include` in `Cargo.toml`) and run in `tools/gate.sh`.
