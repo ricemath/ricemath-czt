@@ -8,7 +8,8 @@ mod common;
 
 use ricemath_czt::{
     Complex, Error, Float, Variance, amplitude_phase_u, band_frequencies, czt, czt_batch,
-    czt_direct, czt_scratch_len, czt_spiral, czt_u, dtft_band, frft, frft_inverse, zoom_fft,
+    czt_direct, czt_scratch_len, czt_spiral, czt_u, dtft_band, dtft_band_u, frft, frft_inverse,
+    frft_u, zoom_fft, zoom_fft_u,
 };
 
 #[cfg(test)]
@@ -1253,11 +1254,14 @@ fn std_dev_rules_of_the_four_u_functions() {
         vec![c(f64::INFINITY, 0.1)],
         vec![c(0.1, 0.1); 2],
     ];
-    for (name, f, params, _, uses_sd, _) in table::<f64>() {
+    for (name, f, params, _, uses_sd, real) in table::<f64>() {
         if !uses_sd {
             continue;
         }
-        for sd in &bad_lists {
+        for (i, sd) in bad_lists.iter().enumerate() {
+            if real && i == 1 {
+                continue; // real samples read the real part only
+            }
             let r = f(&x, sd, params, 3);
             match r.result {
                 Err(
@@ -1287,7 +1291,7 @@ fn std_dev_rules_of_the_four_u_functions() {
 
 #[test]
 fn zero_input_gives_exact_zero_for_every_function() {
-    let x = zeros::<f64>(5);
+    let x = zeros::<f64>(6);
     let sd = [Complex::new(0.5, 0.25)];
     for (name, f, params, _, _, _) in table::<f64>() {
         let r = f(&x, &sd, params, 3);
@@ -1446,8 +1450,19 @@ fn linearity_parseval_impulse_shift_and_round_trip() {
         x.iter().map(|c| Complex::new(c.re, 0.0)).collect(),
         y.iter().map(|c| Complex::new(c.re, 0.0)).collect(),
     );
-    let mixr: Vec<Complex<f64>> = xr.iter().zip(&yr).map(|(p, q)| a * *p + b * *q).collect();
-    near(&band(&mixr), &combine(&band(&xr), &band(&yr)), "zoom_fft");
+    let (ar, br) = (a.re, b.re);
+    let mixr: Vec<Complex<f64>> = xr
+        .iter()
+        .zip(&yr)
+        .map(|(p, q)| Complex::new(ar * p.re + br * q.re, 0.0))
+        .collect();
+    let (bx, by) = (band(&xr), band(&yr));
+    let want: Vec<Complex<f64>> = bx
+        .iter()
+        .zip(&by)
+        .map(|(p, q)| Complex::new(ar * p.re + br * q.re, ar * p.im + br * q.im))
+        .collect();
+    near(&band(&mixr), &want, "zoom_fft");
     let dt = |v: &[Complex<f64>]| {
         let mut o = zeros::<f64>(m);
         dtft_band(v, start, step, &mut o, &mut zeros(256)).unwrap();
