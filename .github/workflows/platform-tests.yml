@@ -127,12 +127,18 @@ jobs:
               set -f
               set -- $EXTRA_ARGS
               cargo package --no-verify --allow-dirty --locked
+              # Star expansion is needed to find the .crate file: turn globbing back on here.
+              set +f
               pkg_root="${CARGO_TARGET_DIR:-target}"
               set -- "$pkg_root"/package/"$CRATE_NAME"-*.crate
-              if [ "$#" -ne 1 ] || [ ! -f "$1" ]; then echo "expected exactly one .crate file"; exit 1; fi
+              if [ "$#" -ne 1 ]; then echo "expected exactly one .crate file, found $# matches"; exit 1; fi
+              if [ ! -f "$1" ]; then echo "expected exactly one .crate file, but $1 is not a file"; exit 1; fi
               mkdir -p /tmp/unpacked
               tar -xzf "$1" -C /tmp/unpacked
+              # Split the flags again without globbing.
+              set -f
               set -- $EXTRA_ARGS
+              set +f
               (cd /tmp/unpacked/"$CRATE_NAME"-* && CARGO_TARGET_DIR=/work/target/package-test cargo test --release "$@")
               cargo test --release --locked -j 2 --workspace --exclude "$CRATE_NAME" --exclude "$WASM_PACKAGE" --lib "$@"
               cargo test --release --locked -j 2 -p "$C_LIBRARY_PACKAGE" --test contract --test extensions --test fixtures "$@"
@@ -158,6 +164,17 @@ jobs:
         with:
           tool: cross
       - run: cargo fetch --locked
+      - name: Register QEMU binfmt emulators
+        run: docker run --privileged --rm tonistiigi/binfmt --install all
+      - name: Check binfmt emulator version (s390x and powerpc64le run native in cross.toml)
+        if: matrix.target == 's390x-unknown-linux-gnu' || matrix.target == 'powerpc64le-unknown-linux-gnu'
+        shell: bash
+        run: |
+          version_out="$(docker run --rm --privileged tonistiigi/binfmt --version)"
+          version="$(printf '%s\n' "$version_out" | grep -oE '[0-9]+\.[0-9]+(\.[0-9]+)?' | head -n 1 || true)"
+          if [ -z "$version" ]; then echo "no binfmt emulator version found in: $version_out"; exit 1; fi
+          major="${version%%.*}"
+          if [ "$major" -lt 8 ]; then echo "binfmt emulator version $version is older than 8"; exit 1; fi
       - name: Test root package under cross and QEMU
         shell: bash
         env:
