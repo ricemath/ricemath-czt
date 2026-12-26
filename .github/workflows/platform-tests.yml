@@ -127,13 +127,21 @@ jobs:
               set -f
               set -- $EXTRA_ARGS
               cargo package --no-verify --allow-dirty --locked
+              # Star expansion is needed to find the .crate file: turn globbing back on here.
+              set +f
               pkg_root="${CARGO_TARGET_DIR:-target}"
               set -- "$pkg_root"/package/"$CRATE_NAME"-*.crate
-              if [ "$#" -ne 1 ] || [ ! -f "$1" ]; then echo "expected exactly one .crate file"; exit 1; fi
+              if [ "$#" -ne 1 ]; then echo "expected exactly one .crate file, found $# matches"; exit 1; fi
+              if [ ! -f "$1" ]; then echo "expected exactly one .crate file, but $1 is not a file"; exit 1; fi
               mkdir -p /tmp/unpacked
               tar -xzf "$1" -C /tmp/unpacked
+              # Split the flags again without globbing.
+              set -f
               set -- $EXTRA_ARGS
+              set +f
               (cd /tmp/unpacked/"$CRATE_NAME"-* && CARGO_TARGET_DIR=/work/target/package-test cargo test --release "$@")
+              set -f
+              set -- $EXTRA_ARGS
               cargo test --release --locked -j 2 --workspace --exclude "$CRATE_NAME" --exclude "$WASM_PACKAGE" --lib "$@"
               cargo test --release --locked -j 2 -p "$C_LIBRARY_PACKAGE" --test contract --test extensions --test fixtures "$@"
               cargo build --release --locked -j 2 -p "$C_LIBRARY_PACKAGE"
