@@ -4,17 +4,7 @@
 
 The package `czt` (directory `go/`) is a pure Go port of every function of the Rust crate `ricemath-czt`.
 It finds which frequencies a sampled signal contains, on a band or a spiral that you choose.
-For plain-words explanations of each function, see [docs/pages/functions.md](pages/functions.md).
-
-## Status
-
-| Part | Content | State |
-|---|---|---|
-| 1 | Types, errors, `Direct` | done |
-| 2 | `Czt`, `Batch`, `ScratchLen` | done |
-| 3 | Band, spiral, zoom and uncertainty functions | done |
-| 4 | This document, a checked example, the README line | done |
-| 5 | A cgo package | done |
+For plain-words explanations of each function, see [docs/pages/functions.md](../docs/pages/functions.md).
 
 ## Use
 

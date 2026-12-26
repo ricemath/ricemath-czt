@@ -466,4 +466,8 @@ CFLAGS="-std=c99 -O2 -Wall -Wextra -Werror" mkoctfile --mex -Icapi/include -Imat
 cargo run --offline --locked $J --quiet -p ricemath-czt-wasm --example fixture_results > target/matlab/fixture_results.tsv
 RICEMATH_CZT_RESULTS="$PWD/target/matlab/fixture_results.tsv" octave --no-gui --no-window-system --norc --quiet --eval "addpath('matlab/src', 'matlab/generated', 'target/matlab', 'matlab/tests'); exit(run_tests())"
 
+step "user pages have the mark, the language line, the footer and release notes"
+python3 -I tools/gen_pages.py --check
+python3 -I tools/check_pages.py
+
 printf '\nGATE GREEN\n'
