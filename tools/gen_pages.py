@@ -1,4 +1,3 @@
-#!/usr/bin/env python3
 """Write the language line, the footer and the mark of each user page.
 
 Run `python3 -I tools/gen_pages.py` to write the pages, and with `--check` to
