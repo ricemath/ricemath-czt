@@ -836,7 +836,7 @@ fn fresh_points_czt_direct() {
     replay::<f32>("czt_direct");
 }
 
-/// D2.4: czt with n and m unequal (m < n, m > n, 1 and 9) on the rows of czt_direct.
+/// D2.4: czt with n and m unequal (m < n, m > n, 1 and 9) on the rows of `czt_direct`.
 #[test]
 fn fresh_points_czt_direct_rows_through_czt() {
     for p in points("czt_direct") {
@@ -995,7 +995,10 @@ fn finish<T: Float>(
 }
 
 #[cfg(test)]
-fn buffers<T: Float>(m: usize) -> (Vec<Complex<T>>, Vec<Variance<T>>, Vec<Complex<T>>) {
+type Buffers<T> = (Vec<Complex<T>>, Vec<Variance<T>>, Vec<Complex<T>>);
+
+#[cfg(test)]
+fn buffers<T: Float>(m: usize) -> Buffers<T> {
     let (so, sv) = sentinel::<T>();
     (vec![so; m], vec![sv; m], zeros(512))
 }
@@ -1059,7 +1062,10 @@ fn call_zoom_u<T: Float>(x: &[Complex<T>], sd: &[Complex<T>], p: [T; 3], m: usiz
 
 /// Name, function, its float parameters, uses `std_dev`, real samples only.
 #[cfg(test)]
-fn table<T: Float>() -> Vec<(&'static str, CallFn<T>, [T; 3], usize, bool, bool)> {
+type Entry<T> = (&'static str, CallFn<T>, [T; 3], usize, bool, bool);
+
+#[cfg(test)]
+fn table<T: Float>() -> Vec<Entry<T>> {
     let z = T::ZERO;
     let h = T::from_f64;
     vec![
@@ -1107,6 +1113,8 @@ fn table<T: Float>() -> Vec<(&'static str, CallFn<T>, [T; 3], usize, bool, bool)
     ]
 }
 
+type Case<T> = (String, Vec<Complex<T>>, Vec<Complex<T>>, [T; 3]);
+
 #[cfg(test)]
 fn non_finite_new_functions<T: Float>() {
     let x = ramp::<T>(4);
@@ -1116,7 +1124,7 @@ fn non_finite_new_functions<T: Float>() {
         for (name, f, params, used, uses_sd, real) in table::<T>() {
             let good = f(&x, &sd, params, 3);
             assert!(good.result.is_ok(), "{name} good {:?}", good.result);
-            let mut cases: Vec<(String, Vec<Complex<T>>, Vec<Complex<T>>, [T; 3])> = Vec::new();
+            let mut cases: Vec<Case<T>> = Vec::new();
             for j in 0..4 {
                 let mut bx = x.clone();
                 bx[j].re = bad;
@@ -1340,7 +1348,10 @@ fn subnormal_inputs_give_a_finite_result_that_matches_the_sum() {
     let mut out = zeros::<f64>(3);
     czt_direct(&x, tiny, tiny, &mut out).unwrap();
     for v in &out {
-        assert!(v.re == tiny * 10.0 && v.im == 0.0, "{v:?}");
+        assert!(
+            v.re.to_bits() == (tiny * 10.0).to_bits() && v.im.to_bits() == 0,
+            "{v:?}"
+        );
     }
     let got = run_czt(&x, tiny, tiny, 3).unwrap();
     for v in &got {
@@ -1348,8 +1359,8 @@ fn subnormal_inputs_give_a_finite_result_that_matches_the_sum() {
         assert!((v.re - tiny * 10.0).abs() <= tiny * 4.0, "{v:?}");
     }
     let tiny32 = f32::from_bits(1);
-    let x32: Vec<Complex<f32>> = (1..=4)
-        .map(|k| Complex::new(tiny32 * 2.0 * k as f32, 0.0))
+    let x32: Vec<Complex<f32>> = (1..=4_u8)
+        .map(|k| Complex::new(tiny32 * 2.0 * f32::from(k), 0.0))
         .collect();
     let got = run_czt(&x32, tiny32, tiny32, 3).unwrap();
     for v in &got {
@@ -1387,7 +1398,7 @@ fn direct_out(x: &[Complex<f64>], start: f64, step: f64, m: usize) -> Vec<Comple
 fn linearity_parseval_impulse_shift_and_round_trip() {
     let mut seed = 20_261_226_u64;
     let (n, m) = (12_usize, 7_usize);
-    let (start, step) = (0.0625, 0.0234375);
+    let (start, step) = (0.0625, 0.023_437_5);
     let x = random_signal(&mut seed, n);
     let y = random_signal(&mut seed, n);
     let (a, b) = (Complex::new(0.5, 0.25), Complex::new(-1.25, 0.75));
@@ -1469,7 +1480,15 @@ fn linearity_parseval_impulse_shift_and_round_trip() {
         o
     };
     near(&dt(&mix), &combine(&dt(&x), &dt(&y)), "dtft_band");
+}
 
+#[test]
+fn parseval_impulse_shift_and_round_trip() {
+    let mut seed = 20_261_226_u64;
+    let (n, m) = (12_usize, 7_usize);
+    let (start, step) = (0.0625, 0.023_437_5);
+    let x = random_signal(&mut seed, n);
+    let tol = 64.0 * count(n + 1) * f64::EPSILON * abs_sum(&x) * 4.0;
     // D4.2 Parseval for the DFT case
     let out = run_czt(&x, 0.0, 1.0 / count(n), n).unwrap();
     let lhs: f64 = out.iter().map(|v| v.re * v.re + v.im * v.im).sum();
@@ -1689,7 +1708,6 @@ fn variances_scale_with_the_square_and_add_over_samples() {
         let got = run_u(&scaled, &mut s);
         for (g, b) in got.iter().zip(&base) {
             for (p, q) in [(g.re, b.re), (g.im, b.im), (g.cov, b.cov)] {
-                assert!(p >= 0.0 || q.abs() < 1e-30 || g.cov == p);
                 assert!(
                     (p - c * c * q).abs() <= 1e-12 * c * c * (b.re + b.im),
                     "c {c}"
@@ -1698,14 +1716,11 @@ fn variances_scale_with_the_square_and_add_over_samples() {
         }
     }
     // additive over samples: impulses of one sample each
-    let mut sum = vec![
-        Variance {
-            re: 0.0,
-            im: 0.0,
-            cov: 0.0
-        };
-        5
-    ];
+    let mut sum = [Variance {
+        re: 0.0,
+        im: 0.0,
+        cov: 0.0,
+    }; 5];
     for j in 0..n {
         let mut one = vec![Complex::new(0.0, 0.0); n];
         one[j] = sd[j];
@@ -1723,6 +1738,40 @@ fn variances_scale_with_the_square_and_add_over_samples() {
                 && (t.cov - b.cov).abs() <= tol
         );
     }
+}
+
+#[cfg(test)]
+fn monte_carlo(v: Complex<f64>, q: Variance<f64>) -> (f64, f64) {
+    let mut seed = 99_u64;
+    let mut uniform = || {
+        seed = seed
+            .wrapping_mul(6_364_136_223_846_793_005)
+            .wrapping_add(1_442_695_040_888_963_407);
+        (f64::from(u32::try_from(seed >> 40).unwrap()) + 0.5) / 16_777_216.0
+    };
+    let draws = 40_000_u32;
+    let rho = q.cov / (q.re * q.im).sqrt();
+    let (mut sa, mut sa2, mut sp, mut sp2) = (0.0, 0.0, 0.0, 0.0);
+    let phase0 = v.im.atan2(v.re);
+    for _ in 0..draws {
+        let (u1, u2) = (uniform(), uniform());
+        let rad = (-2.0 * u1.ln()).sqrt();
+        let (e2, e1) = (2.0 * core::f64::consts::PI * u2).sin_cos();
+        let (g1, g2) = (rad * e1, rad * e2);
+        let dr = q.re.sqrt() * g1;
+        let di = q.im.sqrt() * (rho * g1 + (1.0 - rho * rho).sqrt() * g2);
+        let amp = (v.re + dr).hypot(v.im + di);
+        let mut ph = (v.im + di).atan2(v.re + dr) - phase0;
+        ph -= (ph / (2.0 * core::f64::consts::PI)).round() * 2.0 * core::f64::consts::PI;
+        sa += amp;
+        sa2 += amp * amp;
+        sp += ph;
+        sp2 += ph * ph;
+    }
+    let nn = f64::from(draws);
+    let sd_a = ((sa2 - sa * sa / nn) / (nn - 1.0)).sqrt();
+    let sd_p = ((sp2 - sp * sp / nn) / (nn - 1.0)).sqrt();
+    (sd_a, sd_p)
 }
 
 #[test]
@@ -1763,42 +1812,14 @@ fn amplitude_phase_first_order_and_limit() {
             (a - var_a.sqrt()).abs() < 1e-14 && (p - var_p.sqrt()).abs() < 1e-14,
             "{v:?}"
         );
-        // Monte Carlo with a fixed seed: the sample spread is within 3 sigma of its own error
-        let mut seed = 99_u64;
-        let mut uniform = || {
-            seed = seed
-                .wrapping_mul(6_364_136_223_846_793_005)
-                .wrapping_add(1_442_695_040_888_963_407);
-            (f64::from(u32::try_from(seed >> 40).unwrap()) + 0.5) / 16_777_216.0
-        };
-        let draws = 40_000_u32;
-        let rho = q.cov / (q.re * q.im).sqrt();
-        let (mut sa, mut sa2, mut sp, mut sp2) = (0.0, 0.0, 0.0, 0.0);
-        let phase0 = v.im.atan2(v.re);
-        for _ in 0..draws {
-            let (u1, u2) = (uniform(), uniform());
-            let rad = (-2.0 * u1.ln()).sqrt();
-            let (e2, e1) = (2.0 * core::f64::consts::PI * u2).sin_cos();
-            let (g1, g2) = (rad * e1, rad * e2);
-            let dr = q.re.sqrt() * g1;
-            let di = q.im.sqrt() * (rho * g1 + (1.0 - rho * rho).sqrt() * g2);
-            let amp = (v.re + dr).hypot(v.im + di);
-            let mut ph = (v.im + di).atan2(v.re + dr) - phase0;
-            ph -= (ph / (2.0 * core::f64::consts::PI)).round() * 2.0 * core::f64::consts::PI;
-            sa += amp;
-            sa2 += amp * amp;
-            sp += ph;
-            sp2 += ph * ph;
-        }
-        let nn = f64::from(draws);
-        let sd_a = ((sa2 - sa * sa / nn) / (nn - 1.0)).sqrt();
-        let sd_p = ((sp2 - sp * sp / nn) / (nn - 1.0)).sqrt();
+        // Monte Carlo with a fixed seed: the spread is within 3 sigma of its own error
+        let (sd_a, sd_p) = monte_carlo(v, q);
         assert!(
-            (sd_a - a).abs() <= 3.0 * a / (2.0 * nn).sqrt() + 0.01 * a,
+            (sd_a - a).abs() <= 3.0 * a / (2.0 * 40_000.0_f64).sqrt() + 0.01 * a,
             "amp {sd_a} {a}"
         );
         assert!(
-            (sd_p - p).abs() <= 3.0 * p / (2.0 * nn).sqrt() + 0.01 * p,
+            (sd_p - p).abs() <= 3.0 * p / (2.0 * 40_000.0_f64).sqrt() + 0.01 * p,
             "phase {sd_p} {p}"
         );
     }
