@@ -1395,7 +1395,7 @@ fn direct_out(x: &[Complex<f64>], start: f64, step: f64, m: usize) -> Vec<Comple
 }
 
 #[test]
-fn linearity_parseval_impulse_shift_and_round_trip() {
+fn linearity_of_czt_direct_spiral_frft_and_dtft_band() {
     let mut seed = 20_261_226_u64;
     let (n, m) = (12_usize, 7_usize);
     let (start, step) = (0.0625, 0.023_437_5);
@@ -1449,6 +1449,30 @@ fn linearity_parseval_impulse_shift_and_round_trip() {
         o
     };
     near(&sp(&mix), &combine(&sp(&x), &sp(&y)), "spiral");
+    let dt = |v: &[Complex<f64>]| {
+        let mut o = zeros::<f64>(m);
+        dtft_band(v, start, step, &mut o, &mut zeros(256)).unwrap();
+        o
+    };
+    near(&dt(&mix), &combine(&dt(&x), &dt(&y)), "dtft_band");
+}
+
+#[test]
+fn zoom_fft_is_linear() {
+    let mut seed = 20_261_226_u64;
+    let m = 7_usize;
+    let x = random_signal(&mut seed, 12);
+    let y = random_signal(&mut seed, 12);
+    let (a, b) = (Complex::new(0.5, 0.25), Complex::new(-1.25, 0.75));
+    let tol = 64.0 * 13.0 * f64::EPSILON * (abs_sum(&x) + abs_sum(&y)) * 2.0;
+    let near = |p: &[Complex<f64>], q: &[Complex<f64>]| {
+        for (u, v) in p.iter().zip(q) {
+            assert!(
+                (u.re - v.re).abs() <= tol && (u.im - v.im).abs() <= tol,
+                "{u:?} {v:?}"
+            );
+        }
+    };
     let band = |v: &[Complex<f64>]| {
         let (re, mut o) = (
             v.iter().map(|c| c.re).collect::<Vec<f64>>(),
@@ -1473,13 +1497,7 @@ fn linearity_parseval_impulse_shift_and_round_trip() {
         .zip(&by)
         .map(|(p, q)| Complex::new(ar * p.re + br * q.re, ar * p.im + br * q.im))
         .collect();
-    near(&band(&mixr), &want, "zoom_fft");
-    let dt = |v: &[Complex<f64>]| {
-        let mut o = zeros::<f64>(m);
-        dtft_band(v, start, step, &mut o, &mut zeros(256)).unwrap();
-        o
-    };
-    near(&dt(&mix), &combine(&dt(&x), &dt(&y)), "dtft_band");
+    near(&band(&mixr), &want);
 }
 
 #[test]
