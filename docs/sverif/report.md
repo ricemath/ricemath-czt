@@ -8,8 +8,8 @@ The checks ran on the code of the base. No line of src/, capi/, wasm/, go/, pyth
 
 - `tools/sverif/fresh_points.py` made `tests/sverif/generated/fresh_points.tsv` (34 rows) with mpmath 1.3.0 at 50 digits. It reads `tools/oracle/gen_fixtures.py` and does not change it. With `--upstream-src` it also writes the value of `scipy.signal.czt` (route X, scipy 1.18.1 from a local copy) for the `czt` and `czt_spiral` rows; the replay test checks that these agree with the oracle.
 - Each input is a dyadic number, exact in f32 and f64, and no input row equals a fixture row after rounding to f32 or f64 (the script checks this and drops equal rows).
-- `tests/sverif.rs` replays the file for f64 and f32 with the tolerance `32 (n + 1) eps scale` of the fixture tests (tests/zoom.rs). It has 29 tests that pass and 3 ignored tests, one per finding of grade C.
-- Command: `cargo test --offline --test sverif` -> `test result: ok. 29 passed; 0 failed; 3 ignored`.
+- `tests/sverif.rs` replays the file for f64 and f32 with the tolerance `32 (n + 1) eps scale` of the fixture tests (tests/zoom.rs). It has 31 tests that pass and 3 ignored tests, one per finding of grade C.
+- Command: `cargo test --offline --test sverif` -> `test result: ok. 31 passed; 0 failed; 3 ignored`.
 - Command: `cargo test --offline --test sverif -- --ignored` -> `test result: FAILED. 0 passed; 3 failed`:
   - `f1_czt_f32_sum_out_of_range_is_overflow`: `Ok(()) Complex { re: NaN, im: NaN }`
   - `f2_czt_max_samples_overflow`: `Ok(()) Complex { re: NaN, im: NaN }`
@@ -144,7 +144,7 @@ Words: yes = checked and holds; no = checked and fails; SKIPPED = not checked in
 | D7.8 | SKIPPED | tests/sverif.rs runs in 0.2 s; the other test binaries were not timed |
 | D7.9 | SKIPPED | not run |
 | D7.10 | SKIPPED | not run |
-| D7.11 | yes | `tools/gate.sh` with run-local TMPDIR and XDG_CACHE_HOME ends with `GATE GREEN` (see the end of this run) |
+| D7.11 | yes | `tools/gate.sh` ends with `GATE GREEN`, exit 0. With TMPDIR inside target/ the package step failed ("current package believes it's in a workspace"), so TMPDIR and XDG_CACHE_HOME were set to folders outside the checkout |
 
 ## Findings
 
