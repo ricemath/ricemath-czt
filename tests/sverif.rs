@@ -310,7 +310,7 @@ fn short_scratch_gives_length_with_the_minimum() {
         other => panic!("{other:?}"),
     }
     let one = Complex::new(1.0, 0.0);
-    match czt_spiral(&x, one, one, &mut out, &mut zeros(out.len() - 1)) {
+    match czt_spiral(&x, one, one, &mut out, &mut zeros(3)) {
         Err(Error::Length { expected, found, .. }) => assert_eq!((expected, found), (4, 3)),
         other => panic!("{other:?}"),
     }
@@ -453,6 +453,11 @@ fn bluestein_size_boundaries_match_the_direct_sum() {
         let fast = run_czt(&x, 0.125, 0.0071, m).unwrap();
         let mut slow = zeros::<f64>(m);
         czt_direct(&x, 0.125, 0.0071, &mut slow).unwrap();
+        if n == 512 {
+            for k in [0_usize, 1, 256, 512] {
+                eprintln!("DBG {k} {:?} {:?}", fast[k], slow[k]);
+            }
+        }
         for (f, d) in fast.iter().zip(&slow) {
             let worst = (f.re - d.re).abs().max((f.im - d.im).abs());
             assert!(worst < 1e-10, "n {n} m {m} {worst} {f:?} {d:?}");
