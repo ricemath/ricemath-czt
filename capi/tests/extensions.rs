@@ -173,3 +173,78 @@ fn given_a_value_when_amplitude_phase_u_is_called_then_it_matches_rust() {
     let s = unsafe { rm_czt_amplitude_phase_u(zero, variance, &raw mut a, &raw mut p, null_mut()) };
     assert_eq!(s, STATUS_INVALID_INPUT);
 }
+
+/// One replay of the three band functions with variance, for one float type.
+macro_rules! replay_u {
+    ($name:ident, $t:ty, $band:ident, $band_u:ident, $real:ident, $real_u:ident, $zoom:ident, $zoom_u:ident) => {
+        #[test]
+        fn $name() {
+            let n = 8_usize;
+            let m = 4_usize;
+            let xr: Vec<$t> = (0..n).map(|j| (j as $t).sin() + 1.0).collect();
+            let xc: Vec<Complex<$t>> = xr.iter().map(|&v| Complex::new(v, 0.5 * v)).collect();
+            let good: Vec<$t> = vec![0.25; n];
+            let bad: Vec<$t> = vec![-1.0; n];
+            let good_c = vec![Complex::new(0.25 as $t, 0.5 as $t); n];
+            let bad_c = vec![Complex::new(-1.0 as $t, 0.5 as $t); n];
+            let mut want = vec![Complex::<$t>::ZERO; m];
+            let mut got = want.clone();
+            let mut scratch = vec![Complex::<$t>::ZERO; 1024];
+            let mut var = vec![Variance { re: 0.0 as $t, im: 0.0 as $t, cov: 0.0 as $t }; m];
+            let mut detail = blank();
+            // SAFETY: all pointers are live and do not overlap.
+            unsafe {
+                // Complex band.
+                let s = $band(xc.as_ptr(), n, 0.0, 0.05, want.as_mut_ptr(), m, scratch.as_mut_ptr(), 1024, null_mut());
+                assert_eq!(s, 0);
+                let s = $band_u(xc.as_ptr(), n, good_c.as_ptr(), n, 0.0, 0.05, got.as_mut_ptr(), m, var.as_mut_ptr(), m, scratch.as_mut_ptr(), 1024, null_mut());
+                assert_eq!((s, &got), (0, &want));
+                assert!(var.iter().all(|v| v.re >= 0.0 && v.im >= 0.0));
+                let s = $band_u(xc.as_ptr(), n, bad_c.as_ptr(), n, 0.0, 0.05, got.as_mut_ptr(), m, var.as_mut_ptr(), m, scratch.as_mut_ptr(), 1024, &raw mut detail);
+                assert_eq!(s, STATUS_INVALID_INPUT);
+                assert_eq!(&detail.name[..7], b"std_dev");
+                // Real band.
+                let s = $real(xr.as_ptr(), n, 0.0, 0.05, want.as_mut_ptr(), m, scratch.as_mut_ptr(), 1024, null_mut());
+                assert_eq!(s, 0);
+                let s = $real_u(xr.as_ptr(), n, good.as_ptr(), n, 0.0, 0.05, got.as_mut_ptr(), m, var.as_mut_ptr(), m, scratch.as_mut_ptr(), 1024, null_mut());
+                assert_eq!((s, &got), (0, &want));
+                assert!(var.iter().all(|v| v.re >= 0.0 && v.im >= 0.0));
+                let mut detail = blank();
+                let s = $real_u(xr.as_ptr(), n, bad.as_ptr(), n, 0.0, 0.05, got.as_mut_ptr(), m, var.as_mut_ptr(), m, scratch.as_mut_ptr(), 1024, &raw mut detail);
+                assert_eq!(s, STATUS_INVALID_INPUT);
+                assert_eq!(&detail.name[..7], b"std_dev");
+                // Zoom.
+                let s = $zoom(xr.as_ptr(), n, 0.0, 1.0, 8.0, 0, want.as_mut_ptr(), m, scratch.as_mut_ptr(), 1024, null_mut());
+                assert_eq!(s, 0);
+                let s = $zoom_u(xr.as_ptr(), n, good.as_ptr(), n, 0.0, 1.0, 8.0, 0, got.as_mut_ptr(), m, var.as_mut_ptr(), m, scratch.as_mut_ptr(), 1024, null_mut());
+                assert_eq!((s, &got), (0, &want));
+                assert!(var.iter().all(|v| v.re >= 0.0 && v.im >= 0.0));
+                let mut detail = blank();
+                let s = $zoom_u(xr.as_ptr(), n, bad.as_ptr(), n, 0.0, 1.0, 8.0, 0, got.as_mut_ptr(), m, var.as_mut_ptr(), m, scratch.as_mut_ptr(), 1024, &raw mut detail);
+                assert_eq!(s, STATUS_INVALID_INPUT);
+                assert_eq!(&detail.name[..7], b"std_dev");
+            }
+        }
+    };
+}
+
+replay_u!(
+    given_f64_band_and_zoom_u_when_called_then_values_match_and_bad_std_dev_fails,
+    f64,
+    rm_czt_dtft_band,
+    rm_czt_dtft_band_u,
+    rm_czt_dtft_band_real,
+    rm_czt_dtft_band_real_u,
+    rm_czt_zoom_fft,
+    rm_czt_zoom_fft_u
+);
+replay_u!(
+    given_f32_band_and_zoom_u_when_called_then_values_match_and_bad_std_dev_fails,
+    f32,
+    rm_czt_dtft_band_f32,
+    rm_czt_dtft_band_u_f32,
+    rm_czt_dtft_band_real_f32,
+    rm_czt_dtft_band_real_u_f32,
+    rm_czt_zoom_fft_f32,
+    rm_czt_zoom_fft_u_f32
+);
