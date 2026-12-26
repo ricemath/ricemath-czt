@@ -71,11 +71,7 @@ fn run_step(script: &str, docker_body: &str) -> i32 {
     assert!(status.success(), "chmod the stand-in");
     let script_path = dir.join("step.sh");
     fs::write(&script_path, script).expect("write the step script");
-    let path = format!(
-        "{}:{}",
-        bin.display(),
-        env::var("PATH").unwrap_or_default()
-    );
+    let path = format!("{}:{}", bin.display(), env::var("PATH").unwrap_or_default());
     let status = Command::new("bash")
         .arg(&script_path)
         .current_dir(&dir)
