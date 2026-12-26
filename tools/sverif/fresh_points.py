@@ -23,6 +23,8 @@ ROOT = Path(__file__).resolve().parents[2]
 _SPEC = importlib.util.spec_from_file_location(
     "gen_fixtures", ROOT / "tools" / "oracle" / "gen_fixtures.py"
 )
+if _SPEC is None or _SPEC.loader is None:
+    raise SystemExit("cannot load tools/oracle/gen_fixtures.py")
 oracle = importlib.util.module_from_spec(_SPEC)
 sys.modules["gen_fixtures"] = oracle
 _SPEC.loader.exec_module(oracle)
@@ -186,9 +188,9 @@ def main() -> None:
     cli = argparse.ArgumentParser()
     cli.add_argument("--upstream-src", default=None)
     STATE["upstream"], up_version = find_upstream(cli.parse_args().upstream_src)
-    mp.mp.dps = 50
-    for group in (arc_rows, spiral_rows, band_rows, band_transform_rows):
-        group()
+    with mp.workdps(50):
+        for group in (arc_rows, spiral_rows, band_rows, band_transform_rows):
+            group()
     taken = fixture_keys()
     kept = []
     for r in ROWS:
