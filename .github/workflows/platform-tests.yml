@@ -140,8 +140,6 @@ jobs:
               set -- $EXTRA_ARGS
               set +f
               (cd /tmp/unpacked/"$CRATE_NAME"-* && CARGO_TARGET_DIR=/work/target/package-test cargo test --release "$@")
-              set -f
-              set -- $EXTRA_ARGS
               cargo test --release --locked -j 2 --workspace --exclude "$CRATE_NAME" --exclude "$WASM_PACKAGE" --lib "$@"
               cargo test --release --locked -j 2 -p "$C_LIBRARY_PACKAGE" --test contract --test extensions --test fixtures "$@"
               cargo build --release --locked -j 2 -p "$C_LIBRARY_PACKAGE"
@@ -166,6 +164,17 @@ jobs:
         with:
           tool: cross
       - run: cargo fetch --locked
+      - name: Register QEMU binfmt emulators
+        run: docker run --privileged --rm tonistiigi/binfmt --install all
+      - name: Check binfmt emulator version (s390x and powerpc64le run native in cross.toml)
+        if: matrix.target == 's390x-unknown-linux-gnu' || matrix.target == 'powerpc64le-unknown-linux-gnu'
+        shell: bash
+        run: |
+          version_out="$(docker run --rm --privileged tonistiigi/binfmt --version)"
+          version="$(printf '%s\n' "$version_out" | grep -oE '[0-9]+\.[0-9]+(\.[0-9]+)?' | head -n 1 || true)"
+          if [ -z "$version" ]; then echo "no binfmt emulator version found in: $version_out"; exit 1; fi
+          major="${version%%.*}"
+          if [ "$major" -lt 8 ]; then echo "binfmt emulator version $version is older than 8"; exit 1; fi
       - name: Test root package under cross and QEMU
         shell: bash
         env:
