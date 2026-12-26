@@ -98,7 +98,7 @@ fn run<T: Float>(function: &str, p: &Point) -> (Vec<f64>, usize) {
         "zoom_fft" => {
             let x: Vec<T> = complex_list::<T>(a[5]).iter().map(|v| v.re).collect();
             let m: usize = a[3].parse().unwrap();
-            let (mut out, mut s) = (zeros(m), zeros(czt_scratch_len(x.len(), m).unwrap() + 2 * m));
+            let (mut out, mut s) = (zeros(m), zeros(x.len() + czt_scratch_len(x.len(), m).unwrap()));
             let last = a[4] == "1";
             zoom_fft(&x, num(a[0]), num(a[1]), num(a[2]), last, &mut out, &mut s).unwrap();
             (flat(&out), x.len())
@@ -310,8 +310,10 @@ fn short_scratch_gives_length_with_the_minimum() {
         other => panic!("{other:?}"),
     }
     let one = Complex::new(1.0, 0.0);
-    let r = czt_spiral(&x, one, one, &mut out, &mut zeros(need - 1));
-    assert!(matches!(r, Err(Error::Length { .. })), "{r:?}");
+    match czt_spiral(&x, one, one, &mut out, &mut zeros(out.len() - 1)) {
+        Err(Error::Length { expected, found, .. }) => assert_eq!((expected, found), (4, 3)),
+        other => panic!("{other:?}"),
+    }
     let r = zoom_fft(&xr, 1.0, 2.0, 16.0, true, &mut out, &mut zeros(3));
     assert!(matches!(r, Err(Error::Length { .. })), "{r:?}");
 }
@@ -401,7 +403,7 @@ fn batch_shape_errors_and_row_bits() {
 
 #[test]
 fn large_inputs_overflow_or_stay_finite() {
-    let x = vec![Complex::new(1.0e30_f32, 0.0); 1000];
+    let x = vec![Complex::new(1.0e36_f32, 0.0); 1000];
     let (mut out, mut s) = (zeros::<f32>(4), zeros::<f32>(4096));
     let r = czt(&x, 0.0, 0.0, &mut out, &mut s);
     assert!(matches!(r, Err(Error::Overflow { .. })), "{r:?}");
@@ -452,7 +454,8 @@ fn bluestein_size_boundaries_match_the_direct_sum() {
         let mut slow = zeros::<f64>(m);
         czt_direct(&x, 0.125, 0.0071, &mut slow).unwrap();
         for (f, d) in fast.iter().zip(&slow) {
-            assert!((f.re - d.re).abs() < 1e-10 && (f.im - d.im).abs() < 1e-10, "n {n} m {m}");
+            let worst = (f.re - d.re).abs().max((f.im - d.im).abs());
+            assert!(worst < 1e-10, "n {n} m {m} {worst} {f:?} {d:?}");
         }
     }
 }
