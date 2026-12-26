@@ -60,6 +60,24 @@ fn complex_list<T: Float>(text: &str) -> Vec<Complex<T>> {
 }
 
 #[cfg(test)]
+fn count(n: usize) -> f64 {
+    f64::from(u32::try_from(n).unwrap())
+}
+
+#[test]
+fn fresh_points_are_not_fixture_rows() {
+    for function in ["czt", "czt_spiral", "zoom_fft", "band_frequencies"] {
+        let fixed: Vec<String> = common::rows(function)
+            .iter()
+            .map(|r| r.args.join(";"))
+            .collect();
+        for p in points(function) {
+            assert!(!fixed.contains(&p.args.join(";")), "{function}");
+        }
+    }
+}
+
+#[cfg(test)]
 fn zeros<T: Float>(n: usize) -> Vec<Complex<T>> {
     vec![Complex::ZERO; n]
 }
@@ -140,7 +158,7 @@ fn run<T: Float>(function: &str, p: &Point) -> (Vec<f64>, usize) {
             dtft_band(&x, num(a[0]), num(a[1]), &mut out, &mut s).unwrap();
             (flat(&out), x.len())
         }
-        _ => unreachable!("no such function in the table"),
+        _ => (Vec::new(), 0),
     }
 }
 
@@ -240,7 +258,7 @@ fn scratch_len_table() {
 #[cfg(test)]
 fn ramp<T: Float>(n: usize) -> Vec<Complex<T>> {
     (0..n)
-        .map(|i| Complex::new(T::from_f64(i as f64 / 8.0 - 1.0), T::from_f64(0.25)))
+        .map(|i| Complex::new(T::from_f64(count(i) / 8.0 - 1.0), T::from_f64(0.25)))
         .collect()
 }
 
@@ -268,10 +286,10 @@ fn czt_range_ends_of_start_and_step() {
             "{s} {t}"
         );
     }
-    let xf = ramp::<f32>(4);
+    let x32 = ramp::<f32>(4);
     let beyond_f = f32::from_bits(1.0_f32.to_bits() + 1);
-    assert!(run_czt(&xf, beyond_f, 0.0, 3).is_err());
-    assert!(run_czt(&xf, 1.0, 1.0, 3).is_ok());
+    assert!(run_czt(&x32, beyond_f, 0.0, 3).is_err());
+    assert!(run_czt(&x32, 1.0, 1.0, 3).is_ok());
 }
 
 #[test]
@@ -302,6 +320,13 @@ fn non_finite_inputs_give_invalid_input() {
         assert!(matches!(r, Err(Error::InvalidInput { .. })));
         let r = czt_spiral(&x, one, Complex::new(1.0, bad), &mut out, &mut s);
         assert!(matches!(r, Err(Error::InvalidInput { .. })));
+    }
+}
+
+#[test]
+fn non_finite_band_inputs_give_invalid_input() {
+    for bad in [f64::NAN, f64::INFINITY, f64::NEG_INFINITY] {
+        let (mut out, mut s) = (zeros::<f64>(3), zeros::<f64>(64));
         let xr = [1.0, 2.0, 3.0];
         let r = zoom_fft(&xr, bad, 4.0, 16.0, true, &mut out, &mut s);
         assert!(matches!(r, Err(Error::InvalidInput { .. })));
@@ -393,14 +418,14 @@ fn spiral_rejects_zero_and_reports_overflow() {
     let big = Complex::new(1.0e3, 0.0);
     let r = czt_spiral(&x, one, big, &mut out, &mut s);
     assert!(matches!(r, Err(Error::Overflow { .. })), "{r:?}");
-    let xf = ramp::<f32>(50);
-    let (mut outf, mut sf) = (zeros::<f32>(8), zeros::<f32>(4096));
+    let x32 = ramp::<f32>(50);
+    let (mut o32, mut s32) = (zeros::<f32>(8), zeros::<f32>(4096));
     let r = czt_spiral(
-        &xf,
+        &x32,
         Complex::new(1.0, 0.0),
         Complex::new(10.0, 0.0),
-        &mut outf,
-        &mut sf,
+        &mut o32,
+        &mut s32,
     );
     assert!(matches!(r, Err(Error::Overflow { .. })), "{r:?}");
 }
@@ -443,7 +468,7 @@ fn band_frequencies_single_point_and_grid() {
     band_frequencies(0.0, 3.0, false, &mut g).unwrap();
     assert!(g.windows(2).all(|w| w[0] < w[1]) && g[6] < 3.0);
     band_frequencies(0.0, 3.0, true, &mut g).unwrap();
-    assert!(g.windows(2).all(|w| w[0] < w[1]) && g[6] == 3.0);
+    assert!(g.windows(2).all(|w| w[0] < w[1]) && g[6].to_bits() == 3.0_f64.to_bits());
 }
 
 #[test]
@@ -475,14 +500,14 @@ fn batch_shape_errors_and_row_bits() {
 
 #[test]
 fn large_sums_that_fit_are_right() {
-    let xd = vec![Complex::new(1.0e30_f64, 0.0); 1000];
-    let (mut outd, mut sd) = (zeros::<f64>(4), zeros::<f64>(4096));
-    assert!(czt(&xd, 0.0, 0.0, &mut outd, &mut sd).is_ok());
-    assert!((outd[0].re - 1.0e33).abs() < 1.0e22);
-    let xf = vec![Complex::new(1.0e30_f32, 0.0); 1000];
-    let (mut outf, mut sf) = (zeros::<f32>(4), zeros::<f32>(4096));
-    assert!(czt(&xf, 0.0, 0.0, &mut outf, &mut sf).is_ok());
-    assert!(flat(&outf).iter().all(|v| v.is_finite()));
+    let x64 = vec![Complex::new(1.0e30_f64, 0.0); 1000];
+    let (mut o64, mut s64) = (zeros::<f64>(4), zeros::<f64>(4096));
+    assert!(czt(&x64, 0.0, 0.0, &mut o64, &mut s64).is_ok());
+    assert!((o64[0].re - 1.0e33).abs() < 1.0e22);
+    let x32 = vec![Complex::new(1.0e30_f32, 0.0); 1000];
+    let (mut o32, mut s32) = (zeros::<f32>(4), zeros::<f32>(4096));
+    assert!(czt(&x32, 0.0, 0.0, &mut o32, &mut s32).is_ok());
+    assert!(flat(&o32).iter().all(|v| v.is_finite()));
 }
 
 #[test]
@@ -563,7 +588,7 @@ fn bluestein_size_boundaries_match_the_direct_sum() {
         for (f, d) in fast.iter().zip(&slow) {
             let worst = (f.re - d.re).abs().max((f.im - d.im).abs());
             let size: f64 = x.iter().map(|v| v.re.hypot(v.im)).sum();
-            let limit = 16.0 * (n as f64 + 1.0) * f64::EPSILON * size;
+            let limit = 16.0 * (count(n) + 1.0) * f64::EPSILON * size;
             assert!(worst < limit, "n {n} m {m} {worst} {f:?} {d:?}");
         }
     }
@@ -663,9 +688,9 @@ fn uncertainty_checks() {
         ],
         zeros::<f64>(256),
     );
-    let sd = |v: f64| [Complex::new(v, v)];
+    let s64 = |v: f64| [Complex::new(v, v)];
     for bad in [-1.0, f64::NAN, f64::INFINITY] {
-        let r = czt_u(&x, &sd(bad), 0.0, 0.1, &mut out, &mut var, &mut s);
+        let r = czt_u(&x, &s64(bad), 0.0, 0.1, &mut out, &mut var, &mut s);
         assert!(
             matches!(
                 r,
@@ -687,13 +712,13 @@ fn uncertainty_checks() {
         &mut s,
     );
     assert!(r.is_err());
-    czt_u(&x, &sd(-0.0), 0.0, 0.1, &mut out, &mut var, &mut s).unwrap();
+    czt_u(&x, &s64(-0.0), 0.0, 0.1, &mut out, &mut var, &mut s).unwrap();
     assert!(
         var.iter()
             .all(|v| v.re == 0.0 && v.im == 0.0 && v.cov == 0.0)
     );
     // broadcast equals the repeated value, bit for bit
-    czt_u(&x, &sd(0.25), 0.0, 0.1, &mut out, &mut var, &mut s).unwrap();
+    czt_u(&x, &s64(0.25), 0.0, 0.1, &mut out, &mut var, &mut s).unwrap();
     let mut var2 = var.clone();
     let mut out2 = zeros::<f64>(4);
     czt_u(

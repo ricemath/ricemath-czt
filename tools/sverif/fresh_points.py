@@ -9,14 +9,17 @@ scipy.signal.czt when --upstream-src names a scipy tree (route X), else a dash.
 
 import argparse
 import datetime
+import importlib.util
 import random
+import struct
 import sys
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[2]
-sys.path.insert(0, str(ROOT / "tools" / "oracle"))
-
-import gen_fixtures as oracle  # noqa: E402  (the path is set above)
+_SPEC = importlib.util.spec_from_file_location("gen_fixtures", ROOT / "tools" / "oracle" / "gen_fixtures.py")
+oracle = importlib.util.module_from_spec(_SPEC)
+sys.modules["gen_fixtures"] = oracle
+_SPEC.loader.exec_module(oracle)
 
 mp = oracle.mp
 OUT = ROOT / "tests" / "sverif" / "generated" / "fresh_points.tsv"
@@ -43,8 +46,6 @@ def total(x: list[complex], points: list) -> tuple[list[complex], float]:
 
 def fixture_keys() -> set[tuple]:
     """Give the input rows of the fixtures, rounded to f64 and to f32."""
-    import struct
-
     def f32(v: float) -> float:
         return struct.unpack("<f", struct.pack("<f", v))[0]
 
