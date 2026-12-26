@@ -81,7 +81,8 @@ def language_line() -> str:
         if exists(folder):
             items.append(f"[{name}]({B}{page})")
         else:
-            items.append(f"[{name} (under construction)]({B}docs/pages/under-construction.md#{anchor})")
+            link = f"{B}docs/pages/under-construction.md#{anchor}"
+            items.append(f"[{name} (under construction)]({link})")
     return "**Languages:** " + " | ".join(items)
 
 
@@ -99,7 +100,8 @@ def under_construction() -> str:
         if exists(folder):
             continue
         what, now = WHAT[name]
-        out += [f'<a id="{anchor}"></a>', "", f"## {name}", "", f"Under construction. {what}. {now}.", ""]
+        text = f"Under construction. {what}. {now}."
+        out += [f'<a id="{anchor}"></a>', "", f"## {name}", "", text, ""]
     return "\n".join(out) + "\n" + FOOTER
 
 
