@@ -181,46 +181,173 @@ macro_rules! replay_u {
         fn $name() {
             let n = 8_usize;
             let m = 4_usize;
-            let xr: Vec<$t> = (0..n).map(|j| (j as $t).sin() + 1.0).collect();
+            let xr: Vec<$t> = (0..8_u8).map(|j| <$t>::from(j).sin() + 1.0).collect();
             let xc: Vec<Complex<$t>> = xr.iter().map(|&v| Complex::new(v, 0.5 * v)).collect();
             let good: Vec<$t> = vec![0.25; n];
             let bad: Vec<$t> = vec![-1.0; n];
-            let good_c = vec![Complex::new(0.25 as $t, 0.5 as $t); n];
-            let bad_c = vec![Complex::new(-1.0 as $t, 0.5 as $t); n];
+            let good_c = vec![Complex::new(0.25, 0.5); n];
+            let bad_c = vec![Complex::new(-1.0, 0.5); n];
             let mut want = vec![Complex::<$t>::ZERO; m];
             let mut got = want.clone();
             let mut scratch = vec![Complex::<$t>::ZERO; 1024];
-            let mut var = vec![Variance { re: 0.0 as $t, im: 0.0 as $t, cov: 0.0 as $t }; m];
+            let mut var = vec![
+                Variance {
+                    re: 0.0,
+                    im: 0.0,
+                    cov: 0.0
+                };
+                m
+            ];
             let mut detail = blank();
             // SAFETY: all pointers are live and do not overlap.
             unsafe {
                 // Complex band.
-                let s = $band(xc.as_ptr(), n, 0.0, 0.05, want.as_mut_ptr(), m, scratch.as_mut_ptr(), 1024, null_mut());
+                let s = $band(
+                    xc.as_ptr(),
+                    n,
+                    0.0,
+                    0.05,
+                    want.as_mut_ptr(),
+                    m,
+                    scratch.as_mut_ptr(),
+                    1024,
+                    null_mut(),
+                );
                 assert_eq!(s, 0);
-                let s = $band_u(xc.as_ptr(), n, good_c.as_ptr(), n, 0.0, 0.05, got.as_mut_ptr(), m, var.as_mut_ptr(), m, scratch.as_mut_ptr(), 1024, null_mut());
+                let s = $band_u(
+                    xc.as_ptr(),
+                    n,
+                    good_c.as_ptr(),
+                    n,
+                    0.0,
+                    0.05,
+                    got.as_mut_ptr(),
+                    m,
+                    var.as_mut_ptr(),
+                    m,
+                    scratch.as_mut_ptr(),
+                    1024,
+                    null_mut(),
+                );
                 assert_eq!((s, &got), (0, &want));
                 assert!(var.iter().all(|v| v.re >= 0.0 && v.im >= 0.0));
-                let s = $band_u(xc.as_ptr(), n, bad_c.as_ptr(), n, 0.0, 0.05, got.as_mut_ptr(), m, var.as_mut_ptr(), m, scratch.as_mut_ptr(), 1024, &raw mut detail);
+                let s = $band_u(
+                    xc.as_ptr(),
+                    n,
+                    bad_c.as_ptr(),
+                    n,
+                    0.0,
+                    0.05,
+                    got.as_mut_ptr(),
+                    m,
+                    var.as_mut_ptr(),
+                    m,
+                    scratch.as_mut_ptr(),
+                    1024,
+                    &raw mut detail,
+                );
                 assert_eq!(s, STATUS_INVALID_INPUT);
                 assert_eq!(&detail.name[..7], b"std_dev");
                 // Real band.
-                let s = $real(xr.as_ptr(), n, 0.0, 0.05, want.as_mut_ptr(), m, scratch.as_mut_ptr(), 1024, null_mut());
+                let s = $real(
+                    xr.as_ptr(),
+                    n,
+                    0.0,
+                    0.05,
+                    want.as_mut_ptr(),
+                    m,
+                    scratch.as_mut_ptr(),
+                    1024,
+                    null_mut(),
+                );
                 assert_eq!(s, 0);
-                let s = $real_u(xr.as_ptr(), n, good.as_ptr(), n, 0.0, 0.05, got.as_mut_ptr(), m, var.as_mut_ptr(), m, scratch.as_mut_ptr(), 1024, null_mut());
+                let s = $real_u(
+                    xr.as_ptr(),
+                    n,
+                    good.as_ptr(),
+                    n,
+                    0.0,
+                    0.05,
+                    got.as_mut_ptr(),
+                    m,
+                    var.as_mut_ptr(),
+                    m,
+                    scratch.as_mut_ptr(),
+                    1024,
+                    null_mut(),
+                );
                 assert_eq!((s, &got), (0, &want));
                 assert!(var.iter().all(|v| v.re >= 0.0 && v.im >= 0.0));
                 let mut detail = blank();
-                let s = $real_u(xr.as_ptr(), n, bad.as_ptr(), n, 0.0, 0.05, got.as_mut_ptr(), m, var.as_mut_ptr(), m, scratch.as_mut_ptr(), 1024, &raw mut detail);
+                let s = $real_u(
+                    xr.as_ptr(),
+                    n,
+                    bad.as_ptr(),
+                    n,
+                    0.0,
+                    0.05,
+                    got.as_mut_ptr(),
+                    m,
+                    var.as_mut_ptr(),
+                    m,
+                    scratch.as_mut_ptr(),
+                    1024,
+                    &raw mut detail,
+                );
                 assert_eq!(s, STATUS_INVALID_INPUT);
                 assert_eq!(&detail.name[..7], b"std_dev");
                 // Zoom.
-                let s = $zoom(xr.as_ptr(), n, 0.0, 1.0, 8.0, 0, want.as_mut_ptr(), m, scratch.as_mut_ptr(), 1024, null_mut());
+                let s = $zoom(
+                    xr.as_ptr(),
+                    n,
+                    0.0,
+                    1.0,
+                    8.0,
+                    0,
+                    want.as_mut_ptr(),
+                    m,
+                    scratch.as_mut_ptr(),
+                    1024,
+                    null_mut(),
+                );
                 assert_eq!(s, 0);
-                let s = $zoom_u(xr.as_ptr(), n, good.as_ptr(), n, 0.0, 1.0, 8.0, 0, got.as_mut_ptr(), m, var.as_mut_ptr(), m, scratch.as_mut_ptr(), 1024, null_mut());
+                let s = $zoom_u(
+                    xr.as_ptr(),
+                    n,
+                    good.as_ptr(),
+                    n,
+                    0.0,
+                    1.0,
+                    8.0,
+                    0,
+                    got.as_mut_ptr(),
+                    m,
+                    var.as_mut_ptr(),
+                    m,
+                    scratch.as_mut_ptr(),
+                    1024,
+                    null_mut(),
+                );
                 assert_eq!((s, &got), (0, &want));
                 assert!(var.iter().all(|v| v.re >= 0.0 && v.im >= 0.0));
                 let mut detail = blank();
-                let s = $zoom_u(xr.as_ptr(), n, bad.as_ptr(), n, 0.0, 1.0, 8.0, 0, got.as_mut_ptr(), m, var.as_mut_ptr(), m, scratch.as_mut_ptr(), 1024, &raw mut detail);
+                let s = $zoom_u(
+                    xr.as_ptr(),
+                    n,
+                    bad.as_ptr(),
+                    n,
+                    0.0,
+                    1.0,
+                    8.0,
+                    0,
+                    got.as_mut_ptr(),
+                    m,
+                    var.as_mut_ptr(),
+                    m,
+                    scratch.as_mut_ptr(),
+                    1024,
+                    &raw mut detail,
+                );
                 assert_eq!(s, STATUS_INVALID_INPUT);
                 assert_eq!(&detail.name[..7], b"std_dev");
             }
