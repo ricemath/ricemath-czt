@@ -103,7 +103,8 @@ pub fn czt_scratch_len(n: usize, m: usize) -> Option<usize> {
 /// # Errors
 /// [`Error::Length`] when `x` is empty, or when `scratch` is too short (named `scratch`);
 /// [`Error::InvalidInput`] when `x`, `start` or `step` is not finite, or when `start` or `step` is
-/// outside `-1..=1`; [`Error::Overflow`] when the scratch length does not fit in `usize`.
+/// outside `-1..=1`; [`Error::Overflow`] when the scratch length does not fit in `usize`, or when a
+/// result is not finite (a sum that leaves the range of `T`).
 /// `out` is then unchanged.
 ///
 /// # References
@@ -195,10 +196,15 @@ pub fn czt<T: Float>(
     for _ in 0..len.trailing_zeros() {
         inverse = inverse * half;
     }
-    for (k, (slot, &value)) in out.iter_mut().zip(a.iter()).enumerate() {
-        let c = value * cis::<T>(square(k, t).wrapping_neg());
+    for (k, slot) in a.iter_mut().take(m).enumerate() {
+        let c = *slot * cis::<T>(square(k, t).wrapping_neg());
         *slot = Complex::new(c.re * inverse, c.im * inverse);
     }
+    let result = a.get(..m).ok_or(Error::Overflow { function: "czt" })?;
+    if !result.iter().all(|v| v.re.is_finite() && v.im.is_finite()) {
+        return Err(Error::Overflow { function: "czt" });
+    }
+    out.copy_from_slice(result);
     Ok(())
 }
 
