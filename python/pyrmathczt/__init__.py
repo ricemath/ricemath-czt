@@ -464,7 +464,8 @@ def dtft_band_u(x: Iterable[complex], std_dev: Any, start: float, step: float, m
     size = _count(m, "m")
     scalars = [f_type(_real(start, "start")), f_type(_real(step, "step"))]
     if _is_real(items):
-        args: list[Any] = [(f_type * len(items))(*[complex(v).real for v in items]), _SIZE_T(len(items))]
+        args: list[Any] = [(f_type * len(items))(*[complex(v).real for v in items]),
+                           _SIZE_T(len(items))]
         args += _sigma_args(c_type, f_type, std_dev, real=True) + scalars
         return _call_u("dtft_band_real_u", suffix, c_type, args, size, _extra(len(items), size))
     args, n = _x_args(c_type, items)
