@@ -18,7 +18,7 @@ Signatures are the short form: a function that can fail gives `Result<_, Error>`
 
 ## Limits of the scope
 
-No general FFT library: the internal FFT is private, because `rustfft` serves that need. No batches, no two-dimensional transform, no threads.
+No general FFT library: the internal FFT is private, because `rustfft` serves that need. `czt_batch` repeats one transform for rows of the same length; there is no other batch. No two-dimensional transform, no threads.
 
 ## Design
 
