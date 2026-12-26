@@ -1,6 +1,6 @@
 # ricemath-czt
 
-**Languages:** [Rust](https://github.com/ricemath/ricemath-czt/blob/main/README.md) | [Python](https://github.com/ricemath/ricemath-czt/blob/main/python/README.md) | [JavaScript and TypeScript](https://github.com/ricemath/ricemath-czt/blob/main/wasm/js/README.md) | [C](https://github.com/ricemath/ricemath-czt/blob/main/docs/c-api.md) | [R](https://github.com/ricemath/ricemath-czt/blob/main/r/README.md) | [C# and .NET](https://github.com/ricemath/ricemath-czt/blob/main/csharp/README.md)
+**Languages:** [Rust](https://github.com/ricemath/ricemath-czt/blob/main/README.md) | [Go](https://github.com/ricemath/ricemath-czt/blob/main/go/README.md) | [Python](https://github.com/ricemath/ricemath-czt/blob/main/python/README.md) | [JavaScript and TypeScript](https://github.com/ricemath/ricemath-czt/blob/main/wasm/js/README.md) | [C](https://github.com/ricemath/ricemath-czt/blob/main/docs/c-api.md) | [R](https://github.com/ricemath/ricemath-czt/blob/main/r/README.md) | [Perl](https://github.com/ricemath/ricemath-czt/blob/main/docs/perl.md) | [Java](https://github.com/ricemath/ricemath-czt/blob/main/java/README.md) | [Ada](https://github.com/ricemath/ricemath-czt/blob/main/docs/ada.md) | [Kotlin (under construction)](https://github.com/ricemath/ricemath-czt/blob/main/docs/pages/under-construction.md#kotlin) | [Fortran](https://github.com/ricemath/ricemath-czt/blob/main/fortran/README.md) | [COBOL](https://github.com/ricemath/ricemath-czt/blob/main/cobol/README.md) | [MATLAB and Octave](https://github.com/ricemath/ricemath-czt/blob/main/docs/matlab.md) | [C# and .NET](https://github.com/ricemath/ricemath-czt/blob/main/csharp/README.md) | [Excel](https://github.com/ricemath/ricemath-czt/blob/main/docs/excel.md) | [PHP (under construction)](https://github.com/ricemath/ricemath-czt/blob/main/docs/pages/under-construction.md#php) | [Swift (under construction)](https://github.com/ricemath/ricemath-czt/blob/main/docs/pages/under-construction.md#swift) | [Visual Basic (under construction)](https://github.com/ricemath/ricemath-czt/blob/main/docs/pages/under-construction.md#vb)
 
 Each language has each function of the C header, except the cases in [docs/language-coverage.md](https://github.com/ricemath/ricemath-czt/blob/main/docs/language-coverage.md): R, Excel, Excel XLL and Ada have no separate 32-bit functions, and JavaScript gives the real-sample band transform with `real = true`. The gate checks this.
 
@@ -461,5 +461,14 @@ All functions of this group take `std_dev`: the standard uncertainty of each sam
 **More detail:** Amplitude and phase are not linear in the real and imaginary parts, so this result is an approximation of first order, unlike the variances of the linear sum. It is good when the value is large next to its uncertainty. A test in the repository checks it against a [Monte Carlo](https://en.wikipedia.org/wiki/Monte_Carlo_method) run with a fixed seed.
 
 **How it fits:** Feed it an item from [czt_u](#czt_u), [frft_u](#frft_u), [dtft_band_u](#dtft_band_u) or [zoom_fft_u](#zoom_fft_u).
+
+## Release notes
+
+- 0.1.0: first release. See the [changelog](https://github.com/ricemath/ricemath-czt/blob/main/CHANGELOG.md) for the list of changes.
+
+---
+**[justanyone.com](https://justanyone.com)** is the home page of Kevin J. Rice, who makes this library.
+
+Copyright (c) 2026 Kevin J. Rice. Licensed under the [MIT licence](https://github.com/ricemath/ricemath-czt/blob/main/LICENSE-MIT) or the [Apache Licence 2.0](https://github.com/ricemath/ricemath-czt/blob/main/LICENSE-APACHE), at your option.
 
 <!-- user-page -->
