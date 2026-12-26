@@ -35,13 +35,15 @@ This program finds the spectrum of two equal samples at two frequencies.
 
 ```rust
 use ricemath_czt::{Complex, czt_direct};
+use std::io::Write;
 
-fn main() -> Result<(), ricemath_czt::Error> {
+fn main() -> Result<(), Box<dyn core::error::Error>> {
     let x = [Complex::new(1.0_f64, 0.0), Complex::new(1.0, 0.0)];
     let mut out = [Complex::new(0.0, 0.0); 2];
     czt_direct(&x, 0.0, 0.5, &mut out)?;
-    println!("out[0] = {:.3}", out[0].re);
-    println!("out[1] is zero: {}", out[1].re.abs() < 1e-12);
+    let mut stdout = std::io::stdout();
+    writeln!(stdout, "out[0] = {:.3}", out[0].re)?;
+    writeln!(stdout, "out[1] is zero: {}", out[1].re.abs() < 1e-12)?;
     Ok(())
 }
 ```
