@@ -6,6 +6,7 @@ set -euo pipefail
 export PATH="$HOME/.local/bin:$HOME/.cargo/bin:$HOME/.local/rlang/bin:$PATH"
 if [ -d "$HOME/.local/opt/gnatcheck/gate-bin" ]; then export PATH="$HOME/.local/opt/gnatcheck/gate-bin:$PATH"; fi
 cd "$(dirname "$0")/.."
+PWD_GATE="$PWD"
 export CARGO_NET_OFFLINE=true
 J="-j 2"
 
@@ -164,6 +165,35 @@ for f in $(find tools -name '*.sh' | sort); do bash -n "$f"; done
 
 step "cargo test"
 cargo test --offline --locked $J --workspace
+
+step "crate package: unpack it and run its tests as a user gets them"
+# The tests that read the repository or start python3, node or git are left out of the package
+# (Cargo.toml include); they run in the steps of this gate. A thin PATH proves the package needs
+# none of them.
+PKG_TMP=$(python3 -I -c 'import tempfile; print(tempfile.mkdtemp(prefix="czt-package-"))')
+PKG_BIN="$PKG_TMP/bin"
+mkdir -p "$PKG_BIN" "$PKG_TMP/unpacked"
+cargo package --no-verify --allow-dirty --offline $J
+PKG_CRATES=(target/package/ricemath-czt-*.crate)
+if [ "${#PKG_CRATES[@]}" -ne 1 ] || [ ! -f "${PKG_CRATES[0]}" ]; then echo "FAILED: expected exactly one .crate file"; exit 1; fi
+python3 -I -c 'import sys, tarfile; tarfile.open(sys.argv[1]).extractall(sys.argv[2], filter="data")' "${PKG_CRATES[0]}" "$PKG_TMP/unpacked"
+for tool in cargo rustc cc gcc ld as ar; do
+  tool_path=$(command -v "$tool" 2>/dev/null || true)
+  if [ -n "$tool_path" ]; then ln -s "$tool_path" "$PKG_BIN/$tool"; fi
+done
+for tool in python3 node git; do
+  printf '#!/bin/sh\necho "%s is not available in the package test" >&2\nexit 127\n' "$tool" > "$PKG_BIN/$tool"
+  chmod +x "$PKG_BIN/$tool"
+done
+PKG_OUT="$PKG_TMP/test.out"
+PKG_STATUS=0
+(cd "$PKG_TMP"/unpacked/ricemath-czt-* && PATH="$PKG_BIN" CARGO_TARGET_DIR="$PWD_GATE/target/package-test" cargo test --offline) > "$PKG_OUT" 2>&1 || PKG_STATUS=$?
+if [ "$PKG_STATUS" -ne 0 ]; then cat "$PKG_OUT"; fi
+PKG_TOTAL=$(python3 -I -c 'import re, sys; print(sum(int(n) for n in re.findall(r"^test result: ok\. (\d+) passed", open(sys.argv[1]).read(), re.M)))' "$PKG_OUT")
+python3 -I -c 'import shutil, sys; shutil.rmtree(sys.argv[1])' "$PKG_TMP"
+if [ "$PKG_STATUS" -ne 0 ]; then echo "FAILED: the package tests failed"; exit 1; fi
+echo "package tests passed: $PKG_TOTAL"
+if [ "$PKG_TOTAL" -eq 0 ]; then echo "FAILED: no package test ran"; exit 1; fi
 
 step "validation report is made again and matches docs/validation-report.json"
 cargo run --offline --locked $J --quiet --example validation_report target/validation-report.json

@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- The gate and the platform runs test the unpacked crate package; tests of the repository itself are not in the package.
 - Python type check (mypy) passes on pyrmathczt; tools/gate.sh now fails, naming mypy, when mypy is missing.
 
 - `tools/check_language_functions.py` fails the gate when a language folder lacks a function of the C header; the exceptions are in `docs/language-coverage.md`, and `--self-test` removes one function from a copy and expects the check to name it.

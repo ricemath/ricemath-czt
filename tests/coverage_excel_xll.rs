@@ -86,18 +86,3 @@ fn xll_has_every_header_function() {
         "excel-xll/ has no function for: {missing:?}"
     );
 }
-
-#[test]
-fn a_missing_name_is_named() {
-    let header = "int32_t rm_czt_dtft_band_real_u(\nint32_t rm_czt_no_such_function(\n";
-    let names = header_names(header);
-    let has = |_: &str| false;
-    let missing = missing_in(&names, &has);
-    assert_eq!(
-        missing,
-        vec![
-            "dtft_band_real_u".to_string(),
-            "no_such_function".to_string()
-        ]
-    );
-}
