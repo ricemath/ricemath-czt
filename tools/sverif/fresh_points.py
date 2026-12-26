@@ -1,39 +1,47 @@
-"""Write tests/sverif/generated/fresh_points.tsv: python3 -I tools/sverif/fresh_points.py [--upstream-src PATH].
+"""Write tests/sverif/generated/fresh_points.tsv.
 
-Fresh oracle points for the public functions. It reuses the helpers of tools/oracle/gen_fixtures.py
-(read only) and sums the definition with mpmath at 50 digits. It never calls the crate.
-Every input is a dyadic number with few bits, so that it is exact in f32 and in f64.
-Columns: function, args, oracle, upstream, scale. The upstream column holds the value of
-scipy.signal.czt when --upstream-src names a scipy tree (route X), else a dash.
+Run: python3 -I tools/sverif/fresh_points.py [--upstream-src PATH]
+
+Fresh oracle points for the public functions. The script reuses the helpers of
+tools/oracle/gen_fixtures.py (read only) and sums the definition with mpmath at 50 digits.
+It never calls the crate. Every input is a dyadic number with few bits, so that it is exact
+in f32 and in f64. Columns: function, args, oracle, upstream, scale. The upstream column
+holds the value of scipy.signal.czt when --upstream-src names a scipy tree (route X),
+else a dash.
 """
 
 import argparse
-import datetime
+import datetime as dt
+import importlib
 import importlib.util
-import random
 import struct
 import sys
+from collections.abc import Callable
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[2]
-_SPEC = importlib.util.spec_from_file_location("gen_fixtures", ROOT / "tools" / "oracle" / "gen_fixtures.py")
+_SPEC = importlib.util.spec_from_file_location(
+    "gen_fixtures", ROOT / "tools" / "oracle" / "gen_fixtures.py"
+)
 oracle = importlib.util.module_from_spec(_SPEC)
 sys.modules["gen_fixtures"] = oracle
 _SPEC.loader.exec_module(oracle)
 
 mp = oracle.mp
 OUT = ROOT / "tests" / "sverif" / "generated" / "fresh_points.tsv"
-CHANCE = random.Random(20261226)
+ROWS: list[tuple[str, ...]] = []
+STATE = {"seed": 20261226, "upstream": None}
 
 
-def signal(n: int) -> list[complex]:
+def draw() -> int:
+    """Give the next count of 1/32 in -64..64 (a small LCG with a fixed seed)."""
+    STATE["seed"] = (STATE["seed"] * 1664525 + 1013904223) % 2**32
+    return (STATE["seed"] >> 8) % 129 - 64
+
+
+def signal(n: int, *, real: bool = False) -> list[complex]:
     """Give n samples with parts that are multiples of 1/32."""
-    return [complex(CHANCE.randint(-64, 64) / 32, CHANCE.randint(-64, 64) / 32) for _ in range(n)]
-
-
-def real_signal(n: int) -> list[complex]:
-    """Give n real samples with parts that are multiples of 1/32."""
-    return [complex(CHANCE.randint(-64, 64) / 32, 0) for _ in range(n)]
+    return [complex(draw() / 32, 0 if real else draw() / 32) for _ in range(n)]
 
 
 def total(x: list[complex], points: list) -> tuple[list[complex], float]:
@@ -44,58 +52,62 @@ def total(x: list[complex], points: list) -> tuple[list[complex], float]:
     return [complex(v) for v in out], float(size)
 
 
-def fixture_keys() -> set[tuple]:
-    """Give the input rows of the fixtures, rounded to f64 and to f32."""
-    def f32(v: float) -> float:
-        return struct.unpack("<f", struct.pack("<f", v))[0]
-
-    keys = set()
-    for line in (ROOT / "tests" / "fixtures" / "values.tsv").read_text().splitlines()[2:]:
-        c = line.split("\t")
-        flat = [float(t) for part in c[1].split(";") for t in part.split(",") if t]
-        keys.add((c[0], tuple(flat)))
-        keys.add((c[0], tuple(f32(v) for v in flat)))
-    return keys
+def to_f32(v: float) -> float:
+    """Round a float to f32."""
+    return struct.unpack("<f", struct.pack("<f", v))[0]
 
 
-def parse(args: str) -> tuple:
+def flat_numbers(args: str) -> tuple:
     """Give the flat numbers of an argument text."""
     return tuple(float(t) for part in args.split(";") for t in part.split(",") if t)
 
 
-def upstream(src: str | None):
-    """Give scipy.signal.czt, or None when no copy is named or importable."""
+def fixture_keys() -> set[tuple]:
+    """Give the input rows of the fixtures, rounded to f64 and to f32."""
+    keys = set()
+    text = (ROOT / "tests" / "fixtures" / "values.tsv").read_text()
+    for line in text.splitlines()[2:]:
+        c = line.split("\t")
+        flat = flat_numbers(c[1])
+        keys.add((c[0], flat))
+        keys.add((c[0], tuple(to_f32(v) for v in flat)))
+    return keys
+
+
+def find_upstream(src: str | None) -> tuple[Callable | None, str]:
+    """Give scipy.signal.czt and the scipy version, or None and `none`."""
     if not src:
         return None, "none"
     sys.path.insert(0, src)
     try:
-        import scipy
-        import scipy.signal as sig
+        scipy = importlib.import_module("scipy")
+        signal_module = importlib.import_module("scipy.signal")
     except ImportError:
         print("SKIPPED: scipy is not importable from --upstream-src", file=sys.stderr)
         return None, "none"
-    return sig.czt, scipy.__version__
+    return signal_module.czt, scipy.__version__
 
 
-def main() -> None:
-    """Make the file."""
-    cli = argparse.ArgumentParser()
-    cli.add_argument("--upstream-src", default=None)
-    czt_up, up_version = upstream(cli.parse_args().upstream_src)
-    mp.mp.dps = 50
-    rows: list[tuple[str, str, str, str, str]] = []
+def emit(
+    name: str, args: list, values: list, scale: float | None, up: str = "-"
+) -> None:
+    """Add one row."""
+    digits = ",".join(format(float(v), ".16e") for v in values)
+    joined = ";".join(oracle.text(a) for a in args)
+    ROWS.append((name, joined, digits, up, "" if scale is None else repr(scale)))
 
-    def emit(name: str, args: list, values: list, scale: float | None, up: str = "-") -> None:
-        text = oracle.text
-        digits = ",".join(format(float(v), ".16e") for v in values)
-        rows.append((name, ";".join(text(a) for a in args), digits, up, "" if scale is None else repr(scale)))
 
-    def up_value(x: list[complex], m: int, w: complex, a: complex) -> str:
-        if czt_up is None:
-            return "-"
-        got = czt_up(x, m, w, a)
-        return ",".join(format(float(p), ".16e") for v in got for p in (v.real, v.imag))
+def up_value(x: list[complex], m: int, w: complex, a: complex) -> str:
+    """Give the scipy.signal.czt value, or a dash."""
+    czt_up = STATE["upstream"]
+    if czt_up is None:
+        return "-"
+    got = czt_up(x, m, w, a)
+    return ",".join(format(float(p), ".16e") for v in got for p in (v.real, v.imag))
 
+
+def arc_rows() -> None:
+    """Rows of czt: inside the range, at both range ends and at the Bluestein sizes."""
     arcs = (
         (0.0625, 0.03125, 5, 7),
         (0.9990234375, -0.0009765625, 6, 9),
@@ -108,9 +120,13 @@ def main() -> None:
         x = signal(n)
         pts = [mp.expjpi(-2 * (mp.mpf(start) + k * mp.mpf(step))) for k in range(m)]
         out, size = total(x, pts)
-        up = up_value(x, m, complex(mp.expjpi(-2 * step)), complex(mp.expjpi(2 * start)))
-        emit("czt", [start, step, m, oracle.pairs(x)], oracle.pairs(out), size, up)
+        w, a = complex(mp.expjpi(-2 * step)), complex(mp.expjpi(2 * start))
+        args = [start, step, m, oracle.pairs(x)]
+        emit("czt", args, oracle.pairs(out), size, up_value(x, m, w, a))
 
+
+def spiral_rows() -> None:
+    """Rows of czt_spiral with abs(w) = 1, below 1 and above 1."""
     spirals = (
         (0.75 + 0.25j, 0 + 1j, 5, 6),
         (1 + 0j, -1 + 0j, 7, 4),
@@ -123,9 +139,12 @@ def main() -> None:
         x = signal(n)
         pts = [mp.mpc(w) ** k / mp.mpc(a) for k in range(m)]
         out, size = total(x, pts)
-        up = up_value(x, m, w, a)
-        emit("czt_spiral", [a.real, a.imag, w.real, w.imag, m, oracle.pairs(x)], oracle.pairs(out), size, up)
+        args = [a.real, a.imag, w.real, w.imag, m, oracle.pairs(x)]
+        emit("czt_spiral", args, oracle.pairs(out), size, up_value(x, m, w, a))
 
+
+def band_rows() -> None:
+    """Rows of band_frequencies and zoom_fft, with and without the high end."""
     bands = (
         (0.0, 8.0, 16.0, 7, 1, 11),
         (1.0, 16.0, 16.0, 6, 0, 9),
@@ -138,34 +157,52 @@ def main() -> None:
         step = (mp.mpf(high) - low) / (m - 1 if last and m > 1 else m)
         freqs = [float(low + k * step) for k in range(m)]
         emit("band_frequencies", [low, high, m, last], freqs, None)
-        x = real_signal(n)
+        x = signal(n, real=True)
         pts = [mp.expjpi(-2 * ((low + k * step) / rate)) for k in range(m)]
         out, size = total(x, pts)
-        emit("zoom_fft", [low, high, rate, m, last, oracle.pairs(x)], oracle.pairs(out), size)
+        args = [low, high, rate, m, last, oracle.pairs(x)]
+        emit("zoom_fft", args, oracle.pairs(out), size)
 
-    for alpha, n in ((0.0625, 7), (-0.9990234375, 5), (1.0, 6), (0.125, 8), (0.015625, 17)):
+
+def band_transform_rows() -> None:
+    """Rows of frft and dtft_band."""
+    alphas = ((0.0625, 7), (-0.9990234375, 5), (1.0, 6), (0.125, 8), (0.015625, 17))
+    for alpha, n in alphas:
         x = signal(n)
         pts = [mp.expjpi(-2 * k * mp.mpf(alpha)) for k in range(n)]
         out, size = total(x, pts)
         emit("frft", [alpha, oracle.pairs(x)], oracle.pairs(out), size)
-
-    for start, step, n, m in ((0.0625, 0.03125, 6, 5), (-1.0, 0.9990234375, 5, 7), (0.5, 0.0, 9, 3)):
-        x = real_signal(n)
+    bands = ((0.0625, 0.03125, 6, 5), (-1.0, 0.9990234375, 5, 7), (0.5, 0.0, 9, 3))
+    for start, step, n, m in bands:
+        x = signal(n, real=True)
         pts = [mp.expjpi(-2 * (mp.mpf(start) + k * mp.mpf(step))) for k in range(m)]
         out, size = total(x, pts)
-        emit("dtft_band", [start, step, m, [v.real for v in x]], oracle.pairs(out), size)
+        args = [start, step, m, [v.real for v in x]]
+        emit("dtft_band", args, oracle.pairs(out), size)
 
+
+def main() -> None:
+    """Make the file."""
+    cli = argparse.ArgumentParser()
+    cli.add_argument("--upstream-src", default=None)
+    STATE["upstream"], up_version = find_upstream(cli.parse_args().upstream_src)
+    mp.mp.dps = 50
+    for group in (arc_rows, spiral_rows, band_rows, band_transform_rows):
+        group()
     taken = fixture_keys()
     kept = []
-    for r in rows:
-        key = (r[0], parse(r[1]))
-        if key in taken:
+    for r in ROWS:
+        if (r[0], flat_numbers(r[1])) in taken:
             print(f"SKIPPED row: {r[0]} equals a fixture row", file=sys.stderr)
-            continue
-        kept.append(r)
-    today = datetime.date.today().isoformat()
-    head = f"# generator: tools/sverif/fresh_points.py {today} mpmath {mp.__version__} upstream {up_version}"
-    lines = [head, "function\targs\toracle\tupstream\tscale", *("\t".join(r) for r in kept)]
+        else:
+            kept.append(r)
+    today = dt.datetime.now(tz=dt.UTC).date().isoformat()
+    head = (
+        f"# generator: tools/sverif/fresh_points.py {today} "
+        f"mpmath {mp.__version__} upstream {up_version}"
+    )
+    names = "function\targs\toracle\tupstream\tscale"
+    lines = [head, names, *("\t".join(r) for r in kept)]
     OUT.parent.mkdir(parents=True, exist_ok=True)
     OUT.write_text("\n".join(lines) + "\n", encoding="utf-8")
 
