@@ -11,7 +11,7 @@ const outputMarker = "<!-- expected output of go/example_test.go -->"
 
 func readDoc(t *testing.T) string {
 	t.Helper()
-	b, err := os.ReadFile("../docs/go.md")
+	b, err := os.ReadFile("README.md")
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -92,12 +92,12 @@ func TestDocsGoHoldsTheExample(t *testing.T) {
 			}
 		}
 		if !found {
-			t.Errorf("docs/go.md has no go block with this code:\n%s", c)
+			t.Errorf("go/README.md has no go block with this code:\n%s", c)
 		}
 	}
 	i := strings.Index(doc, outputMarker)
 	if i < 0 {
-		t.Fatalf("docs/go.md has no line %q", outputMarker)
+		t.Fatalf("go/README.md has no line %q", outputMarker)
 	}
 	m := regexp.MustCompile("(?s)```text\n(.*?)```").FindStringSubmatch(doc[i+len(outputMarker):])
 	if m == nil {
@@ -113,7 +113,7 @@ func TestDocsGoHoldsTheExample(t *testing.T) {
 			g = got[j]
 		}
 		if w != g {
-			t.Errorf("output line %d: docs/go.md has %q, example has %q", j+1, g, w)
+			t.Errorf("output line %d: go/README.md has %q, example has %q", j+1, g, w)
 		}
 	}
 }
@@ -127,7 +127,7 @@ func TestDocsGoNamesEveryFunction(t *testing.T) {
 	}
 	for _, n := range names {
 		if !strings.Contains(doc, "`"+n+"`") {
-			t.Errorf("docs/go.md does not name `%s`", n)
+			t.Errorf("go/README.md does not name `%s`", n)
 		}
 	}
 }
