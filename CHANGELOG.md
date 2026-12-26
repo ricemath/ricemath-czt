@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- User pages: each page has the language line, the footer with the licences and the mark `<!-- user-page -->`; the Go page is now `go/README.md`; `docs/pages/under-construction.md` names the languages with no package yet. `tools/check_pages.py` checks the form of each page, `tools/gen_pages.py` writes it, and both run in the gate. The README has Install, Quick start, Functions and Release notes.
 - Platform runs: the binfmt version step reads the version from standard output and standard error (`2>&1`), and prints the whole text when no version is found. A test runs the step with docker stand-ins.
 - Platform runs: the Alpine job finds the .crate file with globbing on (`set +f`), and the emulated job registers binfmt emulators and checks that the version is 8 or later before the tests. A test checks both.
 
