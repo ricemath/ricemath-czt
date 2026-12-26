@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Python type check (mypy) passes on pyrmathczt; tools/gate.sh now fails, naming mypy, when mypy is missing.
+
 - `tools/check_language_functions.py` fails the gate when a language folder lacks a function of the C header; the exceptions are in `docs/language-coverage.md`, and `--self-test` removes one function from a copy and expects the check to name it.
 - `tools/gate.sh`: when the Ada gnatcheck step fails, it prints each finding (file, line, column and rule text) from `gnatcheck.out`, and it deletes an old `gnatcheck.out` first.
 - Excel (`excel/`): a coverage test reads the C header and fails when a function has no Excel function and no reasoned exception. `dtft_band_real` and `dtft_band_real_u` are exported already. Open: `czt_direct` has no Excel function (not in this task's list).

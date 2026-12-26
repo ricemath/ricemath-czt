@@ -67,7 +67,7 @@ step "Python package pyrmathczt (local build, no network)"
 cargo build --offline --locked $J --release --manifest-path capi/Cargo.toml
 cp target/release/libricemath_czt_capi.so python/pyrmathczt/ 2>/dev/null || true
 if have ruff; then ruff check --config python/ruff.toml python; fi
-if have mypy; then mypy --config-file python/pyproject.toml python/pyrmathczt; fi
+if command -v mypy >/dev/null 2>&1; then mypy --config-file python/pyproject.toml python/pyrmathczt; else echo "FAILED: mypy is not installed"; exit 1; fi
 python3 -I python/tests/test_czt.py
 python3 -I python/tests/test_wheel_contract.py
 
