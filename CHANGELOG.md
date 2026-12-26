@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- Platform runs: the binfmt version step reads the version from standard output and standard error (`2>&1`), and prints the whole text when no version is found. A test runs the step with docker stand-ins.
 - Platform runs: the Alpine job finds the .crate file with globbing on (`set +f`), and the emulated job registers binfmt emulators and checks that the version is 8 or later before the tests. A test checks both.
 
 - The gate and the platform runs test the unpacked crate package; tests of the repository itself are not in the package.
