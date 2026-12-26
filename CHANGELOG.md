@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Platform runs: the Alpine job finds the .crate file with globbing on (`set +f`), and the emulated job registers binfmt emulators and checks that the version is 8 or later before the tests. A test checks both.
+
 - The gate and the platform runs test the unpacked crate package; tests of the repository itself are not in the package.
 - Python type check (mypy) passes on pyrmathczt; tools/gate.sh now fails, naming mypy, when mypy is missing.
 
@@ -41,6 +43,8 @@
 - Seed: `czt_direct`, type `Complex`, the error type, the fixtures and the gate.
 
 ## Unreleased
+
+- Platform runs: the Alpine job finds the .crate file with globbing on (`set +f`), and the emulated job registers binfmt emulators and checks that the version is 8 or later before the tests. A test checks both.
 
 - `spec/`: one spec file for each public function (source, formula, range, citations, validation), checked by `tools/check_specs.py`.
 - `examples/validation_report.rs` makes `docs/validation-report.json`, the measured error of each fixture function; the gate makes it again and compares.
