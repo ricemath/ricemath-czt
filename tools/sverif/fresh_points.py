@@ -24,7 +24,7 @@ _SPEC = importlib.util.spec_from_file_location(
     "gen_fixtures", ROOT / "tools" / "oracle" / "gen_fixtures.py"
 )
 if _SPEC is None or _SPEC.loader is None:
-    raise SystemExit("cannot load tools/oracle/gen_fixtures.py")
+    sys.exit("cannot load tools/oracle/gen_fixtures.py")
 oracle = importlib.util.module_from_spec(_SPEC)
 sys.modules["gen_fixtures"] = oracle
 _SPEC.loader.exec_module(oracle)
