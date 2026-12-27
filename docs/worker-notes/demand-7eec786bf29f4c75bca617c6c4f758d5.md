@@ -14,3 +14,4 @@ C# build, API tests, and NuGet replay passed. The gate is now running workspace 
 Workspace Rust tests and all 61 SVERIF tests passed in the gate. Package replay failed because the selected TMPDIR put the unpacked crate inside the workspace. Retrying the unchanged gate with standard /tmp placement to remove that workspace nesting.
 The retry with TMPDIR=/tmp has passed all checks through the C# build. The gate script and implementation remain unchanged; waiting for package replay and later checks.
 The external temporary directory resolved package replay: 102 packaged-crate tests passed. Workspace tests, validation report comparison, and spec coverage passed; no_std checks are running.
+The retry passed no_std tests, microcontroller compilation, documentation, Perl, and Excel checks. The gate is running Go next; numerical coverage remains fully passing.
