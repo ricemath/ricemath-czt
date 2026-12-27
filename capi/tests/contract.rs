@@ -305,7 +305,7 @@ fn sweep(count: usize, call: impl Fn(usize) -> i32, name: &str) {
 }
 
 #[test]
-fn every_export_gives_null_pointer_for_each_null_buffer_and_writes_nothing() {
+fn every_export_gives_null_pointer_for_each_null_buffer_and_writes_nothing_1() {
     sweep(
         2,
         |k| {
@@ -350,6 +350,10 @@ fn every_export_gives_null_pointer_for_each_null_buffer_and_writes_nothing() {
         },
         "rm_czt_czt",
     );
+}
+
+#[test]
+fn every_export_gives_null_pointer_for_each_null_buffer_and_writes_nothing_2() {
     sweep(
         3,
         |k| {
@@ -386,6 +390,10 @@ fn every_export_gives_null_pointer_for_each_null_buffer_and_writes_nothing() {
         },
         "rm_czt_band_frequencies",
     );
+}
+
+#[test]
+fn every_export_gives_null_pointer_for_each_null_buffer_and_writes_nothing_3() {
     sweep(
         3,
         |k| {
@@ -432,6 +440,10 @@ fn every_export_gives_null_pointer_for_each_null_buffer_and_writes_nothing() {
         },
         "rm_czt_czt_direct_f32",
     );
+}
+
+#[test]
+fn every_export_gives_null_pointer_for_each_null_buffer_and_writes_nothing_4() {
     sweep(
         3,
         |k| {
@@ -478,6 +490,10 @@ fn every_export_gives_null_pointer_for_each_null_buffer_and_writes_nothing() {
         },
         "rm_czt_czt_spiral_f32",
     );
+}
+
+#[test]
+fn every_export_gives_null_pointer_for_each_null_buffer_and_writes_nothing_5() {
     sweep(
         1,
         |k| {
@@ -523,6 +539,10 @@ fn every_export_gives_null_pointer_for_each_null_buffer_and_writes_nothing() {
         },
         "rm_czt_zoom_fft_f32",
     );
+}
+
+#[test]
+fn every_export_gives_null_pointer_for_each_null_buffer_and_writes_nothing_6() {
     sweep(
         3,
         |k| {
@@ -567,6 +587,10 @@ fn every_export_gives_null_pointer_for_each_null_buffer_and_writes_nothing() {
         },
         "rm_czt_frft_f32",
     );
+}
+
+#[test]
+fn every_export_gives_null_pointer_for_each_null_buffer_and_writes_nothing_7() {
     sweep(
         3,
         |k| {
@@ -609,6 +633,10 @@ fn every_export_gives_null_pointer_for_each_null_buffer_and_writes_nothing() {
         },
         "rm_czt_frft_inverse_f32",
     );
+}
+
+#[test]
+fn every_export_gives_null_pointer_for_each_null_buffer_and_writes_nothing_8() {
     sweep(
         3,
         |k| {
@@ -655,6 +683,10 @@ fn every_export_gives_null_pointer_for_each_null_buffer_and_writes_nothing() {
         },
         "rm_czt_dtft_band_f32",
     );
+}
+
+#[test]
+fn every_export_gives_null_pointer_for_each_null_buffer_and_writes_nothing_9() {
     sweep(
         3,
         |k| {
@@ -701,6 +733,10 @@ fn every_export_gives_null_pointer_for_each_null_buffer_and_writes_nothing() {
         },
         "rm_czt_dtft_band_real_f32",
     );
+}
+
+#[test]
+fn every_export_gives_null_pointer_for_each_null_buffer_and_writes_nothing_10() {
     sweep(
         3,
         |k| {
@@ -749,6 +785,10 @@ fn every_export_gives_null_pointer_for_each_null_buffer_and_writes_nothing() {
         },
         "rm_czt_czt_batch_f32",
     );
+}
+
+#[test]
+fn every_export_gives_null_pointer_for_each_null_buffer_and_writes_nothing_11() {
     sweep(
         5,
         |k| {
@@ -803,6 +843,10 @@ fn every_export_gives_null_pointer_for_each_null_buffer_and_writes_nothing() {
         },
         "rm_czt_czt_u_f32",
     );
+}
+
+#[test]
+fn every_export_gives_null_pointer_for_each_null_buffer_and_writes_nothing_12() {
     sweep(
         5,
         |k| {
@@ -855,6 +899,10 @@ fn every_export_gives_null_pointer_for_each_null_buffer_and_writes_nothing() {
         },
         "rm_czt_frft_u_f32",
     );
+}
+
+#[test]
+fn every_export_gives_null_pointer_for_each_null_buffer_and_writes_nothing_13() {
     sweep(
         5,
         |k| {
@@ -909,6 +957,10 @@ fn every_export_gives_null_pointer_for_each_null_buffer_and_writes_nothing() {
         },
         "rm_czt_dtft_band_u_f32",
     );
+}
+
+#[test]
+fn every_export_gives_null_pointer_for_each_null_buffer_and_writes_nothing_14() {
     sweep(
         5,
         |k| {
@@ -963,6 +1015,10 @@ fn every_export_gives_null_pointer_for_each_null_buffer_and_writes_nothing() {
         },
         "rm_czt_dtft_band_real_u_f32",
     );
+}
+
+#[test]
+fn every_export_gives_null_pointer_for_each_null_buffer_and_writes_nothing_15() {
     sweep(
         5,
         |k| {
@@ -1021,6 +1077,10 @@ fn every_export_gives_null_pointer_for_each_null_buffer_and_writes_nothing() {
         },
         "rm_czt_zoom_fft_u_f32",
     );
+}
+
+#[test]
+fn every_export_gives_null_pointer_for_each_null_buffer_and_writes_nothing_16() {
     sweep(
         2,
         |k| {
