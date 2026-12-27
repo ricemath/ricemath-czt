@@ -323,7 +323,7 @@ No paper was read to justify a multiplier. No such claim is made.
 | SVERIF uncertainty identities | 1e-12 S for direct variances; 1e-12 c^2 times variance trace for scaling; 1e-12 times trace for addition; local budgets for spec/uncertainty.yaml |
 | SVERIF amplitude and phase | derivative comparison 1e-14; axis phase 1e-3; small-variance output below 1e-5. Monte Carlo uses 40000 draws and 3/sqrt(2*40000)+0.01 relative spread. These are local statistical and regression rules, not confidence guarantees |
 | SVERIF subnormal checks | exact bits for direct f64; at most four minimum subnormal units for fast f64/f32; local underflow regression rule |
-| tests/extensions.rs | close helper 2e-11; constant variance/amplitude 1e-14; direct squared-kernel variances 1e-12 f64 and 1e-7 f32; local regression rules for the fractional, band and uncertainty definitions |
+| tests/extensions.rs | close helper 2e-11; constant variance/amplitude 1e-14; direct squared-kernel variances 1e-12 f64 and 1e-7 f32; Monte Carlo spread within 0.025 relative over 30000 draws; local regression rules for the fractional, band and uncertainty definitions |
 | capi/tests/fixtures.rs and capi/tests/extensions.rs | exact Rust result bits or exact plain-call values; zero extra numeric tolerance. These test the boundary, not an independent algorithm |
 | wasm/examples/fixture_results.rs | f64 reference emitter: 16(n+1)eS czt, 16n(m+1)eS spiral, 32(n+1)eS zoom, 4e high grid; same Rust replay rules |
 | wasm/tests/package.mjs | fixture factors 32(n+1),16n(m+1),32(n+1),4 times eS; also exact native bits. Extension tolerance is 2e-6 f32 or 1e-12 f64, times 5 for fractional checks; local binding budgets |
@@ -356,7 +356,7 @@ mistaking binding agreement for an independent numerical error bound.
 | java/src/test/java/CztTest.java | both-type fixture factors 32(n+1),16n(m+1),32(n+1),4 times eS; direct and variance/amplitude 1e-12 f64, variance/amplitude 1e-5 f32, inverse 1e-9 |
 | csharp/tests/Program.cs | same both-type fixture factors; direct, inverse and batch 1e-9; variance/amplitude 1e-12 f64 and amplitude 1e-5 f32 |
 | perl/t/02-part2.t | 1e-9 against an independent Perl exponential sum for direct, czt, band and fractional outputs |
-| ada/tests/czt_replay.adb and czt_transform_tests.adb | factor(n+1)eS replay rule; grid 4e high; circle 32n^2(m+1)e; direct comparison 1e-11 and long phase 1e-9; Loose returns the f64 budget or 1e-4 for Float. Local ported regression rules |
+| ada/tests/czt_replay.adb and czt_transform_tests.adb | factor(n+1)eS replay rule; grid 4e high; circle 32n^2(m+1)e; direct comparison 1e-11 and long phase 1e-9; Loose uses the f64 budget or that budget times 1e6 for Float; fractional comparison also selects 1e-11 or 1e-4. Local ported regression rules |
 | excel/tests/replay.test.ts | f64 fixture factors 16(n+1),16n(m+1),32(n+1),4 times eS; same Rust replay rules |
 | excel-xll/tests/replay.c | exact native reference fields and status text; no floating tolerance |
 

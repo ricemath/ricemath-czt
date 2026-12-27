@@ -267,13 +267,9 @@ def additional_rows() -> None:
         n = 2 + k
         x = signal(n)
         pts = [mp.expjpi(mp.mpf(2) * j / n) for j in range(n)]
-        out, size = total(x, pts)
-        emit(
-            "frft_inverse",
-            [oracle.pairs(x)],
-            oracle.pairs([v / n for v in out]),
-            size / n,
-        )
+        out = [mp.fsum(mp.mpc(v) * z**i for i, v in enumerate(x)) / n for z in pts]
+        size = float(mp.fsum(abs(mp.mpc(v)) for v in x) / n)
+        emit("frft_inverse", [oracle.pairs(x)], oracle.pairs(out), size)
         re, im = mp.mpf(2 + k) / 2, mp.mpf(k - 10) / 8
         vr, vi, cov = mp.mpf(1) / 64, mp.mpf(1) / 32, mp.mpf(k - 10) / 2048
         r2 = re * re + im * im
