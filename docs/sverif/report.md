@@ -118,7 +118,7 @@ Words: yes = checked and holds; no = checked and fails; SKIPPED = not checked in
 | D5.13 | SKIPPED | offline go test -count=1 ./... passes cgo (0.146 s), including layout and error-type tests; coverage check finds Go exports, but the full per-function F32 twin audit was not established |
 | D5.14 | SKIPPED | offline go test -count=1 ./... passes pure Go and cgo comparisons on fixture inputs; no complete 20-fresh-points-per-function bit table was supplied |
 | D5.15 | yes | python/pyrmathczt/__init__.py lists 15 names in `__all__` (the 15 of the statement) |
-| D5.16 | SKIPPED | 15 Python tests pass, including Errors.test_rust_errors and Errors.test_python_side_errors; null-pointer/internal exception mapping is not exercised |
+| D5.16 | yes | python3 -I -m unittest discover -s python/tests -p test_czt.py: 16 tests pass, including Errors.test_null_pointer_and_internal_mapping (status 4 NullPointer and 5 or unknown Internal raise CztInternalError, a ValueError) |
 | D5.17 | yes | direct Python calls for (0,5), (5,0) and (2^64-1,2) returned None; Fixtures.test_scratch_len also passes |
 | D5.18 | SKIPPED | python/tests/test_czt.py contains fixture replay in both precisions; this does not prove f64 bit equality at 20 fresh points per function |
 | D5.19 | yes | python3 -I tools/check_language_functions.py exits 0; docs/language-coverage.md explains each exception |
