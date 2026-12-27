@@ -58,9 +58,9 @@ fn input() -> [Complex<f64>; POINTS] {
 
 #[cfg(test)]
 fn same_bits(a: &[Complex<f64>], b: &[Complex<f64>]) -> bool {
-    a.iter().zip(b).all(|(x, y)| {
-        x.re.to_bits() == y.re.to_bits() && x.im.to_bits() == y.im.to_bits()
-    })
+    a.iter()
+        .zip(b)
+        .all(|(x, y)| x.re.to_bits() == y.re.to_bits() && x.im.to_bits() == y.im.to_bits())
 }
 
 #[test]
@@ -72,30 +72,27 @@ fn twiddle_table_is_bit_equal_and_timed() {
     old_fft(&mut old_out, true);
     let mut new_out = start;
     fft::fft(&mut new_out, true);
-    assert!(same_bits(&old_out, &new_out), "old and new outputs differ in bits");
+    assert!(
+        same_bits(&old_out, &new_out),
+        "old and new outputs differ in bits"
+    );
 
-    let mut old_ms = Vec::with_capacity(RUNS);
-    let mut new_ms = Vec::with_capacity(RUNS);
     let mut sink = 0.0_f64;
     let t0 = Instant::now();
     for _ in 0..RUNS {
         let mut data = start;
-        let t = Instant::now();
         old_fft(&mut data, true);
-        old_ms.push(t.elapsed().as_secs_f64() * 1000.0);
         sink += data[1].re;
     }
     let old_total = t0.elapsed().as_secs_f64() * 1000.0;
     let t1 = Instant::now();
     for _ in 0..RUNS {
         let mut data = start;
-        let t = Instant::now();
         fft::fft(&mut data, true);
-        new_ms.push(t.elapsed().as_secs_f64() * 1000.0);
         sink += data[1].re;
     }
     let new_total = t1.elapsed().as_secs_f64() * 1000.0;
-    std::hint::black_box(sink);
+    core::hint::black_box(sink);
 
     println!("points={POINTS} f64 runs={RUNS}");
     println!("old total_ms={old_total:.1}");
