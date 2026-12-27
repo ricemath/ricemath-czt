@@ -16,3 +16,4 @@ Go race tests and benchmark smoke runs passed. Cross builds remain active withou
 Go cross builds passed. Ada built with warnings treated as errors and passed its formatting check; gnatcheck is running. I am waiting for the gate result before ending the run.
 Ada lint, all six SPARK proof checks, and all 20 Ada tests passed. The gate reached XLL cross-build lint checks. The full gate is still active.
 The XLL harness replayed 98 fixture rows with zero differences and zero failures. MATLAB generated-file, style, lint, and metric checks passed. The gate reached the MEX gateway checks.
+Final: the gate exited 0 with last line GATE GREEN using writable temporary caches. Bibliography, spec coverage, bibliography regression tests, and the PLAN scope assertion passed. All 27 missing citations remain honestly unread and are listed in docs/bibliography/README.md. NEEDS_INPUT.json requests permitted paper text; the task remains partial until supported locators can be written.
