@@ -42,7 +42,7 @@ fn points(function: &str) -> Vec<Point> {
             })
         })
         .collect();
-    assert!(found.len() >= 3, "fewer than 3 fresh points for {function}");
+    assert!(found.len() >= 20, "fewer than 20 fresh points for {function}");
     found
 }
 
