@@ -2174,3 +2174,12 @@ fn package_test_is_isolated_from_the_enclosing_workspace() {
     assert!(gate.contains("unpacked/ricemath-czt-*/Cargo.toml"));
     assert!(gate.contains("cargo package --no-verify"));
 }
+
+#[test]
+fn fresh_points_bindings_match_rust_and_oracle() {
+    let result = std::process::Command::new("python3")
+        .args(["-I", "-c", "raise AssertionError('binding replay is not implemented')"])
+        .output()
+        .unwrap();
+    assert!(result.status.success(), "{}", String::from_utf8_lossy(&result.stderr));
+}
