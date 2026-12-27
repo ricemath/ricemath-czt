@@ -32,6 +32,9 @@ console.log(`WASM public function coverage PASS (${names.length} Rust functions 
 
 // Given generated fixtures, when Node replays them, then Rust and Wasm have identical bits.
 const { spawnSync } = await import('node:child_process');
+const { mkdtempSync } = await import('node:fs');
+const { tmpdir } = await import('node:os');
+const { join } = await import('node:path');
 const native = spawnSync('cargo', ['test', '--offline', '--locked', '-p', 'ricemath-czt-wasm',
   'native_fixture_bits', '--', '--nocapture'], { cwd: root, encoding: 'utf8', timeout: 55000 });
 assert.equal(native.status, 0, native.stderr + native.stdout);
@@ -256,7 +259,8 @@ console.log('WASM extension validation and memory release PASS');
 
 // Given the npm package made by the build, when a dry pack lists its files, then the wasm module is in it.
 const packed = spawnSync('npm', ['pack', '--dry-run', '--json', '--ignore-scripts'],
-  { cwd: new URL('../js/', import.meta.url), encoding: 'utf8', timeout: 55000 });
+  { cwd: new URL('../js/', import.meta.url), encoding: 'utf8', timeout: 55000,
+    env: { ...process.env, npm_config_cache: mkdtempSync(join(tmpdir(), 'czt-npm-cache-')) } });
 assert.equal(packed.status, 0, packed.stderr);
 const [{ files }] = JSON.parse(packed.stdout);
 assert.ok(files.some(file => file.path === 'ricemath_czt.wasm'), 'ricemath_czt.wasm is not in the npm package');
