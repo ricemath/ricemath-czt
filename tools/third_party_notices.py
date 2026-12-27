@@ -19,7 +19,16 @@ The permission notice is the MIT text of LICENSE-MIT."""
 def tree(folder: Path) -> str:
     """Return one line for each crate that the workspace in folder links."""
     return subprocess.run(
-        ["/usr/bin/env", "cargo", "tree", "--workspace", "--edges=normal,no-proc-macro", "--prefix=none", "--locked", "--offline"],
+        [
+            "/usr/bin/env",
+            "cargo",
+            "tree",
+            "--workspace",
+            "--edges=normal,no-proc-macro",
+            "--prefix=none",
+            "--locked",
+            "--offline",
+        ],
         cwd=folder,
         capture_output=True,
         text=True,
