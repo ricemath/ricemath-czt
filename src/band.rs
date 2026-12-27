@@ -26,6 +26,11 @@ impl<T: Float> Sample<T> for T {
 /// It is not the optics transform. `alpha = 1/n` gives the DFT.
 /// The output count need not equal the input count. Scratch follows [`czt`].
 ///
+/// `alpha` is in cycles per sample and output index. Output has the sample unit.
+/// For f32 and f64, the arithmetic and phase rules are those of [`czt`].
+/// Scratch needs `czt_scratch_len(x.len(), out.len())` complex items for
+/// nonempty output. No published fitted coefficients are used.
+///
 /// # How it fits
 /// This is [`czt`] with `start = 0` and `step = alpha`. At `alpha = 1/n` it is the
 /// [discrete Fourier transform](https://en.wikipedia.org/wiki/Discrete_Fourier_transform).
@@ -68,6 +73,11 @@ pub fn frft<T: Float>(
 /// Invert the fractional sum at `alpha = 1/n`, with a factor of `1/n`.
 ///
 /// Both slices have length `n`. Scratch follows [`czt`]. This is the inverse DFT.
+///
+/// Output has the sample unit. For f32, `1/n` is computed in f64 and rounded
+/// to f32; the transform and final scaling use f32. For f64 they use f64.
+/// Scratch needs `czt_scratch_len(n, n)` complex items.
+/// No published fitted coefficients are used.
 ///
 /// # How it fits
 /// This is the inverse of [`frft`] at `alpha = 1/n`. Both calls use [`czt`]. See also the
@@ -122,6 +132,10 @@ pub(crate) fn count(n: usize) -> f64 {
 /// The sum is `sum_j x[j] exp(-2 pi i j (start + k step))`.
 /// Scratch needs `x.len() + czt_scratch_len(x.len(), out.len())` complex items.
 /// Frequencies can wrap round the unit circle. Empty output needs no scratch.
+///
+/// For f32 and f64, the arithmetic and phase rules are those of [`czt`].
+/// Sample conversion keeps the component bits. Output has the sample unit.
+/// No published fitted coefficients are used.
 ///
 /// # How it fits
 /// This function accepts real samples as well as complex ones, and then calls [`czt`]. For a band in hertz,

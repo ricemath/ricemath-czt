@@ -48,11 +48,16 @@ Frequencies are in cycles for each sample. Angles are in radians. Variances are 
 | `Error::Write` | `WriteError`, `ErrWrite` | The writer reported an error |
 
 Each function writes into slices that you give. A function that needs a scratch buffer takes the slice
-`scratch`; `ScratchLen(n, m)` gives its length. On an error the output is unchanged.
+`scratch`. `ScratchLen(n, m)` gives the length for `Czt`, `Frft` and `FrftInverse`.
+`Batch` and the uncertainty functions need `n + m + ScratchLen(n, m)` complex items.
+`DtftBand` and `ZoomFft` need `n + ScratchLen(n, m)` items.
+`Spiral` needs `m` items. Here `n` is the sample count per row and `m` is the output count per row.
+Input errors leave output unchanged. An uncertainty propagation error can follow a value write.
 
 ## Errors
 
-Every function returns an `error`. Test it with `errors.Is` against a sentinel, and read the details
+Transform functions return an `error`. `NewComplex` cannot fail.
+`ScratchLen` returns a count and an `ok` flag. Test it with `errors.Is` against a sentinel, and read the details
 with `errors.As` into the pointer to the type.
 
 | Sentinel | Type | Text (as the Rust `Display`) |
@@ -126,10 +131,13 @@ The optional package `cztcgo` (directory `go/cgo/`) gives the Rust results thems
 - Import path: `ricemath.com/czt/cgo`.
 - It needs cgo and a C compiler. Build the static library first: `cargo build --release -p ricemath-czt-capi`.
 - It has the names and signatures of package `czt`; the `float32` forms have the suffix `F32`.
+- C statuses for invalid input, length and overflow map to the types in the Errors table.
+  A C null-pointer or internal status gives `*cztcgo.StatusError` with `Status`, `Name` and `Reason`.
+  C length details do not carry counts, so `Expected` and `Found` are zero.
 - With `CGO_ENABLED=0` only the package comment is built.
 - A test checks that cgo and pure Go agree on every row of `tests/fixtures/values.tsv`.
 
-Benchmarks of one run (`go test -bench . ./cgo/`, Intel Xeon E5-2699 v4):
+Benchmarks of one run (`go test -bench . ./cgo/`):
 
 | Benchmark | ns/op |
 |---|---|

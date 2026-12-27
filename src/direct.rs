@@ -16,6 +16,11 @@ fn unit<T: Float>(turns: T) -> Complex<T> {
 /// the usual discrete Fourier transform. The work is `x.len() * out.len()`: this function is
 /// for short inputs, for few frequencies, and as the reference of the fast method.
 ///
+/// For f32, products, sums and trigonometric functions use f32.
+/// For f64, they use f64. No published fitted coefficients are used.
+/// Output has the sample unit. An empty output is valid after input checks.
+/// No scratch is needed.
+///
 /// # How it fits
 /// This is the plain, slow form of the [chirp z-transform](https://en.wikipedia.org/wiki/Chirp_Z-transform).
 /// Use [`crate::czt`] for the same result on long inputs. [`crate::czt_spiral`] allows a spiral instead of the unit circle.

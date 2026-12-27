@@ -115,6 +115,16 @@ fn propagate<T: Float, S: Sample<T>>(
 /// Scratch needs `n + m + czt_scratch_len(n, m)` complex items.
 /// The squared kernel uses a second CZT at twice the frequency, in `O((n+m) log(n+m))` time.
 ///
+/// `start` and `step` are in cycles per sample.
+/// Standard uncertainties use the sample unit. Variances and covariance use
+/// squared sample units. For f32, variance arithmetic uses f32; for f64 it uses f64.
+/// Doubled frequencies are reduced in f64 and rounded to the caller's type.
+/// Value arithmetic follows the function without `_u`. No fitted coefficients are used.
+/// For nonempty output, scratch needs `n + m + czt_scratch_len(n, m)` complex
+/// items, where `n = x.len()` and `m` is the value output length.
+/// An error during variance propagation can follow a successful value transform;
+/// values may then have changed. The unchanged rule covers input errors only.
+///
 /// # How it fits
 /// Use this function when each sample has a known [standard uncertainty](https://en.wikipedia.org/wiki/Standard_deviation).
 /// The values are those of [`czt`]. The `variance` output tells you how much each value can vary.
@@ -153,6 +163,16 @@ pub fn czt_u<T: Float>(
 ///
 /// Values have the same bits as [`frft`]. This is not the optics transform.
 ///
+/// `alpha` is in cycles per sample and output index.
+/// Standard uncertainties use the sample unit. Variances and covariance use
+/// squared sample units. For f32, variance arithmetic uses f32; for f64 it uses f64.
+/// Doubled frequencies are reduced in f64 and rounded to the caller's type.
+/// Value arithmetic follows the function without `_u`. No fitted coefficients are used.
+/// For nonempty output, scratch needs `n + m + czt_scratch_len(n, m)` complex
+/// items, where `n = x.len()` and `m` is the value output length.
+/// An error during variance propagation can follow a successful value transform;
+/// values may then have changed. The unchanged rule covers input errors only.
+///
 /// # How it fits
 /// This is [`frft`] with uncertainties, as [`czt_u`] is [`czt`] with uncertainties.
 ///
@@ -185,6 +205,16 @@ pub fn frft_u<T: Float>(
 ///
 /// For real input, `std_dev` contains real values. For complex input it contains
 /// pairs. A single item broadcasts. Values have the same bits as [`dtft_band`].
+///
+/// `start` and `step` are in cycles per sample.
+/// Standard uncertainties use the sample unit. Variances and covariance use
+/// squared sample units. For f32, variance arithmetic uses f32; for f64 it uses f64.
+/// Doubled frequencies are reduced in f64 and rounded to the caller's type.
+/// Value arithmetic follows the function without `_u`. No fitted coefficients are used.
+/// For nonempty output, scratch needs `n + m + czt_scratch_len(n, m)` complex
+/// items, where `n = x.len()` and `m` is the value output length.
+/// An error during variance propagation can follow a successful value transform;
+/// values may then have changed. The unchanged rule covers input errors only.
 ///
 /// # How it fits
 /// This is [`dtft_band`] with uncertainties, as [`czt_u`] is [`czt`] with uncertainties.
@@ -220,6 +250,16 @@ pub fn dtft_band_u<T: Float, S: Sample<T>>(
 /// `output` is the pair `(values, variances)`. `std_dev` is one nonnegative
 /// finite value per sample, or one for all samples. Scratch follows [`czt_u`].
 /// Values have the same bits as [`zoom_fft`].
+///
+/// `low`, `high` and `rate` use the same frequency unit.
+/// Standard uncertainties use the sample unit. Variances and covariance use
+/// squared sample units. For f32, variance arithmetic uses f32; for f64 it uses f64.
+/// Doubled frequencies are reduced in f64 and rounded to the caller's type.
+/// Value arithmetic follows the function without `_u`. No fitted coefficients are used.
+/// For nonempty output, scratch needs `n + m + czt_scratch_len(n, m)` complex
+/// items, where `n = x.len()` and `m` is the value output length.
+/// An error during variance propagation can follow a successful value transform;
+/// values may then have changed. The unchanged rule covers input errors only.
 ///
 /// # How it fits
 /// This is [`zoom_fft`] with uncertainties, as [`czt_u`] is [`czt`] with uncertainties.
@@ -266,6 +306,14 @@ pub fn zoom_fft_u<T: Float>(
 ///
 /// Phase uncertainty is in radians. The returned pair is `(amplitude, phase)`.
 /// Unlike the linear transform variances, this estimate is a first-order approximation.
+///
+/// Amplitude uncertainty uses the sample unit. Variances and covariance must
+/// be finite, with nonnegative component variances and
+/// `abs(cov) <= sqrt(variance.re) * sqrt(variance.im)`.
+/// The value must be finite and have amplitude greater than
+/// `sqrt(variance.re + variance.im)`. No scratch is needed.
+/// For f32 and f64 inputs, computation uses f64; each returned result is
+/// rounded once to the caller's type. No published fitted coefficients are used.
 ///
 /// # How it fits
 /// Take `value` and `variance` from one output item of [`czt_u`], [`frft_u`], [`dtft_band_u`] or [`zoom_fft_u`].

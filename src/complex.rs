@@ -23,9 +23,22 @@ impl<T: Float> Complex<T> {
 
     /// The number `re + i im`.
     ///
+    /// Both components keep their bits, for f32 and f64. Their units are the caller's units.
+    /// All values are accepted, including NaN and infinity. No arithmetic is done.
+    ///
+    /// # Errors
+    /// This constructor cannot fail.
+    ///
     /// # References
     ///
     /// Method: section `complexnew` of `docs/methods/complex.md`. Kind: definition.
+    ///
+    /// # Examples
+    /// ```
+    /// use ricemath_czt::Complex;
+    /// const Z: Complex<f32> = Complex::new(1.0, -2.0);
+    /// assert_eq!((Z.re, Z.im), (1.0, -2.0));
+    /// ```
     #[must_use]
     pub const fn new(re: T, im: T) -> Self {
         Self { re, im }
