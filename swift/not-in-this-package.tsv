@@ -1,0 +1,1 @@
+status_message	It writes the text of a status code. A status code never reaches the caller; CztError gives the kind, the argument and the reason.
