@@ -355,6 +355,7 @@ mistaking binding agreement for an independent numerical error bound.
 | cobol/tests/test_fixtures.cob and test_binding.cob | both-type fixture budget 32(n+1)(m+1)e max(S,1); binding TOL=1e-5 against the C shim. These are local budgets |
 | java/src/test/java/CztTest.java | both-type fixture factors 32(n+1),16n(m+1),32(n+1),4 times eS; direct and variance/amplitude 1e-12 f64, variance/amplitude 1e-5 f32, inverse 1e-9 |
 | csharp/tests/Program.cs | same both-type fixture factors; direct, inverse and batch 1e-9; variance/amplitude 1e-12 f64 and amplitude 1e-5 f32 |
+| perl/t/10-replay.t and t/lib/Replay.pm | exact f32/f64 native result bits; zero extra tolerance; same-library binding evidence |
 | perl/t/02-part2.t | 1e-9 against an independent Perl exponential sum for direct, czt, band and fractional outputs |
 | ada/tests/czt_replay.adb and czt_transform_tests.adb | factor(n+1)eS replay rule; grid 4e high; circle 32n^2(m+1)e; direct comparison 1e-11 and long phase 1e-9; Loose uses the f64 budget or that budget times 1e6 for Float; fractional comparison also selects 1e-11 or 1e-4. Local ported regression rules |
 | excel/tests/replay.test.ts | f64 fixture factors 16(n+1),16n(m+1),32(n+1),4 times eS; same Rust replay rules |
