@@ -2497,7 +2497,8 @@ with tempfile.TemporaryDirectory(prefix='czt-binding-') as temp:
     source.write_text(sys.argv[2])
     env = dict(os.environ, GOTOOLCHAIN='local', GOPROXY='off', GOWORK='off', CGO_ENABLED='1')
     run = subprocess.run(['go','run',str(source)],cwd=root/'go',env=env,
-                         input='\n'.join('\t'.join(r) for r in rows)+'\n',text=True,capture_output=True,check=True,timeout=45)
+                         input='\n'.join('\t'.join(r) for r in rows)+'\n',text=True,capture_output=True,check=False,timeout=45)
+    assert run.returncode == 0, (run.stdout,run.stderr)
     output = run.stdout.splitlines()
     assert output[-1] == 'Go error variants passed', output[-1:]
     assert len(output) == 2*len(rows)+1, len(output)

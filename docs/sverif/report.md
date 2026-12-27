@@ -777,7 +777,8 @@ The 16 entry points include direct, fast, batch, spiral, band frequencies,
 zoom, fractional, inverse, real and complex band transforms, four uncertainty
 functions, the real band uncertainty entry point, and amplitude/phase uncertainty.
 Real and complex band calls share independent real-signal reference rows.
-Real band uncertainty uses the real-signal rows of zoom uncertainty, at the
+ScratchLen also compares Rust, C, Python, pure Go and cgo for the 20 fresh
+Czt shapes. Real band uncertainty uses the real-signal rows of zoom uncertainty, at the
 same start and step. Every output component and variance component is checked.
 No oracle number or fixture was changed.
 
