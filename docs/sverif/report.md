@@ -135,9 +135,9 @@ Words: yes = checked and holds; no = checked and fails; SKIPPED = not checked in
 | D6.7 | yes | Plain transforms document unchanged output on error. The four uncertainty docs restrict that promise to input errors and now explain that a variance error can follow a value write. This is a document check; it does not close the broader numerical proof. |
 | D6.8 | yes | Read buffer checks in fast, spiral, band, zoom and uncertainty against their doc formulas. The scratch table below gives every surface and its empty-output exception. |
 | D6.9 | yes | PLAN.md Limits of the scope now names czt_batch as repeated transforms and excludes other batch forms; README.md and spec/czt.yaml name czt_batch |
-| D6.10 | yes | The four binding pages pass the machine-path and development-name scan in recheck 3. Manual page review found only the copyright holder and permitted algorithm names. The wider repository name audit is excluded; see the scope below. |
+| D6.10 | SKIPPED | The four binding pages pass the machine-path and development-name scan in recheck 3. Manual page review found only the copyright holder and permitted algorithm names. The wider repository name audit remains unverified; see the explicit exclusions below. |
 | D6.11 | yes | Compared the four named binding pages with the C header, wasm TypeScript surface, Go exports and Python __all__. Added the C real-band uncertainty name and explicit Python/cgo error mapping. See the surface inventory below. |
-| D6.12 | yes | Recheck 3 extracted and ran C uncertainty, all four Node blocks, and all three Python README blocks; each exited 0. Browser source ran with controlled fetch under Node. The gate checks the main C and Go examples. Real browser serving and permanent test integration of the extra blocks remain excluded. |
+| D6.12 | SKIPPED | Recheck 3 extracted and ran C uncertainty, all four Node blocks, and all three Python README blocks; each exited 0. Browser source ran with controlled fetch under Node. Real browser serving and permanent binding-test integration of the extra blocks remain excluded. The requested direct-run check passes; the broader original statement remains open. |
 | D7.1 | yes | imported original generator and ran its three GROUPS in memory: all 98 data rows match exactly; tools/check_fixtures.py also passes; no fixture was written |
 | D7.2 | yes | rg -n ricemath/cargo/subprocess alternatives in tools/oracle/gen_fixtures.py returns no matches; generator was read and run independently of the crate |
 | D7.3 | no | tolerance audit below is complete; fixed property budgets and some binding budgets have no spec upper bound. No numeric spec tolerance is stated |
@@ -735,8 +735,8 @@ The algorithm name in the C page is permitted by the cited-author rule.
   handling, CORS, or a browser engine.
 - Permanent test integration of these extra README blocks is excluded. This row
   records direct runs. Existing gate checks still cover the main C and Node
-  examples, Go examples, and Python docstrings. D6.12 is yes for the requested
-  execution check, not a claim that each extra block is now a permanent test.
+  examples, Go examples, and Python docstrings. The requested execution check passes.
+  The original D6.12 statement about binding-test integration remains SKIPPED.
 - The semantic name audit outside the four named binding pages is excluded.
   The 17-page user-page check is a pattern check, not that wider semantic audit.
 - D1.9 remains SKIPPED. No permitted pinned SciPy documentation copy is present.
@@ -751,5 +751,7 @@ The algorithm name in the C page is permitted by the cited-author rule.
   binding extension variance and phase reference gap. This row does not
   change those numerical or source findings. F6 and the overall grade stay B.
 
-These results supersede the recheck 2 SKIPPED entries for the requested
-D6.10 binding-page scan and D6.12 snippet runs only.
+These results supersede the missing direct-run evidence in recheck 2.
+Both task criteria pass. The broader D6.10 and D6.12 statements remain
+SKIPPED for the explicit exclusions above. A passing subset does not close
+a broader statement.
