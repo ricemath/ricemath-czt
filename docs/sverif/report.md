@@ -211,7 +211,6 @@ No gate or manifest edit was needed.
 - Direct offline Go tests then passed: pure Go 0.099 s, cgo 0.146 s.
 - No gate, manifest or implementation change was made to bypass this failure. The remaining gate steps did not run in that invocation.
 
-SVERIF: B 2026-12-26 60e0fc0801c34c582f103e17b408fa7eebcd610a
 
 ## Documentation recheck: CZT-SVERIF-FIX-R2-1-CITATIONS-DOCS
 
@@ -659,3 +658,20 @@ No gate check was changed or skipped for this row.
 ## Fix: package test isolation (D7.11)
 
 The gate now adds an empty `[workspace]` table to the unpacked manifest before the package tests run. The unpacked crate is then its own workspace root, also when TMPDIR is under `target/sverif-tmp`. The `.crate` payload is unchanged. Every check stays.
+
+## Recheck 2: CZT-SVERIF-4-RECHECK-2
+
+Base commit 3b7e13d7941ac8312694defa2d3da40b27bac932. No line of src/, capi/, wasm/, go/, python/, spec/, tests/fixtures/, tests/common/ or tools/oracle/ was changed in this row.
+
+- `cargo test --offline --test sverif` -> 63 passed; 0 failed; 0 ignored. No ignored test is left, so no `#[ignore]` could be removed.
+- `python3 -I -c 'import mpmath'` -> exit 0; the oracle modules under tools/oracle/ run without the fallback environment.
+- F1, F2, F3 and F5 stay closed (their tests pass without ignore).
+- F4 stays open, grade B: 27 spec locators are still missing (D6.4, D6.5). No permitted source copy with a verified locator is in docs/sources/, so no locator was guessed.
+- F6 stays open, grade B: D1.9, D5.6, D5.11 to D5.14, D5.18, D5.20, D6.10 and D6.12 stay SKIPPED. The needed 20-point per-function binding bit comparisons and the upstream documentation copy are still not in the repository; D7.10 stays no (some binding tests only compare related calls).
+- D7.11 stays yes. The gate result of this row is in the last gate line below.
+- The duplicate D7.10 row left by the merge of two parent heads was reduced to one row.
+
+The grade is the lowest grade of the open findings (F4 and F6, both B).
+Follow-up rows with KEY_TAIL `SVERIF-FIX-R3-<n>-...` are in docs/sverif/followups.md.
+
+SVERIF: B 2026-12-26 3b7e13d7941ac8312694defa2d3da40b27bac932
