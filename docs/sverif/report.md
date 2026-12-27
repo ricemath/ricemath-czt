@@ -251,4 +251,6 @@ It retains the existing fixture tolerance. No test is ignored.
 Validation: `cargo test --offline --test sverif` passed all 61 tests
 with no failure or ignore (3.17 s after the final test edit).
 Clippy, the lint register and the bibliography check passed.
-Gate validation is pending.
+The first gate reached package replay after all workspace tests passed.
+It failed because TMPDIR put the unpacked crate inside the workspace.
+The unchanged gate is being retried with TMPDIR=/tmp.
