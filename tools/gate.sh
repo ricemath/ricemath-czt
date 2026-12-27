@@ -15,6 +15,9 @@ step() { printf '\n== %s\n' "$*"; }
 step "fixtures match tests/fixtures/MANIFEST (standard-library check)"
 python3 -I tools/check_fixtures.py
 
+step "NOTICE matches compiled crate licence texts"
+python3 -I tools/third_party_notices.py --check
+
 step "each language folder has each function of the C header"
 python3 -I tools/check_language_functions.py --self-test
 python3 -I tools/check_language_functions.py
@@ -67,6 +70,7 @@ if have ruff; then ruff check --config tools/lint/ruff-baseline.toml $(find tool
 step "Python package pyrmathczt (local build, no network)"
 cargo build --offline --locked $J --release --manifest-path capi/Cargo.toml
 cp target/release/libricemath_czt_capi.so python/pyrmathczt/ 2>/dev/null || true
+cp NOTICE LICENSE-MIT LICENSE-APACHE python/
 if have ruff; then ruff check --config python/ruff.toml python; fi
 if command -v mypy >/dev/null 2>&1; then mypy --config-file python/pyproject.toml python/pyrmathczt; else echo "FAILED: mypy is not installed"; exit 1; fi
 python3 -I python/tests/test_czt.py

@@ -818,3 +818,29 @@ TMPDIR=/tmp XDG_CACHE_HOME="$PWD/target/sverif-cache" npm_config_cache="$PWD/tar
 Wine printed socket-path diagnostics during this run. Its harness still passed,
 and the gate continued through the MATLAB and user-page checks. A duplicate short-path retry was interrupted after the first run completed.
 The first complete run is the gate evidence for this change.
+
+## Spec locator recheck: CZT-SVERIF-FIX-R3-1-SPEC-LOCATORS
+
+This run is offline. `docs/sources/` holds no permitted copy of any cited
+source (only `ci-template`). So no locator can be verified. No locator was
+guessed, and no spec file changed. Each of the 27 entries is listed below with
+its reason. Each one keeps `locator: "missing"` and `read: none`.
+
+Reason A: no text of the paper is in `docs/sources/` (offline, no permitted copy).
+Reason B: web page named in a doc comment; no permitted copy is stored.
+Reason C: the function does no computation; no source applies.
+
+| Spec file | Entries | Reason |
+|---|---|---|
+| band_frequencies | 1: none (no computation) | C |
+| complex | 1: none (no computation) | C |
+| czt_direct | 3 papers (rabiner1969, bluestein1970, bailey1991); Chirp_Z-transform page | A; B |
+| czt_spiral | 3 papers; Z-transform page | A; B |
+| czt | 3 papers; Bluestein's FFT algorithm page | A; B |
+| frft | 3 papers; Discrete_Fourier_transform page; Discrete-time_Fourier_transform page | A; B |
+| uncertainty | 3 papers; Propagation_of_uncertainty page | A; B |
+| zoom_fft | 3 papers; Bluestein's FFT algorithm page | A; B |
+
+Total: 2 + 4 + 4 + 4 + 5 + 4 + 4 = 27. Each entry stays unresolved until a
+permitted source copy is added under `docs/sources/` with a page or equation
+locator. `python3 -I tools/bibliography.py --check` -> `bibliography register ok`.
