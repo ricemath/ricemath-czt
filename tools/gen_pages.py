@@ -34,25 +34,6 @@ LANGUAGES = (
 )
 OTHER_PAGES = ("docs/pages/functions.md", "docs/pages/under-construction.md", "docs/excel-xll.md")
 
-WHAT = {
-    "Kotlin": (
-        "The Kotlin package will call the C library from the Java virtual machine",
-        "Use the [Java package](java/README.md) now, because Kotlin calls Java code",
-    ),
-    "PHP": (
-        "The PHP package will call the C library through the foreign function interface of PHP",
-        "Use the [C library](docs/c-api.md) or the [Python package](python/README.md) now",
-    ),
-    "Swift": (
-        "The Swift package will call the C library from Swift code",
-        "Use the [C library](docs/c-api.md) now, because Swift can import a C header",
-    ),
-    "Visual Basic": (
-        "The Visual Basic package will use the .NET assembly of the library",
-        "Use the [C# and .NET package](csharp/README.md) now, because Visual Basic runs on .NET",
-    ),
-}
-
 FOOTER = (
     "---\n"
     "**[justanyone.com](https://justanyone.com)** is the home page of Kevin J. Rice, "

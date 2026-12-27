@@ -49,9 +49,9 @@ def self_test() -> None:
     base = "# T\n\n**Languages:** x\n\nbody\n\n## Release notes\n\nNo release yet.\n\n---\n"
     base += "justanyone.com LICENSE-MIT LICENSE-APACHE\n" + MARK + "\n"
     page = "kotlin/README.md"
-    assert faults(page, base) != [], "a page with no mark and no functions is a fault"
-    assert faults(page, base.replace("body", PREP + "\nbody")) == [], "a page in preparation is ok"
-    assert faults("go/README.md", base) == [], "other pages are not changed"
+    assert faults(page, base), "a page with no mark and no functions is a fault"
+    assert not faults(page, base.replace("body", PREP + "\nbody")), "a page in preparation is ok"
+    assert not faults("go/README.md", base), "other pages are not changed"
     print("check_pages self test: ok")
 
 
