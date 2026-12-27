@@ -15,3 +15,4 @@ All 28 Excel tests passed; its build and lint checks passed. Go lint reports zer
 Go race tests and benchmark smoke runs passed. Cross builds remain active without new output. No failing source or document check requires an implementation change.
 Go cross builds passed. Ada built with warnings treated as errors and passed its formatting check; gnatcheck is running. I am waiting for the gate result before ending the run.
 Ada lint, all six SPARK proof checks, and all 20 Ada tests passed. The gate reached XLL cross-build lint checks. The full gate is still active.
+The XLL harness replayed 98 fixture rows with zero differences and zero failures. MATLAB generated-file, style, lint, and metric checks passed. The gate reached the MEX gateway checks.
