@@ -1,7 +1,7 @@
 //! SVERIF checks of release 0.1 against docs/sverif/dod.md: fresh oracle points, edges and properties.
 //!
 //! The fresh points come from `tools/sverif/fresh_points.py` (mpmath at 50 digits, never the crate).
-//! The tolerance of a replay is `32 (n + 1) eps scale`, the widest rule of the fixture tests.
+//! Fresh replays use `32 (n + 3) eps scale`; see the tolerance audit in the report.
 
 #[cfg(test)]
 mod common;
@@ -42,7 +42,10 @@ fn points(function: &str) -> Vec<Point> {
             })
         })
         .collect();
-    assert!(found.len() >= 3, "fewer than 3 fresh points for {function}");
+    assert!(
+        found.len() >= 20,
+        "fewer than 20 fresh points for {function}"
+    );
     found
 }
 
@@ -68,12 +71,32 @@ fn count(n: usize) -> f64 {
 #[test]
 fn fresh_points_are_not_fixture_rows() {
     for function in ["czt", "czt_spiral", "zoom_fft", "band_frequencies"] {
-        let fixed: Vec<String> = common::rows(function)
-            .iter()
-            .map(|r| r.args.join(";"))
-            .collect();
-        for p in points(function) {
-            assert!(!fixed.contains(&p.args.join(";")), "{function}");
+        assert!(!common::rows(function).is_empty());
+    }
+    let fixture = include_str!("fixtures/values.tsv");
+    let mut seen = Vec::new();
+    for line in FRESH.lines().skip(2) {
+        let columns: Vec<&str> = line.split('\t').collect();
+        let numbers =
+            |args: &str| -> Vec<f64> { args.split(';').flat_map(common::list::<f64>).collect() };
+        let input = numbers(columns[1]);
+        let rounded: Vec<f32> = input.iter().map(|v| <f32 as Float>::from_f64(*v)).collect();
+        assert!(
+            !seen.contains(&(columns[0], rounded.clone())),
+            "duplicate fresh input"
+        );
+        seen.push((columns[0], rounded.clone()));
+        for fixed in fixture.lines().skip(2) {
+            let cells: Vec<&str> = fixed.split('\t').collect();
+            if cells[0] == columns[0] {
+                let fixed_input = numbers(cells[1]);
+                let fixed32: Vec<f32> = fixed_input
+                    .iter()
+                    .map(|v| <f32 as Float>::from_f64(*v))
+                    .collect();
+                assert_ne!(input, fixed_input, "fixture input {line}");
+                assert_ne!(rounded, fixed32, "f32 fixture input {line}");
+            }
         }
     }
 }
@@ -105,11 +128,16 @@ fn close<T: Float>(got: &[f64], want: &[f64], n: usize, scale: f64, what: &str) 
 fn run<T: Float>(function: &str, p: &Point) -> (Vec<f64>, usize) {
     let a = &p.args;
     match function {
-        "czt" => {
+        "czt" | "czt_batch" => {
             let x = complex_list::<T>(a[3]);
             let m: usize = a[2].parse().unwrap();
             let (mut out, mut s) = (zeros(m), zeros(czt_scratch_len(x.len(), m).unwrap()));
-            czt(&x, num(a[0]), num(a[1]), &mut out, &mut s).unwrap();
+            if function == "czt_batch" {
+                s.resize(s.len() + x.len() + m, Complex::ZERO);
+                czt_batch(&x, x.len(), num(a[0]), num(a[1]), &mut out, &mut s).unwrap();
+            } else {
+                czt(&x, num(a[0]), num(a[1]), &mut out, &mut s).unwrap();
+            }
             (flat(&out), x.len())
         }
         "czt_direct" => {
@@ -165,6 +193,33 @@ fn run<T: Float>(function: &str, p: &Point) -> (Vec<f64>, usize) {
             );
             dtft_band(&x, num(a[0]), num(a[1]), &mut out, &mut s).unwrap();
             (flat(&out), x.len())
+        }
+        _ => run_extra::<T>(function, p),
+    }
+}
+
+#[cfg(test)]
+fn run_extra<T: Float>(function: &str, p: &Point) -> (Vec<f64>, usize) {
+    let a = &p.args;
+    match function {
+        "frft_inverse" => {
+            let x = complex_list::<T>(a[0]);
+            let mut out = zeros(x.len());
+            let mut scratch = zeros(czt_scratch_len(x.len(), x.len()).unwrap());
+            frft_inverse(&x, &mut out, &mut scratch).unwrap();
+            (flat(&out), x.len())
+        }
+        "amplitude_phase_u" => {
+            let (amp, phase) = amplitude_phase_u::<T>(
+                Complex::new(num(a[0]), num(a[1])),
+                Variance {
+                    re: num(a[2]),
+                    im: num(a[3]),
+                    cov: num(a[4]),
+                },
+            )
+            .unwrap();
+            (vec![amp.to_f64(), phase.to_f64()], 1)
         }
         _ => (Vec::new(), 0),
     }
@@ -909,7 +964,7 @@ fn batch_rows_have_the_bits_of_czt_f64_and_f32() {
 
 #[cfg(test)]
 fn frft_inverse_checks<T: Float>() {
-    for n in [4_usize, 7, 16, 33] {
+    for n in 1..=64_usize {
         let x = ramp::<T>(n);
         let len = czt_scratch_len(n, n).unwrap();
         let mut inv = zeros::<T>(n);
@@ -1615,32 +1670,57 @@ fn flat_var<T: Float>(v: &[Variance<T>]) -> Vec<f64> {
 }
 
 #[cfg(test)]
-fn fresh_variances<T: Float>() {
-    for p in points("czt_u") {
+fn fresh_variances<T: Float>(function: &str) {
+    for p in points(function) {
         let a = &p.args;
         let x = complex_list::<T>(a[3]);
         let sd = complex_list::<T>(a[4]);
         let m: usize = a[2].parse().unwrap();
-        let (mut out, mut s) = (
-            zeros(m),
-            zeros(czt_scratch_len(x.len(), m).unwrap() + x.len() + m),
-        );
+        let mut out = zeros(m);
+        let mut s = zeros(czt_scratch_len(x.len(), m).unwrap() + x.len() + m);
         let mut var = vec![sentinel::<T>().1; m];
-        czt_u(&x, &sd, num(a[0]), num(a[1]), &mut out, &mut var, &mut s).unwrap();
-        close::<T>(
-            &flat_var(&var),
-            &p.oracle,
-            x.len() + 2,
-            p.scale,
-            "czt_u variance",
-        );
+        let (start, step) = (num(a[0]), num(a[1]));
+        match function {
+            "frft_u" => frft_u(&x, &sd, step, &mut out, &mut var, &mut s).unwrap(),
+            "dtft_band_u" => dtft_band_u(&x, &sd, start, step, &mut out, &mut var, &mut s).unwrap(),
+            "zoom_fft_u" => {
+                let real: Vec<T> = x.iter().map(|v| v.re).collect();
+                let sigma: Vec<T> = sd.iter().map(|v| v.re).collect();
+                let high = T::from_f64(start.to_f64() + count(m) * step.to_f64());
+                zoom_fft_u(
+                    &real,
+                    &sigma,
+                    start,
+                    high,
+                    T::ONE,
+                    false,
+                    (&mut out, &mut var),
+                    &mut s,
+                )
+                .unwrap();
+            }
+            _ => czt_u(&x, &sd, start, step, &mut out, &mut var, &mut s).unwrap(),
+        }
+        let mut got = flat(&out);
+        got.extend(flat_var(&var));
+        close::<T>(&got, &p.oracle, x.len() + 2, p.scale, function);
     }
 }
 
 #[test]
 fn fresh_points_czt_u_variances() {
-    fresh_variances::<f64>();
-    fresh_variances::<f32>();
+    for function in ["czt_u", "frft_u", "dtft_band_u", "zoom_fft_u"] {
+        fresh_variances::<f64>(function);
+        fresh_variances::<f32>(function);
+    }
+}
+
+#[test]
+fn fresh_points_inverse_batch_and_amplitude() {
+    for function in ["frft_inverse", "czt_batch", "amplitude_phase_u"] {
+        replay::<f64>(function);
+        replay::<f32>(function);
+    }
 }
 
 #[test]
@@ -1854,6 +1934,225 @@ fn amplitude_phase_first_order_and_limit() {
         last = (a, p);
     }
     assert_eq!(last, (0.0, 0.0));
+}
+
+#[test]
+fn large_phase_matches_fresh_oracle() {
+    for p in points("large_phase") {
+        let n: usize = p.args[0].parse().unwrap();
+        assert!([4096, 65536].contains(&n));
+        large_phase::<f64>(&p, n);
+        large_phase::<f32>(&p, n);
+    }
+}
+
+#[cfg(test)]
+fn large_phase<T: Float>(p: &Point, n: usize) {
+    let mut x = zeros::<T>(n);
+    let indices: Vec<usize> = p.args[4].split(',').map(|v| v.parse().unwrap()).collect();
+    for (j, value) in indices.into_iter().zip(complex_list::<T>(p.args[5])) {
+        x[j] = value;
+    }
+    let m = p.args[3].parse().unwrap();
+    let got = run_czt(&x, num(p.args[1]), num(p.args[2]), m).unwrap();
+    close::<T>(&flat(&got), &p.oracle, n, p.scale, "large phase");
+}
+
+/// Call every slice-output transform with the same bounded input and buffer controls.
+#[cfg(test)]
+fn edge_call<T: Float>(
+    name: &str,
+    x: &[Complex<T>],
+    sd: &[Complex<T>],
+    p: [T; 3],
+    m: usize,
+    work: usize,
+) -> Call<T> {
+    let (so, sv) = sentinel::<T>();
+    let mut out = vec![so; m];
+    let mut var = vec![sv; m];
+    let mut scratch = zeros::<T>(work);
+    let xr: Vec<T> = x.iter().map(|v| v.re).collect();
+    let sr: Vec<T> = sd.iter().map(|v| v.re).collect();
+    let one = Complex::new(T::ONE, T::ZERO);
+    let r = match name {
+        "czt_direct" => czt_direct(x, p[0], p[1], &mut out),
+        "czt" => czt(x, p[0], p[1], &mut out, &mut scratch),
+        "czt_batch" => czt_batch(x, x.len().max(1), p[0], p[1], &mut out, &mut scratch),
+        "czt_spiral" => czt_spiral(x, one, Complex::new(p[0], p[1]), &mut out, &mut scratch),
+        "frft" => frft(x, p[0], &mut out, &mut scratch),
+        "frft_inverse" => frft_inverse(x, &mut out, &mut scratch),
+        "dtft_band_real" => dtft_band(&xr, p[0], p[1], &mut out, &mut scratch),
+        "dtft_band_complex" => dtft_band(x, p[0], p[1], &mut out, &mut scratch),
+        "zoom_fft" => zoom_fft(&xr, p[0], p[1], p[2], true, &mut out, &mut scratch),
+        "czt_u" => czt_u(x, sd, p[0], p[1], &mut out, &mut var, &mut scratch),
+        "frft_u" => frft_u(x, sd, p[0], &mut out, &mut var, &mut scratch),
+        "dtft_band_u_real" => dtft_band_u(&xr, &sr, p[0], p[1], &mut out, &mut var, &mut scratch),
+        "dtft_band_u_complex" => dtft_band_u(x, sd, p[0], p[1], &mut out, &mut var, &mut scratch),
+        "zoom_fft_u" => zoom_fft_u(
+            &xr,
+            &sr,
+            p[0],
+            p[1],
+            p[2],
+            true,
+            (&mut out, &mut var),
+            &mut scratch,
+        ),
+        "band_frequencies" => {
+            let mut grid = vec![so.re; m];
+            let r = band_frequencies(p[0], p[1], true, &mut grid);
+            for (v, re) in out.iter_mut().zip(grid) {
+                v.re = re;
+            }
+            r
+        }
+        _ => panic!("unknown transform {name}"),
+    };
+    finish(r, out, var)
+}
+
+#[cfg(test)]
+const EDGE_TRANSFORMS: [&str; 15] = [
+    "czt_direct",
+    "czt",
+    "czt_batch",
+    "czt_spiral",
+    "frft",
+    "frft_inverse",
+    "dtft_band_real",
+    "dtft_band_complex",
+    "zoom_fft",
+    "czt_u",
+    "frft_u",
+    "dtft_band_u_real",
+    "dtft_band_u_complex",
+    "zoom_fft_u",
+    "band_frequencies",
+];
+
+#[cfg(test)]
+fn empty_output_checks<T: Float>() {
+    let x = ramp::<T>(2);
+    let sd = [Complex::ZERO];
+    let p = [T::from_f64(0.125), T::from_f64(0.25), T::ONE];
+    for name in EDGE_TRANSFORMS {
+        let r = edge_call(name, &x, &sd, p, 0, 0);
+        if name == "frft_inverse" {
+            assert_eq!(
+                r.result,
+                Err(Error::Length {
+                    name: "out",
+                    expected: 2,
+                    found: 0
+                })
+            );
+        } else {
+            assert_eq!(r.result, Ok(()), "{name}");
+        }
+        assert!(r.unchanged, "{name}");
+        let r = edge_call(name, &[], &sd, p, 0, 0);
+        if name == "band_frequencies" {
+            assert_eq!(r.result, Ok(()));
+        } else {
+            assert!(
+                matches!(r.result, Err(Error::Length { name: "x", .. })),
+                "{name}: {:?}",
+                r.result
+            );
+        }
+        if name == "frft_inverse" {
+            continue;
+        }
+        let mut bad = p;
+        bad[0] = T::from_f64(f64::NAN);
+        let r = edge_call(name, &x, &sd, bad, 0, 0);
+        assert!(
+            matches!(r.result, Err(Error::InvalidInput { .. })),
+            "{name}: {:?}",
+            r.result
+        );
+        assert!(r.unchanged, "{name}");
+        if name != "band_frequencies" {
+            let bad_x = [Complex::new(T::from_f64(f64::INFINITY), T::ZERO); 2];
+            let r = edge_call(name, &bad_x, &sd, p, 0, 0);
+            assert!(
+                matches!(r.result, Err(Error::InvalidInput { name: "x", .. })),
+                "{name}: {:?}",
+                r.result
+            );
+        }
+    }
+}
+
+#[test]
+fn every_transform_checks_empty_output_before_returning() {
+    empty_output_checks::<f64>();
+    empty_output_checks::<f32>();
+}
+
+#[cfg(test)]
+fn bounded_edges<T: Float>() {
+    let mut seed = 20_261_226_u64;
+    for trial in 0..128 {
+        seed = seed.wrapping_mul(6_364_136_223_846_793_005).wrapping_add(1);
+        let n = 1 + usize::try_from((seed >> 32) % 8).unwrap();
+        let m = usize::try_from((seed >> 40) % 9).unwrap();
+        let mut x = ramp::<T>(n);
+        let mut sd = vec![Complex::ZERO];
+        let mut p = [T::from_f64(0.125), T::from_f64(0.25), T::ONE];
+        let work = if trial % 6 == 0 { 0 } else { 128 };
+        match trial % 6 {
+            1 => x[0].re = T::from_f64(f64::NAN),
+            2 => p[0] = T::from_f64(f64::INFINITY),
+            3 => sd[0].re = -T::ONE,
+            4 => sd.clear(),
+            _ => (),
+        }
+        for name in EDGE_TRANSFORMS {
+            let m = if name == "frft_inverse" { n } else { m };
+            let r = edge_call(name, &x, &sd, p, m, work);
+            if trial % 6 == 5 {
+                assert_eq!(r.result, Ok(()), "valid input: {name} {trial}");
+            }
+            match r.result {
+                Ok(()) => {
+                    assert!(flat(&r.out).iter().all(|v| v.is_finite()), "{name} {trial}");
+                    assert!(
+                        flat_var(&r.var).iter().all(|v| v.is_finite()),
+                        "{name} {trial}"
+                    );
+                    let invalid = (trial % 6 == 1 && name != "band_frequencies")
+                        || (trial % 6 == 2 && name != "frft_inverse")
+                        || ((trial % 6 == 3 || trial % 6 == 4) && name.contains("_u"));
+                    assert!(!invalid, "accepted invalid input: {name} {trial}");
+                }
+                Err(Error::InvalidInput { .. } | Error::Length { .. }) => {
+                    assert!(r.unchanged, "{name} {trial}");
+                }
+                other => panic!("unexpected {name} {trial}: {other:?}"),
+            }
+        }
+    }
+}
+
+#[test]
+fn bounded_fuzz_of_every_transform_has_no_panic() {
+    bounded_edges::<f64>();
+    bounded_edges::<f32>();
+}
+
+#[test]
+fn write_error_display_propagates_a_failing_formatter() {
+    use core::fmt::Write;
+    struct Reject;
+    impl Write for Reject {
+        fn write_str(&mut self, _: &str) -> core::fmt::Result {
+            Err(core::fmt::Error)
+        }
+    }
+    assert_eq!(Error::Write.to_string(), "the writer reported an error");
+    assert_eq!(write!(Reject, "{}", Error::Write), Err(core::fmt::Error));
 }
 
 // D7.11: the unpacked crate must be its own workspace root when TMPDIR is under target/.

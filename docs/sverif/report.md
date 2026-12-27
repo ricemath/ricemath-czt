@@ -6,7 +6,10 @@ This recheck ran after the merged fix rows. No implementation file was edited.
 The starting checkout already differed from the task base in PLAN.md and
 docs/bibliography/README.md. Those inherited edits were kept.
 
-## Method
+The test evidence audit below supersedes the old D2 row counts and D7.3,
+D7.7, D7.8, D7.10 and D7.11 entries. Other findings keep their original scope.
+
+## Method (initial recheck)
 
 - `python3 -I tools/sverif/fresh_points.py --upstream-src <installed scipy directory>` regenerated the oracle file. It uses mpmath 1.3.0 at 50 digits and SciPy 1.16.3. No source text from SciPy was read.
 - The regenerated file has 42 rows, including 12 SciPy comparison rows. The D2 target of at least 20 fresh points per function and type is not met (F6).
@@ -42,7 +45,7 @@ Words: yes = checked and holds; no = checked and fails; SKIPPED = not checked in
 | D2.2 | yes | direct_dft_case_n_1_to_40 (N = 1..40 against the defining sum) |
 | D2.3 | yes | tests/sverif.rs::fresh_points_czt (f64, f32, 6 points) and bluestein_size_boundaries_match_the_direct_sum |
 | D2.4 | yes | fresh_points_czt_direct_rows_through_czt and czt_unequal_and_large_shapes_match_the_defining_sum: (5,17), (17,5), (64,64), (65,64), (1,1), (1,9), (9,1) |
-| D2.5 | SKIPPED | tests/fast.rs names czt_keeps_the_phase_for_n_4096; the required n = 65536 oracle check is absent |
+| D2.5 | yes | tests/sverif.rs::large_phase_matches_fresh_oracle: mpmath sparse impulses at n = 4096 and 65536, positive and negative steps within 2^-20 of 1 in magnitude, f64 and f32; fixture tolerance |
 | D2.6 | yes | tests/sverif.rs::scratch_len_table (n, m in 1..=64, and the None cases) |
 | D2.7 | yes | batch_rows_have_the_bits_of_czt_f64_and_f32 |
 | D2.8 | yes | tests/sverif.rs::fresh_points_czt_spiral: 6 points with abs(w) = 1, < 1 and > 1, f64 and f32 |
@@ -62,7 +65,7 @@ Words: yes = checked and holds; no = checked and fails; SKIPPED = not checked in
 | D3.1 | yes | non_finite_inputs_of_direct_batch_and_u_functions: czt_direct, czt_batch and the four `_u` functions, f64 and f32, each float input; czt, czt_spiral, zoom_fft, frft, band_frequencies, dtft_band in the earlier tests |
 | D3.2 | yes | czt_range_ends_of_start_and_step: -1 and 1 accepted, the next float beyond rejected, f64 and f32 |
 | D3.3 | yes | empty_x_is_an_error |
-| D3.4 | SKIPPED | zoom_band_boundaries passes; tests/extensions.rs has given_empty_outputs_and_bad_shapes_errors_are_atomic; no complete per-function empty-output table was checked |
+| D3.4 | yes | tests/sverif.rs::every_transform_checks_empty_output_before_returning: all 13 slice-output APIs, with real and complex band cases, f64 and f32; zero scratch, valid inputs, empty inputs, nonfinite parameters and samples |
 | D3.5 | yes | non_finite_inputs_of_direct_batch_and_u_functions compares out and variance with a sentinel for czt_batch and the `_u` functions; dtft_band was not compared |
 | D3.6 | yes | short_scratch_of_batch_and_u_functions: Length with expected = need and found = need - 1 for czt_batch and the four `_u` functions; need itself is Ok |
 | D3.7 | yes | spiral_rejects_zero_and_reports_overflow |
@@ -78,11 +81,11 @@ Words: yes = checked and holds; no = checked and fails; SKIPPED = not checked in
 | D3.17 | yes | subnormal_inputs_give_a_finite_result_that_matches_the_sum: czt_direct and czt at 5e-324 (f64) and 1e-45 (f32); the parts of a and w of czt_spiral were not tried |
 | D3.18 | yes | zero_input_gives_exact_zero_for_every_function |
 | D3.19 | yes | f1_czt_f32_sum_out_of_range_is_overflow and large_sums_that_fit_are_right pass. The DOD example 1e30 times 1000 fits f32; 1e36 times 1000 is the out-of-range check |
-| D3.20 | SKIPPED | read src/error.rs: Write exists and has Display text; no tested failing writer or complete variant reachability check was added |
+| D3.20 | yes | tests/sverif.rs::write_error_display_propagates_a_failing_formatter: Write text and fmt::Error propagation pass; no public transform accepts a writer or returns Error::Write (see numerical recheck) |
 | D3.21 | yes | error_display_names_the_parts and display_of_invalid_input_names_the_argument_and_the_rule |
 | D3.22 | yes | bluestein_size_boundaries_match_the_direct_sum: n + m - 1 = 15, 16, 17, 1024, 1025 against the direct sum within 16 (n + 1) eps scale |
 | D3.23 | yes | n_and_m_of_one_give_the_sample |
-| D3.24 | SKIPPED | the focused suite passes but has no generated fuzz loop; no fuzz run was performed |
+| D3.24 | yes | tests/sverif.rs::bounded_fuzz_of_every_transform_has_no_panic: 128 fixed-seed trials per type, 15 call forms per trial; invalid inputs, empty and short buffers; finite success and unchanged error outputs |
 | D4.1 | yes | linearity_of_czt_direct_spiral_frft_and_dtft_band and zoom_fft_is_linear: czt, czt_direct, czt_spiral, zoom_fft, frft, dtft_band |
 | D4.2 | yes | parseval_impulse_shift_and_round_trip (relative error under 1e-12) |
 | D4.3 | yes | same test, j = 0, 1, n-1 |
@@ -93,7 +96,7 @@ Words: yes = checked and holds; no = checked and fails; SKIPPED = not checked in
 | D4.8 | yes | adjacent_zoom_bands_equal_the_union |
 | D4.9 | yes | band_frequencies_single_point_and_grid (strictly increasing, within [low, high]) |
 | D4.10 | yes | same test (include_high false: last value below high) |
-| D4.11 | SKIPPED | frft_inverse_equals_czt_and_round_trips passes for f32 and f64 at n = 4, 7, 16, 33; the complete 1..64 range is f64 only |
+| D4.11 | yes | tests/sverif.rs::frft_inverse_equals_czt_and_round_trips: every n = 1..=64, f64 and f32, within the fixture tolerance |
 | D4.12 | yes | parseval_impulse_shift_and_round_trip (round trip under 1e-13) |
 | D4.13 | yes | unit_circle_spiral_equals_czt |
 | D4.14 | yes | variances_scale_with_the_square_and_add_over_samples (c = 2, 0.5, 0.3, 7) |
@@ -137,15 +140,18 @@ Words: yes = checked and holds; no = checked and fails; SKIPPED = not checked in
 | D6.12 | SKIPPED | C main example, Node main example and Go examples run in existing checks. Python docstring tests pass. The C uncertainty snippet, Node browser/error/uncertainty snippets, and Python README snippets are not all extracted by those tests; see the complete page example inventory below. |
 | D7.1 | yes | imported original generator and ran its three GROUPS in memory: all 98 data rows match exactly; tools/check_fixtures.py also passes; no fixture was written |
 | D7.2 | yes | rg -n ricemath/cargo/subprocess alternatives in tools/oracle/gen_fixtures.py returns no matches; generator was read and run independently of the crate |
-| D7.3 | SKIPPED | the SVERIF replay states 32 (n + 1) eps scale; a complete tolerance/source inventory across all bindings is not present |
+| D7.3 | no | tolerance audit below is complete; fixed property budgets and some binding budgets have no spec upper bound. No numeric spec tolerance is stated |
 | D7.4 | yes | rg scan for ignore, t.Skip, pytest.mark.skip and xfail in tests/, capi/, go/, python/ and wasm/ returns no matches |
 | D7.5 | yes | standard-library scan resolved every spec validation test path and found its named Rust function |
 | D7.6 | yes | 57 SVERIF tests include both-type fresh replay, inverse, batch, four uncertainty variants and amplitude checks; C fixture and extension tests run f32 and f64 |
-| D7.7 | SKIPPED | cargo mutants --version -> cargo-mutants 27.1.0; no mutation run: this row forbids implementation edits, including transient formula changes |
-| D7.8 | SKIPPED | SVERIF finished in 0.64 s; C binaries in at most 0.04 s. Not every test binary was individually timed in release mode |
+| D7.7 | yes | isolated sign, grid-denominator and start/step mutations all failed their focused tests; see bounded mutation table below |
+| D7.8 | yes | all 26 workspace release test binaries passed below 0.66 s; all 58 SVERIF tests passed alone below 0.083 s; see measured table below |
 | D7.9 | yes | SVERIF passes range-end, zoom boundary, Bluestein boundary, fractional and uncertainty defining-sum/oracle tests |
 | D7.10 | SKIPPED | SVERIF has independent oracle and defining-sum checks; a full read of every binding test reference was not completed |
 | D7.11 | yes | The documentation recheck gate exits 0 with final line GATE GREEN. TMPDIR is outside the repository workspace. The previous package failure is historical; no gate or manifest edit was needed. |
+
+| D7.10 | no | all 14 Rust numeric functions now have independent fresh references in both types. Several binding extension tests only compare related calls; see reference audit below |
+| D7.11 | yes | final run-local gate exited 0 and ended with GATE GREEN; extracted package tests passed 99 tests after workspace isolation |
 
 ## Findings
 
@@ -188,14 +194,17 @@ covers frft_u, dtft_band_u and zoom_fft_u at the default f64 precision.
 ### F6 (open; grade B): incomplete checks
 
 The statements still marked SKIPPED name their remaining checks in the table.
-Numerical and binding tests from the fix rows pass. The fresh-point count
-is still below the D2 section target of 20 per function and type. The broad coverage,
-mutation and documentation audits still need proof. No numerical failure was
+Numerical and binding tests from the fix rows pass. The fresh-point count and bounded mutation audit are now complete.
+The tolerance and reference audits below retain specific binding and policy gaps.
+The other broad coverage and documentation checks still need proof. No numerical failure was
 found, and no ignored failing test remains. Follow-up rows group the remaining
 work by numerical tests, binding tests, document/test audits and the gate.
 The earlier D7.11 package failure is closed by the documentation recheck
 with an isolated temporary directory outside the repository workspace.
 No gate or manifest edit was needed.
+
+D7.11 is now closed. The test harness sets an independent workspace boundary
+for the extracted package. The final run-local gate passes. No implementation fault was fixed.
 
 ## Tools and run status
 
@@ -364,6 +373,292 @@ Retry verification:
 - The spec count check still finds 27 missing locators and 27 unread entries.
 
 This retry changes no formula, fixture, source locator or source read status.
+
+## Release binary timings for the test audit
+
+Measured with `cargo test --offline --release --workspace --no-run --message-format=json`.
+Each emitted test executable then ran once with a 60 s timeout.
+Build time is excluded. Exit 0 means that all tests in the binary passed.
+
+| Binary | Seconds | Exit |
+|---|---:|---:|
+| `capi/contract` | 0.030 | 0 |
+| `capi/extensions` | 0.026 | 0 |
+| `capi/fixtures` | 0.029 | 0 |
+| `capi/package_workflow` | 0.009 | 0 |
+| `capi/ricemath_czt_capi` | 0.004 | 0 |
+| `wasm/fixture_results` | 0.090 | 0 |
+| `ricemath-czt/platform_alpine_emulator` | 0.014 | 0 |
+| `ricemath-czt/direct` | 0.010 | 0 |
+| `ricemath-czt/platform_binfmt_version` | 0.427 | 0 |
+| `ricemath-czt/nuget_workflow` | 0.007 | 0 |
+| `ricemath-czt/spiral` | 0.009 | 0 |
+| `ricemath-czt/extensions` | 0.028 | 0 |
+| `ricemath-czt/zoom` | 0.033 | 0 |
+| `ricemath-czt/missing_name` | 0.009 | 0 |
+| `ricemath-czt/wheel_package` | 0.006 | 0 |
+| `wasm/ricemath_czt_wasm` | 0.016 | 0 |
+| `ricemath-czt/fast` | 0.112 | 0 |
+| `ricemath-czt/language_functions` | 0.657 | 0 |
+| `ricemath-czt/c_release_workflow` | 0.014 | 0 |
+| `ricemath-czt/release_workflows` | 0.006 | 0 |
+| `ricemath-czt/validation_report_coverage` | 0.006 | 0 |
+| `ricemath-czt/coverage_excel_xll` | 0.006 | 0 |
+| `ricemath-czt/user_pages` | 0.148 | 0 |
+| `ricemath-czt/platform_workflows` | 0.111 | 0 |
+| `ricemath-czt/ricemath_czt` | 0.007 | 0 |
+| `ricemath-czt/sverif` | 0.101 | 0 |
+
+All 58 SVERIF tests also ran alone with `--exact` and a 5 s timeout.
+The slowest was `bluestein_size_boundaries_match_the_direct_sum` at 0.082 s.
+
+## Test evidence audit (CZT-SVERIF-FIX-R2-4-TEST-AUDIT)
+
+Audit base: `07318608ccdbacff0aa0b2fe0d9cecc8cb6dac63`.
+The oracle header records the UTC generation date and tool versions.
+The scope is test evidence. Implementation and protected fixtures are unchanged.
+No ignored test was added or enabled.
+
+### Fresh references and both-type tests
+
+The generator now writes 280 rows: 20 per numeric function.
+Each row is a complete input case, rather than one output component.
+Every input number is dyadic and exact in both types.
+The Rust replays call every listed function as f32 and f64.
+`points` rejects a function with fewer than 20 rows.
+`fresh_points_are_not_fixture_rows` compares parsed numeric arguments.
+It rejects repeated fresh inputs and fixture inputs after f32 rounding as well.
+The comparison covers all generated functions, rather than four string formats.
+`Complex::new` is exercised by these replays; it has no rounding tolerance.
+`scratch_len_table` checks the integer workspace formula exactly for 4096 shapes.
+Those two functions do not need a floating oracle row.
+
+| Functions | Independent reference | Both-type Rust test in tests/sverif.rs |
+|---|---|---|
+| czt_direct | mpmath 50-digit exponential sum, not a crate call | fresh_points_czt_direct |
+| czt | same definition on separate inputs | fresh_points_czt |
+| czt_spiral | mpmath sum with points w^k/a | fresh_points_czt_spiral |
+| zoom_fft | mpmath exponential sum on the band grid | fresh_points_zoom_fft |
+| band_frequencies | mpmath low + k (high-low)/d | fresh_points_band_frequencies |
+| frft | mpmath sum with start zero | fresh_points_frft |
+| dtft_band | mpmath sum with real samples | fresh_points_dtft_band |
+| frft_inverse | positive-exponent mpmath sum divided by n | fresh_points_inverse_batch_and_amplitude |
+| czt_batch | mpmath sum for each single-row batch; multi-row isolation also has bit tests | fresh_points_inverse_batch_and_amplitude |
+| amplitude_phase_u | mpmath first order derivatives with covariance, both signs of covariance | fresh_points_inverse_batch_and_amplitude |
+| czt_u, frft_u, dtft_band_u, zoom_fft_u | mpmath value sum and squared component kernels, with covariance | fresh_points_czt_u_variances |
+
+The four uncertainty replays check values and variances, not just plain-call bits.
+Their TSV arguments use start, step, m, samples and standard deviations.
+The zoom replay maps these to low=start, high=start+m*step, rate=1,
+with include_high=false. Its generated samples and deviations are real.
+The fractional replay uses start=0 and m=n.
+No inverse reference calls the forward implementation to make its expected value.
+Forty czt and spiral rows also have callable SciPy 1.16.3 comparisons.
+No upstream source was read. These comparisons supplement the mpmath oracle.
+The generator reuses only serialization helpers from the protected generator.
+It never calls the crate and writes only tests/sverif/generated/fresh_points.tsv.
+
+### Tolerance inventory and sources
+
+Here n is the input count, m is the output count, e is the tested type epsilon,
+and S is the fixture or fresh-row scale. Limits apply to each component unless
+stated otherwise. These are executable test rules, not published error bounds.
+`docs/sverif/dod.md` introduction states that the specs give no numeric tolerance.
+The source of a multiplier is therefore named below as a test rule.
+No paper was read to justify a multiplier. No such claim is made.
+
+| Numeric checks | Limit and rule source |
+|---|---|
+| tests/direct.rs replay | 8(n+1)eS; replay comment budgets phase error per term; spec/czt_direct.yaml defines the sum |
+| tests/fast.rs replay | 16(n+1)eS; replay rule over the same fixture scale; spec/czt.yaml |
+| tests/fast.rs direct comparisons | 1e-11 for lengths 1..70, 1e-9 for n=4096; local regression budgets, not spec bounds |
+| tests/zoom.rs replay and grid | 32(n+1)eS and 4e high; local replay rules for spec/zoom_fft.yaml and spec/band_frequencies.yaml |
+| tests/zoom.rs single-bin comparison | 1e-11; local f64 cross-function budget |
+| tests/spiral.rs replay | 16n(m+1)eS; local replay rule for spec/czt_spiral.yaml |
+| tests/spiral.rs circle and impulse | 32n^2(m+1)e and 8n(m+1)e max(radius,1); local propagation budgets for the circle and single-term identities |
+| SVERIF close helper | 32(q+1)eS; q is the caller argument, not always n. Fresh value and variance replays pass n+2, so their effective rule is 32(n+3)eS. This padding predates this audit |
+| SVERIF grid and upstream | grid passes q=3, S=max(high,1)/32, hence 4e max(high,1); endpoint is exact. SciPy comparison uses 1e-12 S as a local comparison budget |
+| SVERIF defining-sum checks | direct DFT q=n; unequal shapes q=n+m; inverse q=n+2 with S=2; complex dtft q=n; see close helper above |
+| SVERIF other close calls | adjacent zoom uses q=9,S=9; unit-circle spiral uses q=4(n+m) and the signal scale; direct rows through czt use q=n+2 |
+| SVERIF size boundary and single sample | 16(n+1)eS for Bluestein boundaries; 1e-15 for n=m=1; local phase and single-term regression rules |
+| SVERIF fractional round trip and properties | 1e-11 round trip; 1e-10 periodicity, conjugacy, zero padding and single-bin closure; local two-call budgets |
+| SVERIF linearity and shift | 64(n+1)e times combined absolute sample sums times 2 for linearity; times 4 for shift; zoom linearity uses n=12. The factors budget multiple calls and arithmetic |
+| SVERIF Parseval and impulse | 1e-12 relative energy; 1e-13 absolute component, modulus and normalized round-trip budgets; local f64 property rules |
+| SVERIF uncertainty identities | 1e-12 S for direct variances; 1e-12 c^2 times variance trace for scaling; 1e-12 times trace for addition; local budgets for spec/uncertainty.yaml |
+| SVERIF amplitude and phase | derivative comparison 1e-14; axis phase 1e-3; small-variance output below 1e-5. Monte Carlo uses 40000 draws and 3/sqrt(2*40000)+0.01 relative spread. These are local statistical and regression rules, not confidence guarantees |
+| SVERIF subnormal checks | exact bits for direct f64; at most four minimum subnormal units for fast f64/f32; local underflow regression rule |
+| tests/extensions.rs | close helper 2e-11; constant variance/amplitude 1e-14; direct squared-kernel variances 1e-12 f64 and 1e-7 f32; Monte Carlo spread within 0.025 relative over 30000 draws; local regression rules for the fractional, band and uncertainty definitions |
+| capi/tests/fixtures.rs and capi/tests/extensions.rs | exact Rust result bits or exact plain-call values; zero extra numeric tolerance. These test the boundary, not an independent algorithm |
+| wasm/examples/fixture_results.rs | f64 reference emitter: 16(n+1)eS czt, 16n(m+1)eS spiral, 32(n+1)eS zoom, 4e high grid; same Rust replay rules |
+| wasm/tests/package.mjs | fixture factors 32(n+1),16n(m+1),32(n+1),4 times eS; also exact native bits. Extension tolerance is 2e-6 f32 or 1e-12 f64, times 5 for fractional checks; local binding budgets |
+| go/replay_test.go, go/direct_test.go, go/fast_test.go | same 8 and 16 replay factors as Rust; direct comparisons 1e-11 and 1e-9; zero-frequency example 1e-15; local ported test rules |
+| go/spiral_test.go and go/zoom_test.go | same spiral, impulse, circle, zoom and grid budgets as Rust; zoom single-bin comparison 1e-11 |
+| go/band_test.go and go/uncertainty_test.go | 1e-11 fractional comparisons; 1e-12 band example, variance identities and amplitude derivatives; local test budgets |
+| go/complex_test.go | epsilon exact; sine/cosine example within 1e-15; local elementary-function regression budget |
+| go/cgo/cztcgo_test.go | ops uses factors 8 direct,16 transforms,32 zoom,4 grid times (n+1)e max(S,1), with exact bits where requested; amplitude 1e-12 and complex-band comparison 1e-9. These are local C/Go comparison budgets |
+| python/tests/test_czt.py | fixture factors 32(n+1),16n(m+1),32(n+1),4 times eS; complex modulus comparison. Direct/fast 1e-12; fractional round trip 1e-11; variance trace rounded to 9 decimal places. Other value comparisons are exact |
+
+The fresh scale comes from the absolute sum of the kernel-weighted samples.
+For spirals it uses the maximum point radius to bound all output sums.
+Variance rows use the maximum of that value scale and sum of squared deviations.
+This is computed at 50 digits, then written as f64. The generator is the source.
+The widest baseline multiplier is not a spec permission to widen every test.
+In particular the SVERIF n+2 padding and the fixed absolute property budgets
+have no proved upper-bound relation to each per-function fixture rule.
+D7.3 therefore remains a policy finding after the audit, with its reason explicit.
+No tolerance was increased to pass this row.
+
+Other language replays have the following local rules. They are listed to avoid
+mistaking binding agreement for an independent numerical error bound.
+
+| Binding test surface | Rule and reference |
+|---|---|
+| r/tests/testthat/test-czt.R | f64 fixture factors 32(n+1),16n(m+1),32(n+1),4 times eS; 1e-12 direct, inverse, band and batch comparisons |
+| fortran/test/test_fixtures.f90 | both types: 32(n+1)(m+1)e max(S,1); grid 8e max(S,1). These are wider local fixture budgets |
+| fortran/test/test_binding.f90 and test_edges.f90 | C-call reference: 1e-12 f64 or 1e-5 f32; page examples use 1e-5, unchanged sentinels use epsilon |
+| cobol/tests/test_fixtures.cob and test_binding.cob | both-type fixture budget 32(n+1)(m+1)e max(S,1); binding TOL=1e-5 against the C shim. These are local budgets |
+| java/src/test/java/CztTest.java | both-type fixture factors 32(n+1),16n(m+1),32(n+1),4 times eS; direct and variance/amplitude 1e-12 f64, variance/amplitude 1e-5 f32, inverse 1e-9 |
+| csharp/tests/Program.cs | same both-type fixture factors; direct, inverse and batch 1e-9; variance/amplitude 1e-12 f64 and amplitude 1e-5 f32 |
+| perl/t/10-replay.t and t/lib/Replay.pm | exact f32/f64 native result bits; zero extra tolerance; same-library binding evidence |
+| perl/t/02-part2.t | 1e-9 against an independent Perl exponential sum for direct, czt, band and fractional outputs |
+| ada/tests/czt_replay.adb and czt_transform_tests.adb | factor(n+1)eS replay rule; grid 4e high; circle 32n^2(m+1)e; direct comparison 1e-11 and long phase 1e-9; Loose uses the f64 budget or that budget times 1e6 for Float; fractional comparison also selects 1e-11 or 1e-4. Local ported regression rules |
+| excel/tests/replay.test.ts | f64 fixture factors 16(n+1),16n(m+1),32(n+1),4 times eS; same Rust replay rules |
+| excel-xll/tests/replay.c | exact native reference fields and status text; no floating tolerance |
+
+### Independent reference audit and retained gaps
+
+The independent Rust oracle paths are named in the fresh-reference table.
+`defining`, `variance_sum`, the impulse formula, Parseval, and the amplitude
+Jacobian in tests/sverif.rs provide additional math checks.
+`tests/extensions.rs::direct_variance` sums squared kernels independently.
+The fixed-seed Monte Carlo checks amplitude/phase spread with a different method.
+Bit tests prove repeatability, batch row layout, and wrapper forwarding.
+They do not by themselves prove the mathematics.
+
+C fixture and extension tests call the Rust functions for expected bits.
+The Rust oracle now anchors every numeric function in that chain in both types.
+The Node fixture replay also checks the independent fixture values, and its
+extension `varianceSum` uses JavaScript sine and cosine, outside the wasm crate.
+Go fixture replay uses the independent fixture file. Its cgo extension comparisons
+use the pure Go implementation; fractional and uncertainty wrapper identities
+still depend on related implementation paths for their expected values.
+Python fixture replay is independent. Python extension plain-call and round-trip
+checks do not independently establish every extension variance or phase output.
+Fortran and COBOL binding shims call the same C library as the bindings.
+Their fixture replays give independent checks of the four fixture functions only.
+Java, C#, R and Excel fixture replays use the independent fixture file too.
+Perl has a separate defining sum. XLL native bit comparisons establish the ABI.
+The Ada tests port the fixture and property rules, not an external algorithm.
+
+D7.10 remains open for the literal requirement that each test have an independent
+reference. A related-call property is not reclassified as an oracle test here.
+The retained gap is independent extension variance/phase references at each
+binding boundary, beyond the Rust checks. This row adds no binding test changes.
+The absence of explicit spec tolerance limits also prevents closing D7.3.
+These findings do not indicate an observed numeric mismatch.
+
+### Bounded mutation check
+
+A standalone copy under target/sverif-mutation held src, tests, manifests,
+workspace wrappers and lint configuration. Cargo output went to
+target/sverif-mutation-build. The tracked implementation was never edited.
+The unmodified copy passed all 58 SVERIF tests in release mode first.
+Each mutation then ran one exact test with a 60 s timeout, including rebuild.
+Each was restored before the next mutation. Source bytes were compared with
+tracked src after restoration. All matched.
+
+| Formula | Isolated one-line change | Focused test | Result |
+|---|---|---|---|
+| Exponent sign | src/direct.rs: Complex::new(cos,-sin) to Complex::new(cos,sin) | fresh_points_czt_direct | detected; exit 101, assertion mismatch |
+| Grid denominator | src/zoom.rs: m.saturating_sub(1) to m.saturating_sub(0) | fresh_points_band_frequencies | detected; exit 101, assertion mismatch |
+| Start/step | first fixed(start),fixed(step) pair in src/fast.rs swapped | fresh_points_czt | detected; exit 101, assertion mismatch |
+
+The command for each was `cargo test --offline --release --test sverif <test> -- --exact`
+in the isolated copy, with a separate CARGO_TARGET_DIR.
+No timeout or compilation failure was counted as a detected mutation.
+This checks three selected changes. It is not an exhaustive mutation score.
+
+### Gate test harness correction
+
+The first full gate retry passed the Rust and binding tests, then failed at
+package replay. The run-local TMPDIR was below target. Cargo treated the
+extracted package as part of the enclosing workspace and rejected its manifest.
+The gate now appends an empty workspace table to the extracted test manifest.
+This sets an independent workspace boundary for the package test.
+The tracked Cargo manifest and the packaged archive are unchanged.
+This correction runs only in the test harness. It does not skip a test.
+
+After the final inverse oracle refinement,
+`cargo test --offline --release --test sverif` passed all 58 tests in 0.07 s.
+`ruff check --config tools/lint/ruff-baseline.toml tools/sverif/fresh_points.py`
+passed. `python3 -I tools/check_fixtures.py` reported `fixtures: OK`.
+`python3 -I tools/bibliography.py --check` reported `bibliography register ok`.
+The isolated mutation results and binary timings above remain the audit evidence.
+
+Final gate command:
+
+```sh
+TMPDIR="$PWD/target/sverif-tmp" XDG_CACHE_HOME="$PWD/target/sverif-cache" npm_config_cache="$PWD/target/sverif-cache/npm" GOTOOLCHAIN=local GOPROXY=off GOWORK=off bash tools/gate.sh
+```
+
+Result: exit 0. Last line: `GATE GREEN`.
+The extracted package passed 99 tests. All language checks ran.
+The XLL harness replayed 98 rows with zero differences and zero failures.
+Octave replayed 98 rows with zero differences. Ada passed 20 AUnit tests
+and proved all six checks. No gate step was removed or weakened.
+The gate used no network. Protected fixtures and implementation match the audit base.
+
+## Numerical recheck: R2-2
+
+This row adds tests only. The implementation is unchanged.
+The first large-phase replay failed because its oracle rows were absent.
+The generator then supplied four rows. No oracle digit was typed by hand.
+The file now has 46 rows. The existing 12 upstream comparison rows remain.
+
+`large_phase_matches_fresh_oracle` replays two sparse complex impulses.
+Their indices are n/2 - 1 and n - 1. The input lengths are 4096 and 65536.
+Each length uses steps 1 - 2^-20 and -1 + 2^-20, with nine output points.
+The oracle sums the definition with mpmath at 50 digits.
+Both types use the fixture bound of 32 (n + 1) eps scale.
+
+The empty-output table covers czt_direct, czt, czt_batch, czt_spiral,
+frft, frft_inverse, dtft_band, zoom_fft, band_frequencies and all four
+uncertainty transforms. The band calls cover real and complex samples.
+Valid inputs need no scratch for empty output. The inverse instead reports
+Length for out, since its output must match the nonempty input length.
+Empty inputs report Length for x. Nonfinite inputs still report errors.
+The frequency grid has no sample input. Its empty output still checks the band.
+The scalar amplitude_phase_u has no output slice. Its existing border and
+nonfinite tests cover its value-returning path. czt_scratch_len also has no
+output slice; scratch_len_table checks its zero and overflow cases.
+
+Error::Write is declared in src/error.rs. The same file formats it.
+No public API takes a writer. No implementation returns this variant.
+A failing formatter therefore proves fmt::Error propagation, not a transform
+return of Error::Write. This return path is not callable in the current API.
+The new test also checks the exact display text of the variant.
+
+The bounded loop makes 3840 calls across f32 and f64. Each type has 128 trials
+and 15 call forms. Lengths and output sizes vary with a fixed seed.
+Trials cover zero scratch, NaN samples, infinite parameters, negative or
+missing standard deviations, and valid calls. Success must be finite.
+Input errors must keep output and variance sentinels unchanged.
+Every valid trial with sufficient scratch must succeed. A panic fails the test.
+
+The inverse check now covers each length from 1 through 64 in both types.
+It checks the scaled negative-step CZT and the forward/inverse round trip.
+It retains the existing fixture tolerance. No test is ignored.
+
+Validation: `cargo test --offline --test sverif` passed all 61 tests
+with no failure or ignore (3.17 s after the final test edit).
+Clippy, the lint register and the bibliography check passed.
+The first gate reached package replay after all workspace tests passed.
+It failed because TMPDIR put the unpacked crate inside the workspace.
+The unchanged gate then passed with TMPDIR=/tmp:
+`TMPDIR=/tmp XDG_CACHE_HOME="$PWD/target/sverif-cache" npm_config_cache="$PWD/target/sverif-cache/npm" GOCACHE="$PWD/target/sverif-cache/go-build" bash tools/gate.sh`
+exited 0. Its last line was `GATE GREEN`.
+The external temporary directory also let all 102 packaged-crate tests pass.
+No gate check was changed or skipped for this row.
 
 ## Fix: package test isolation (D7.11)
 
