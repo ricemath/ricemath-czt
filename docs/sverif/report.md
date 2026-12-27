@@ -31,7 +31,7 @@ Words: yes = checked and holds; no = checked and fails; SKIPPED = not checked in
 | D1.6 | yes | fresh_points_dtft_band and dtft_band_complex_samples_match_the_defining_sum pass; real and complex Sample inputs compile |
 | D1.7 | yes | `grep -rnE 'todo!\|unimplemented!\|panic!' src/` -> no line; `grep -L 'status: implemented' spec/*.yaml` -> no file |
 | D1.8 | yes | src/lib.rs has no_std; source scan finds no unsafe, alloc::, Vec< or Box< in src/; cargo tree --offline -p ricemath-czt lists only libm v0.2.16 |
-| D1.9 | SKIPPED | SciPy 1.16.3 is callable; provenance permits czt documentation only, not an upstream module source audit or a full public-name comparison |
+| D1.9 | SKIPPED | The permitted surface is SciPy czt documentation only. No upstream source or pinned documentation copy is present in docs/sources/. Public upstream names and exclusions remain unverified; see the documentation recheck below. PLAN.md is fixed. |
 | D1.10 | yes | standard-library key scan of all eight spec/*.yaml files found all 12 required fields |
 | D1.11 | yes | `cut -f1 tests/fixtures/values.tsv` has band_frequencies 24, czt 32, czt_spiral 18, zoom_fft 24 |
 | D1.12 | yes | src/ holds band, complex, direct, error, fast, fft, float, spiral, uncertainty, zoom |
@@ -123,18 +123,18 @@ Words: yes = checked and holds; no = checked and fails; SKIPPED = not checked in
 | D5.18 | SKIPPED | python/tests/test_czt.py contains fixture replay in both precisions; this does not prove f64 bit equality at 20 fresh points per function |
 | D5.19 | yes | python3 -I tools/check_language_functions.py exits 0; docs/language-coverage.md explains each exception |
 | D5.20 | SKIPPED | C contract and extension error tests pass; the full five-surface by three-input comparison table is absent |
-| D6.1 | no | F4: cargo test --offline --doc passes all 15 examples; Complex::new has no example block, so the statement for every public function is not met |
-| D6.2 | SKIPPED | source doc scan found frequency and phase units; Variance fields state squared sample units. A complete per-function units audit remains open |
-| D6.3 | SKIPPED | source doc scan found czt range/error rules and delegated rules for fractional functions; not every range_note was compared word for word |
-| D6.4 | no | F4 remains open: public docs such as src/fast.rs and src/direct.rs still state locator: missing and not read |
-| D6.5 | no | F4 remains open: a standard-library scan counts 27 locator: "missing" entries and paired read: none fields in spec/*.yaml |
-| D6.6 | no | F4: source doc scan finds no explicit f32 rule in the comments of czt_direct, czt_spiral, band_frequencies or frft_u |
-| D6.7 | SKIPPED | source scan finds unchanged-on-error text for transforms and unchanged-on-input-error for uncertainty functions; an every-error proof remains incomplete |
-| D6.8 | SKIPPED | source scan finds scratch formulas or czt delegation for transforms; the complete doc-to-error-size cross-check was not established |
+| D6.1 | yes | tests/documentation_contract.rs::public_functions_state_precision_errors_and_examples covers all 16 public inherent/free functions. cargo test --offline --doc passes 16 examples, including Complex::new. The statement double-counts Complex::new; spec and the source register contain 16 functions total. |
+| D6.2 | yes | Read all 16 function doc blocks. Frequency, sample, variance and phase units are explicit; see the per-function audit below. |
+| D6.3 | yes | Compared all eight spec range_note fields with their Rust docs. Complex accepts all floats; transforms state ranges or link czt rules; uncertainty docs state broadcast, variance and buffer rules. See the audit below. |
+| D6.4 | no | No paper text is available offline. Generated References blocks remain marked not read and locator: missing. They are see-also references, not verified formula citations. The missing source/locator inventory below is exhaustive for the 27 spec entries. |
+| D6.5 | no | All 27 spec entries retain locator: missing and read: none. The recheck groups every entry by source and reason below; no locator was guessed. |
+| D6.6 | yes | Each of the 16 function doc blocks now states f32 behavior. Read the mixed-precision phase/grid/variance paths as well as the caller-type arithmetic. The documentation contract test checks that every block has an explicit precision rule. |
+| D6.7 | yes | Plain transforms document unchanged output on error. The four uncertainty docs restrict that promise to input errors and now explain that a variance error can follow a value write. This is a document check; it does not close the broader numerical proof. |
+| D6.8 | yes | Read buffer checks in fast, spiral, band, zoom and uncertainty against their doc formulas. The scratch table below gives every surface and its empty-output exception. |
 | D6.9 | yes | PLAN.md Limits of the scope now names czt_batch as repeated transforms and excludes other batch forms; README.md and spec/czt.yaml name czt_batch |
-| D6.10 | SKIPPED | standard-library scan of docs/ and spec/ found no absolute home path; this is not an exhaustive person or development-name audit |
-| D6.11 | SKIPPED | all four named binding docs exist and have error descriptions; complete per-function and error-name counts were not established |
-| D6.12 | SKIPPED | Node README/package examples and Python Coverage.test_docstring_examples pass; the complete C/Go/Python/Node example inventory was not proved |
+| D6.10 | SKIPPED | Checked docs/, spec/, PROVENANCE.md and the four binding pages for home-path prefixes and numbered development names. No such path was found; the only matching prose is the rule in dod.md. Removed a processor model from the Go benchmark caption. This is not a complete semantic audit of every document/person name. |
+| D6.11 | yes | Compared the four named binding pages with the C header, wasm TypeScript surface, Go exports and Python __all__. Added the C real-band uncertainty name and explicit Python/cgo error mapping. See the surface inventory below. |
+| D6.12 | SKIPPED | C main example, Node main example and Go examples run in existing checks. Python docstring tests pass. The C uncertainty snippet, Node browser/error/uncertainty snippets, and Python README snippets are not all extracted by those tests; see the complete page example inventory below. |
 | D7.1 | yes | imported original generator and ran its three GROUPS in memory: all 98 data rows match exactly; tools/check_fixtures.py also passes; no fixture was written |
 | D7.2 | yes | rg -n ricemath/cargo/subprocess alternatives in tools/oracle/gen_fixtures.py returns no matches; generator was read and run independently of the crate |
 | D7.3 | SKIPPED | the SVERIF replay states 32 (n + 1) eps scale; a complete tolerance/source inventory across all bindings is not present |
@@ -172,8 +172,8 @@ There are still 27 missing locators: band_frequencies 1, complex 1,
 czt_direct 4, czt_spiral 4, czt 4, frft 5, uncertainty 4 and zoom_fft 4.
 They retain read: none. Public doc comments still name missing locators (D6.4).
 No permitted source copy with a verified locator was supplied in this recheck.
-D6.1 also fails: Complex::new has no tested example. D6.6 fails for the
-explicit per-function f32 rule in four doc comments named in the table.
+The documentation recheck below closes D6.1 and D6.6. It adds the
+Complex::new example and explicit precision rules for all 16 functions.
 These are document findings; no ignored numerical test applies.
 
 ### F5 (closed; was grade B): missing binding tests
@@ -206,3 +206,119 @@ workspace, and Cargo rejects its manifest. No implementation fault was fixed.
 - No gate, manifest or implementation change was made to bypass this failure. The remaining gate steps did not run in that invocation.
 
 SVERIF: B 2026-12-26 60e0fc0801c34c582f103e17b408fa7eebcd610a
+
+## Documentation recheck: CZT-SVERIF-FIX-R2-1-CITATIONS-DOCS
+
+This check uses task base 07318608ccdbacff0aa0b2fe0d9cecc8cb6dac63.
+Only doc comments changed in Rust source files. No function body changed.
+PLAN.md, fixture data and numerical tests are unchanged.
+The original numerical findings and grade above remain in force.
+
+### Missing citation inputs (D6.4 and D6.5)
+
+No paper copy exists in docs/sources/. No outside source text was read.
+The source register still marks every cited paper unread.
+The following inventory accounts for all 27 entries. A row with three
+papers denotes three separate unresolved entries in that spec.
+
+| Spec | Unresolved entries | Count | Reason |
+|---|---|---|---|
+| spec/band_frequencies.yaml | source: none | 1 | The grid is a local definition. No external source is named. |
+| spec/complex.yaml | source: none | 1 | The constructor is a local definition. No external source is named. |
+| spec/czt.yaml | Rabiner 1969; Bluestein 1970; Bailey 1991 | 3 | All three paper texts are absent. No equation or page was verified. |
+| spec/czt.yaml | Wikipedia, Bluestein's FFT algorithm | 1 | The source rule excludes this source. It was not read. |
+| spec/czt_direct.yaml | Rabiner 1969; Bluestein 1970; Bailey 1991 | 3 | All three paper texts are absent. No equation or page was verified. |
+| spec/czt_direct.yaml | Wikipedia, Chirp Z-transform | 1 | The source rule excludes this source. It was not read. |
+| spec/czt_spiral.yaml | Rabiner 1969; Bluestein 1970; Bailey 1991 | 3 | All three paper texts are absent. No equation or page was verified. |
+| spec/czt_spiral.yaml | Wikipedia, Z-transform | 1 | The source rule excludes this source. It was not read. |
+| spec/frft.yaml | Rabiner 1969; Bluestein 1970; Bailey 1991 | 3 | All three paper texts are absent. No equation or page was verified. |
+| spec/frft.yaml | Wikipedia, Discrete Fourier transform; Discrete-time Fourier transform | 2 | The source rule excludes both sources. Neither was read. |
+| spec/uncertainty.yaml | Rabiner 1969; Bluestein 1970; Bailey 1991 | 3 | All three paper texts are absent. No equation or page was verified. |
+| spec/uncertainty.yaml | Wikipedia, Propagation of uncertainty | 1 | The source rule excludes this source. It was not read. |
+| spec/zoom_fft.yaml | Rabiner 1969; Bluestein 1970; Bailey 1991 | 3 | All three paper texts are absent. No equation or page was verified. |
+| spec/zoom_fft.yaml | Wikipedia, Bluestein's FFT algorithm | 1 | The source rule excludes this source. It was not read. |
+
+Thus 18 paper entries lack source text, seven entries name an excluded source,
+and two entries name no source. No entry became a verified citation.
+The bibliography check proves register consistency. It does not prove source reading.
+Local method definitions and derivations do not turn unread papers into read papers.
+
+The missing inputs are public copies of the three named papers and pinned,
+permitted SciPy documentation. The register gives DOIs for Rabiner 1969 and
+Bailey 1991. Bluestein 1970 has no checked DOI or download URL in the register.
+Its public paper copy remains a separate missing input. No paid standard is needed.
+
+### Public Rust documentation audit (D6.1 to D6.8)
+
+The audit read all eight spec range notes and every function doc block.
+It also read buffer checks and precision conversions in the crate's own source.
+No upstream implementation was used. Counts below are complex items, not bytes.
+Let `C(n,m) = czt_scratch_len(n,m)`, with `n` inputs and `m` outputs per row.
+All floating-point conversion rules below come from src/float.rs and the named function.
+
+| Function | Units and range evidence | Precision rule | Scratch |
+|---|---|---|---|
+| Complex::new | Components keep caller units; any floats are accepted | f32/f64 component bits are copied | none |
+| czt_scratch_len | Counts in complex items; zero or size overflow returns None | integer only, same for both float types | returns C(n,m) |
+| czt_direct | cycles per sample; finite samples; start/step in -1..=1 | caller-type sum and trigonometry | none |
+| czt | cycles per sample; finite samples; start/step in -1..=1 | caller-type FFT; integer phase reduction with f64 conversion | C(n,m) |
+| czt_batch | czt frequency/sample rules; positive n; whole input/output rows | same phase and arithmetic rules as czt | n + m + C(n,m) |
+| czt_spiral | dimensionless a/w; finite and nonzero; sample-unit output | caller-type inverse, powers and sums | m |
+| band_frequencies | one frequency unit; finite 0 <= low < high | f64 grid, one rounding per f32 output; included endpoint copied | none |
+| zoom_fft | one unit for low/high/rate; finite 0 <= low < high <= rate; nonempty finite samples | f64 ratios, then caller-type czt | n + C(n,m) |
+| frft | alpha in cycles per sample and output index; finite -1..=1; czt sample rules | same phase and arithmetic rules as czt | C(n,m) |
+| frft_inverse | inverse DFT; sample units; equal nonempty slice lengths | f64 reciprocal rounded to caller type, then caller-type czt and scale | C(n,n) |
+| dtft_band | cycles per sample; czt ranges; real or complex samples | bit-preserving sample conversion, then czt | n + C(n,m) |
+| czt_u | czt units/ranges; sample-unit standard deviations; squared-unit variance/covariance | caller-type variance arithmetic; doubled frequency in f64, then czt | n + m + C(n,m) |
+| frft_u | frft units/ranges; same uncertainty rules as czt_u | frft value path and czt_u variance path | n + m + C(n,m) |
+| dtft_band_u | dtft_band units/ranges; same uncertainty rules as czt_u | dtft_band value path and czt_u variance path | n + m + C(n,m) |
+| zoom_fft_u | zoom_fft units/ranges; same uncertainty rules as czt_u | f64 band ratios; caller-type variance arithmetic | n + m + C(n,m) |
+| amplitude_phase_u | sample-unit amplitude uncertainty; radian phase uncertainty; finite positive semidefinite variance; resolved value | f64 computation, one rounding of each f32 result | none |
+
+Empty output needs no scratch. For frft_inverse, empty slices are rejected
+because the input must be nonempty. All transform sample inputs must be nonempty.
+A single standard deviation broadcasts. Otherwise there must be one per sample.
+All standard deviations are finite and nonnegative. The variance length must equal m.
+The crate functions above use no published fitted coefficients of their own.
+
+Every function now has an Errors section and a Rust example.
+The documentation contract test first failed on the missing constructor example.
+After the corrections, that test passes. All 16 Rust doc examples pass.
+For uncertainty functions, input errors leave values unchanged. A later error in
+variance propagation can occur after the value transform wrote its result.
+The Rust and C/Go pages now state that limit. This audit does not claim an
+exhaustive proof of every numerical overflow path.
+
+### Binding surfaces and unresolved checks (D1.9, D6.10 to D6.12)
+
+| Surface | Function and error audit | Example inventory |
+|---|---|---|
+| docs/c-api.md | Every C header function is named, including real-band uncertainty and status text. The f32 rule has exactly two type-free exceptions. All six status names agree with the header. Corrected RM_CZT_STATUS_INVALID_INPUT. | The main C program is extracted by tools/gen_capi.py and compiled/run by the gate. The uncertainty snippet is explicitly not gate-tested. Build/link and archive commands need external platform/package inputs and are not all executed. |
+| wasm/js/README.md | All 15 numerical/helper methods and complex are named. Real-band methods use a flag, as docs/language-coverage.md states. CztError fields are kind, argument and reason. Documented the three validation kinds. Loader errors retain platform types. | wasm/tests/package.mjs extracts and runs the Node example. It also tests the URL loader. The browser fetch snippet, error-print snippet and uncertainty-print snippet are not individually extracted from the page. Installation commands are outside the snippet replay. |
+| go/README.md | The Rust-to-Go table covers all functions, Complex and Variance. Sentinel/type tables cover errors. Added cgo StatusError mapping and corrected scratch sizes and the two functions that do not return error. | go/example_test.go runs ExampleDirect and Example_errors from the page, plus ExampleFrft. The README import/replace setup, benchmark and cross-target command blocks are not executable examples and were not all rerun by this audit. |
+| python/README.md | All 15 numerical/helper functions are named. Added the four exception classes and their Python bases; NullPointer maps to CztInternalError. Precision and uncertainty results are described. | python/tests/test_czt.py::Coverage.test_docstring_examples runs module docstrings. It does not extract the README spiral, error or uncertainty snippets. Install commands are outside the snippet replay. |
+
+D6.12 remains SKIPPED for the snippets listed as not extracted. Passing a module
+docstring test does not prove that a separate README snippet was exercised.
+
+D1.9 remains SKIPPED. Only SciPy czt documentation is permitted by PROVENANCE.md.
+No pinned upstream source copy or documentation is in docs/sources/.
+The public module inventory and its exclusions have not been verified.
+No names or exclusions were added to the fixed PLAN.md.
+The language coverage exceptions are checked separately by
+`python3 -I tools/check_language_functions.py`; it passes for all 13 folders.
+Those binding exceptions do not establish the upstream SciPy exclusions.
+
+D6.10 was checked on docs/, spec/, PROVENANCE.md and the four binding pages
+for absolute home paths and numbered development names. No such path was found.
+A processor model was removed from the Go benchmark caption.
+The broader semantic person/name audit remains SKIPPED.
+
+### Recheck commands
+
+- `cargo test --offline --test documentation_contract`: one passed, no ignored test.
+- `cargo test --offline --doc`: 16 passed, no ignored test.
+- `python3 -I tools/bibliography.py --check`: bibliography register ok.
+- `python3 -I tools/check_language_functions.py`: all 13 language folders pass.
+
+The gate result is recorded below after the run completes.
