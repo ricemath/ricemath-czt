@@ -1855,3 +1855,23 @@ fn amplitude_phase_first_order_and_limit() {
     }
     assert_eq!(last, (0.0, 0.0));
 }
+
+// D7.11: the unpacked crate must be its own workspace root when TMPDIR is under target/.
+// The gate script is not in the published package, so the test returns there.
+#[test]
+fn package_test_is_isolated_from_the_enclosing_workspace() {
+    let path = concat!(env!("CARGO_MANIFEST_DIR"), "/tools/gate.sh");
+    let Ok(gate) = std::fs::read_to_string(path) else {
+        return;
+    };
+    let unpack = gate.find("extractall").expect("unpack step");
+    let root = gate
+        .find("[workspace]")
+        .expect("unpacked manifest becomes a workspace root");
+    let run = gate
+        .find("cargo test --offline) > \"$PKG_OUT\"")
+        .expect("package test run");
+    assert!(unpack < root && root < run);
+    assert!(gate.contains("unpacked/ricemath-czt-*/Cargo.toml"));
+    assert!(gate.contains("cargo package --no-verify"));
+}
