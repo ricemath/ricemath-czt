@@ -18,3 +18,4 @@ Excel passed all 28 Node tests and its build. The isolated extracted-package tes
 Go lint, race tests, and single-iteration benchmarks passed. The gate is running cross builds before the required Ada and Windows XLL checks.
 All Go cross builds passed. Ada tools are present and the warning-as-error build has started; keeping the completed audit files unchanged while the gate proceeds.
 Ada build, formatting, and lint passed. The gate is running GNATprove level 2; no new source or test failures have appeared.
+Ada passed all 20 AUnit tests and all six GNATprove checks. The Windows XLL cross build passed; its lint and Wine harness precede the final MATLAB checks.
