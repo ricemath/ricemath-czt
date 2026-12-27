@@ -7,9 +7,9 @@ The starting checkout already differed from the task base in PLAN.md and
 docs/bibliography/README.md. Those inherited edits were kept.
 
 The test evidence audit below supersedes the old D2 row counts and D7.3,
-D7.7, D7.8 and D7.10 entries. Other findings keep their original scope.
+D7.7, D7.8, D7.10 and D7.11 entries. Other findings keep their original scope.
 
-## Method
+## Method (initial recheck)
 
 - `python3 -I tools/sverif/fresh_points.py --upstream-src <installed scipy directory>` regenerated the oracle file. It uses mpmath 1.3.0 at 50 digits and SciPy 1.16.3. No source text from SciPy was read.
 - The regenerated file has 42 rows, including 12 SciPy comparison rows. The D2 target of at least 20 fresh points per function and type is not met (F6).
@@ -148,7 +148,7 @@ Words: yes = checked and holds; no = checked and fails; SKIPPED = not checked in
 | D7.8 | yes | all 26 workspace release test binaries passed below 0.66 s; all 58 SVERIF tests passed alone below 0.083 s; see measured table below |
 | D7.9 | yes | SVERIF passes range-end, zoom boundary, Bluestein boundary, fractional and uncertainty defining-sum/oracle tests |
 | D7.10 | no | all 14 Rust numeric functions now have independent fresh references in both types. Several binding extension tests only compare related calls; see reference audit below |
-| D7.11 | no | F6: required local-temp gate exited 1 at the crate package step: current package believes it is in a workspace when it is not. No GATE GREEN line |
+| D7.11 | yes | final run-local gate exited 0 and ended with GATE GREEN; extracted package tests passed 99 tests after workspace isolation |
 
 ## Findings
 
@@ -196,8 +196,8 @@ The tolerance and reference audits below retain specific binding and policy gaps
 The other broad coverage and documentation checks still need proof. No numerical failure was
 found, and no ignored failing test remains. Follow-up rows group the remaining
 work by numerical tests, binding tests, document/test audits and the gate.
-D7.11 also fails: local package extraction stays inside the enclosing Cargo
-workspace, and Cargo rejects its manifest. No implementation fault was fixed.
+D7.11 is now closed. The test harness sets an independent workspace boundary
+for the extracted package. The final run-local gate passes. No implementation fault was fixed.
 
 ## Tools and run status
 
@@ -430,3 +430,16 @@ After the final inverse oracle refinement,
 passed. `python3 -I tools/check_fixtures.py` reported `fixtures: OK`.
 `python3 -I tools/bibliography.py --check` reported `bibliography register ok`.
 The isolated mutation results and binary timings above remain the audit evidence.
+
+Final gate command:
+
+```sh
+TMPDIR="$PWD/target/sverif-tmp" XDG_CACHE_HOME="$PWD/target/sverif-cache" npm_config_cache="$PWD/target/sverif-cache/npm" GOTOOLCHAIN=local GOPROXY=off GOWORK=off bash tools/gate.sh
+```
+
+Result: exit 0. Last line: `GATE GREEN`.
+The extracted package passed 99 tests. All language checks ran.
+The XLL harness replayed 98 rows with zero differences and zero failures.
+Octave replayed 98 rows with zero differences. Ada passed 20 AUnit tests
+and proved all six checks. No gate step was removed or weakened.
+The gate used no network. Protected fixtures and implementation match the audit base.
