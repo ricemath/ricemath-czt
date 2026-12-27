@@ -16,7 +16,7 @@ Module Program
         root = If(args.Length > 0, args(0), FindRoot())
         Dim tests As New List(Of KeyValuePair(Of String, Action))()
         tests.Add(New KeyValuePair(Of String, Action)("numbers only", AddressOf NumbersOnly))
-        tests.Add(New KeyValuePair(Of String, Action)("isSingle", AddressOf SinglePrecision))
+        tests.Add(New KeyValuePair(Of String, Action)("single", AddressOf SinglePrecision))
         tests.Add(New KeyValuePair(Of String, Action)("array", AddressOf ArrayForm))
         tests.Add(New KeyValuePair(Of String, Action)("structure", AddressOf StructureForm))
         tests.Add(New KeyValuePair(Of String, Action)("standard deviation", AddressOf StandardDeviation))
@@ -109,9 +109,9 @@ Module Program
         Next
     End Sub
 
-    ' Given a structure argument, then the spiral of six ones gives 3, 1.75 and 1.3125.
+    ' Given a structure argument, then the spiral of three ones gives 3, 1.75 and 1.3125.
     Private Sub StructureForm()
-        Dim x As Complex64() = Enumerable.Repeat(New Complex64(1.0, 0.0), 6).ToArray()
+        Dim x As Complex64() = Enumerable.Repeat(New Complex64(1.0, 0.0), 3).ToArray()
         Dim r As Complex64() = Spectrum.CztSpiral(x, New Complex64(1.0, 0.0), New Complex64(0.5, 0.0), 3)
         Dim expected As Double() = {3.0, 1.75, 1.3125}
         Check(r.Length = 3, "length")
@@ -140,7 +140,7 @@ Module Program
         Catch ex As CztException
             Check(ex.Kind = CztErrorKind.InvalidInput, "kind: " & ex.Kind.ToString())
             Check(ex.Argument = "step", "argument: " & ex.Argument)
-            Check(ex.Reason.Length > 0, "reason")
+            Check(ex.Reason = "must be from -1 to 1 cycles for each sample", "reason: " & ex.Reason)
             Check(ex.Message.Contains("step", StringComparison.Ordinal), "message")
             Return
         End Try

@@ -3,8 +3,8 @@ Imports RiceMath.Czt
 
 Module Example
     Sub Main()
-        Dim x(5) As Complex64
-        For i As Integer = 0 To 5
+        Dim x(2) As Complex64
+        For i As Integer = 0 To 2
             x(i) = New Complex64(1.0, 0.0)
         Next
         Dim result As Complex64() = Spectrum.CztSpiral(x, New Complex64(1.0, 0.0), New Complex64(0.5, 0.0), 3)
