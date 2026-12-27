@@ -140,7 +140,7 @@ def large_phase_rows() -> None:
                 frequency = mp.mpf(start) + k * mp.mpf(step)
                 value = mp.fsum(
                     mp.mpc(v) * mp.expjpi(-2 * j * frequency)
-                    for j, v in zip(indices, x)
+                    for j, v in zip(indices, x, strict=True)
                 )
                 values.extend((value.real, value.imag))
             size = float(mp.fsum(abs(mp.mpc(v)) for v in x))

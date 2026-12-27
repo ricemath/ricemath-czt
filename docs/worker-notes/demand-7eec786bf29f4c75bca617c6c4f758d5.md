@@ -6,3 +6,4 @@ Run the focused verification suite and the declared gate.
 - 2026-12-27T01:53:43Z launcher: no commit for 60 s; 91 s elapsed. Files changed so far: docs/worker-notes/demand-7eec786bf29f4c75bca617c6c4f758d5.md.
 Confirmed the five numerical gaps in the current report; checked transform validation rules and found no API that returns Write.
 Added sparse large-phase oracle replay, a 15-entry empty-output table, bounded edge trials, formatter failure evidence, and both-type round trips for all lengths 1 through 64. The first oracle replay runs before generation to prove the missing-data failure.
+The missing-oracle test failed as expected; regeneration preserved upstream rows and all 61 focused tests passed in 2.36 seconds. Fixed new Rust and Python lint issues, strengthened valid fuzz trials, and documented the Write return-path limit.
