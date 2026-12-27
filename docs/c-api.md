@@ -14,6 +14,8 @@ gcc -std=c99 -I capi/include prog.c target/release/libricemath_czt_capi.a -ldl -
 
 - The static library is `target/release/libricemath_czt_capi.a`.
 - The shared library is `target/release/libricemath_czt_capi.so` (`.dylib` or `.dll` on other systems).
+
+A program finds the shared library by its name, not by the build folder: on Linux the SONAME is `libricemath_czt_capi.so`, and on macOS the install name is `@rpath/libricemath_czt_capi.dylib`. Put the library in a folder that the program searches, or set an rpath to it.
 - The header needs C99 or C++11. It has `extern "C"` for C++.
 
 ## Prebuilt archives

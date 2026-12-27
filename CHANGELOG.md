@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- The C shared library names itself (SONAME on Linux, install name on macOS), so a program that links with it finds it where it is installed, not in the build folder.
+
 - `czt` and `czt_direct` return `Error::Overflow` when a result is not finite (SVERIF F1, F2, F3); `out` is then unchanged. The tests for these findings are no longer ignored.
 
 - User pages: each page has the language line, the footer with the licences and the mark `<!-- user-page -->`; the Go page is now `go/README.md`; `docs/pages/under-construction.md` names the languages with no package yet. `tools/check_pages.py` checks the form of each page, `tools/gen_pages.py` writes it, and both run in the gate. The README has Install, Quick start, Functions and Release notes.

@@ -5,26 +5,39 @@
 use std::path::{Path, PathBuf};
 use std::process::Command;
 
-/// The built shared library: the target folder of the workspace, then its debug folder.
+/// The shared library, built in the debug profile of the workspace target folder.
 #[cfg(test)]
 fn shared_library() -> PathBuf {
+    let manifest = Path::new(env!("CARGO_MANIFEST_DIR"));
     let target = std::env::var_os("CARGO_TARGET_DIR")
         .map(PathBuf::from)
-        .unwrap_or_else(|| Path::new(env!("CARGO_MANIFEST_DIR")).join("..").join("target"));
-    let mut found = Vec::new();
-    for profile in ["debug", "release"] {
-        let path = target.join(profile).join("libricemath_czt_capi.so");
-        if path.exists() {
-            found.push(path);
-        }
-    }
-    found.into_iter().next().expect("the shared library is built")
+        .unwrap_or_else(|| manifest.join("..").join("target"));
+    let status = Command::new(env!("CARGO"))
+        .args([
+            "build",
+            "--offline",
+            "--locked",
+            "--lib",
+            "-p",
+            "ricemath-czt-capi",
+        ])
+        .current_dir(manifest)
+        .status()
+        .expect("cargo runs");
+    assert!(status.success(), "building the shared library failed");
+    let path = target.join("debug").join("libricemath_czt_capi.so");
+    assert!(path.exists(), "missing {}", path.display());
+    path
 }
 
 /// The text of readelf -d for a file.
 #[cfg(test)]
 fn dynamic_section(file: &Path) -> String {
-    let out = Command::new("readelf").arg("-d").arg(file).output().expect("readelf runs");
+    let out = Command::new("readelf")
+        .arg("-d")
+        .arg(file)
+        .output()
+        .expect("readelf runs");
     String::from_utf8(out.stdout).expect("readelf prints text")
 }
 
