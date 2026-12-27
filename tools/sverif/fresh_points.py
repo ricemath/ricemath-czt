@@ -125,6 +125,7 @@ def arc_rows() -> None:
         w, a = complex(mp.expjpi(-2 * step)), complex(mp.expjpi(2 * start))
         args = [start, step, m, oracle.pairs(x)]
         emit("czt", args, oracle.pairs(out), size, up_value(x, m, w, a))
+        emit("czt_batch", args, oracle.pairs(out), size)
 
 
 def spiral_rows() -> None:
@@ -137,7 +138,7 @@ def spiral_rows() -> None:
         (1 - 0.5j, 1.0625 + 0.0625j, 5, 6),
         (0.5 + 0.5j, 1.125 + 0j, 9, 3),
     )
-    for a, w, n, m in (*spirals, *((1 + draw() / 256 + 0.25j, 1 + draw() / 1024 + 0.03125j, 3 + k % 5, 2 + k % 7) for k in range(14)))):
+    for a, w, n, m in (*spirals, *((1 + draw() / 256 + 0.25j, 1 + draw() / 1024 + 0.03125j, 3 + k % 5, 2 + k % 7) for k in range(14))):
         x = signal(n)
         pts = [mp.mpc(w) ** k / mp.mpc(a) for k in range(m)]
         out, size = total(x, pts)
@@ -155,7 +156,7 @@ def band_rows() -> None:
         (0.25, 0.5, 1.0, 5, 0, 7),
         (3.0, 4.0, 8.0, 1, 0, 6),
     )
-    for low, high, rate, m, last, n in (*bands, *((k / 32, 2 + k / 16, 8.0, 2 + k % 9, k % 2, 3 + k % 7) for k in range(14)))):
+    for low, high, rate, m, last, n in (*bands, *((k / 32, 2 + k / 16, 8.0, 2 + k % 9, k % 2, 3 + k % 7) for k in range(14))):
         step = (mp.mpf(high) - low) / (m - 1 if last and m > 1 else m)
         freqs = [float(low + k * step) for k in range(m)]
         emit("band_frequencies", [low, high, m, last], freqs, None)
@@ -169,13 +170,13 @@ def band_rows() -> None:
 def band_transform_rows() -> None:
     """Rows of frft and dtft_band."""
     alphas = ((0.0625, 7), (-0.9990234375, 5), (1.0, 6), (0.125, 8), (0.015625, 17))
-    for alpha, n in (*alphas, *((draw() / 64, 3 + k) for k in range(15)))):
+    for alpha, n in (*alphas, *((draw() / 64, 3 + k) for k in range(15))):
         x = signal(n)
         pts = [mp.expjpi(-2 * k * mp.mpf(alpha)) for k in range(n)]
         out, size = total(x, pts)
         emit("frft", [alpha, oracle.pairs(x)], oracle.pairs(out), size)
     bands = ((0.0625, 0.03125, 6, 5), (-1.0, 0.9990234375, 5, 7), (0.5, 0.0, 9, 3))
-    for start, step, n, m in (*bands, *((draw() / 64, draw() / 64, 3 + k % 9, 2 + k % 11) for k in range(17)))):
+    for start, step, n, m in (*bands, *((draw() / 64, draw() / 64, 3 + k % 9, 2 + k % 11) for k in range(17))):
         x = signal(n, real=True)
         pts = [mp.expjpi(-2 * (mp.mpf(start) + k * mp.mpf(step))) for k in range(m)]
         out, size = total(x, pts)
@@ -201,30 +202,31 @@ def direct_rows() -> None:
 
 
 def variance_rows() -> None:
-    """Rows of the variances of czt_u: sum of sigma^2 times the squared kernel."""
-    arcs = (
-        (0.0625, 0.03125, 5, 6),
-        (-0.5, 0.125, 7, 4),
-        (0.25, -0.0625, 9, 9),
-        (0.0, 0.25, 4, 8),
-    )
-    for start, step, n, m in (*arcs, *((draw() / 64, draw() / 64, 3 + k % 9, 2 + k % 11) for k in range(20 - len(arcs)))):
-        x = signal(n)
-        sig = [complex(abs(draw()) / 32, abs(draw()) / 32) for _ in range(n)]
-        values = []
-        for k in range(m):
-            vr = vi = cv = mp.mpf(0)
-            for j, s in enumerate(sig):
-                th = 2 * mp.pi * j * (mp.mpf(start) + k * mp.mpf(step))
-                c, sn = mp.cos(th), mp.sin(th)
-                vr += s.real**2 * c * c + s.imag**2 * sn * sn
-                vi += s.real**2 * sn * sn + s.imag**2 * c * c
-                cv += (s.imag**2 - s.real**2) * sn * c
-            values += [vr, vi, cv]
-        size = float(mp.fsum(abs(s) ** 2 for s in sig)) or 1.0
-        args = [start, step, m, oracle.pairs(x), oracle.pairs(sig)]
-        emit("czt_u", args, values, size)
-
+    """Sum component variances with the squared real and imaginary kernels."""
+    for name in ("czt_u", "frft_u", "dtft_band_u", "zoom_fft_u"):
+        for k in range(20):
+            n, m = 3 + k % 9, 2 + k % 11
+            start, step = mp.mpf(k) / 64, mp.mpf(1 + k % 3) / 64
+            if name == "frft_u":
+                start, m = mp.mpf(0), n
+            real = name == "zoom_fft_u"
+            x = signal(n, real=real)
+            sig = [complex(abs(draw()) / 32, 0 if real else abs(draw()) / 32) for _ in range(n)]
+            values = []
+            for j in range(m):
+                vr = vi = cv = mp.mpf(0)
+                for i, sd in enumerate(sig):
+                    th = 2 * mp.pi * i * (start + j * step)
+                    c, sn = mp.cos(th), mp.sin(th)
+                    vr += sd.real**2 * c * c + sd.imag**2 * sn * sn
+                    vi += sd.real**2 * sn * sn + sd.imag**2 * c * c
+                    cv += (sd.imag**2 - sd.real**2) * sn * c
+                values += [vr, vi, cv]
+            size = float(mp.fsum(abs(sd) ** 2 for sd in sig)) or 1.0
+            args = [start, step, m, oracle.pairs(x), oracle.pairs(sig)]
+            pts = [mp.expjpi(-2 * (start + j * step)) for j in range(m)]
+            out, value_scale = total(x, pts)
+            emit(name, args, [*oracle.pairs(out), *values], max(size, value_scale))
 
 
 def additional_rows() -> None:
