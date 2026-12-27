@@ -6,6 +6,9 @@ This recheck ran after the merged fix rows. No implementation file was edited.
 The starting checkout already differed from the task base in PLAN.md and
 docs/bibliography/README.md. Those inherited edits were kept.
 
+The test evidence audit below supersedes the old D2 row counts and D7.3,
+D7.7, D7.8 and D7.10 entries. Other findings keep their original scope.
+
 ## Method
 
 - `python3 -I tools/sverif/fresh_points.py --upstream-src <installed scipy directory>` regenerated the oracle file. It uses mpmath 1.3.0 at 50 digits and SciPy 1.16.3. No source text from SciPy was read.
@@ -137,14 +140,14 @@ Words: yes = checked and holds; no = checked and fails; SKIPPED = not checked in
 | D6.12 | SKIPPED | Node README/package examples and Python Coverage.test_docstring_examples pass; the complete C/Go/Python/Node example inventory was not proved |
 | D7.1 | yes | imported original generator and ran its three GROUPS in memory: all 98 data rows match exactly; tools/check_fixtures.py also passes; no fixture was written |
 | D7.2 | yes | rg -n ricemath/cargo/subprocess alternatives in tools/oracle/gen_fixtures.py returns no matches; generator was read and run independently of the crate |
-| D7.3 | SKIPPED | the SVERIF replay states 32 (n + 1) eps scale; a complete tolerance/source inventory across all bindings is not present |
+| D7.3 | no | tolerance audit below is complete; fixed property budgets and some binding budgets have no spec upper bound. No numeric spec tolerance is stated |
 | D7.4 | yes | rg scan for ignore, t.Skip, pytest.mark.skip and xfail in tests/, capi/, go/, python/ and wasm/ returns no matches |
 | D7.5 | yes | standard-library scan resolved every spec validation test path and found its named Rust function |
 | D7.6 | yes | 57 SVERIF tests include both-type fresh replay, inverse, batch, four uncertainty variants and amplitude checks; C fixture and extension tests run f32 and f64 |
-| D7.7 | SKIPPED | cargo mutants --version -> cargo-mutants 27.1.0; no mutation run: this row forbids implementation edits, including transient formula changes |
-| D7.8 | SKIPPED | SVERIF finished in 0.64 s; C binaries in at most 0.04 s. Not every test binary was individually timed in release mode |
+| D7.7 | yes | isolated sign, grid-denominator and start/step mutations all failed their focused tests; see bounded mutation table below |
+| D7.8 | yes | all 26 workspace release test binaries passed below 0.66 s; all 58 SVERIF tests passed alone below 0.083 s; see measured table below |
 | D7.9 | yes | SVERIF passes range-end, zoom boundary, Bluestein boundary, fractional and uncertainty defining-sum/oracle tests |
-| D7.10 | SKIPPED | SVERIF has independent oracle and defining-sum checks; a full read of every binding test reference was not completed |
+| D7.10 | no | all 14 Rust numeric functions now have independent fresh references in both types. Several binding extension tests only compare related calls; see reference audit below |
 | D7.11 | no | F6: required local-temp gate exited 1 at the crate package step: current package believes it is in a workspace when it is not. No GATE GREEN line |
 
 ## Findings
@@ -188,9 +191,9 @@ covers frft_u, dtft_band_u and zoom_fft_u at the default f64 precision.
 ### F6 (open; grade B): incomplete checks
 
 The statements still marked SKIPPED name their remaining checks in the table.
-Numerical and binding tests from the fix rows pass. The fresh-point count
-is still below the D2 section target of 20 per function and type. The broad coverage,
-mutation and documentation audits still need proof. No numerical failure was
+Numerical and binding tests from the fix rows pass. The fresh-point count and bounded mutation audit are now complete.
+The tolerance and reference audits below retain specific binding and policy gaps.
+The other broad coverage and documentation checks still need proof. No numerical failure was
 found, and no ignored failing test remains. Follow-up rows group the remaining
 work by numerical tests, binding tests, document/test audits and the gate.
 D7.11 also fails: local package extraction stays inside the enclosing Cargo
@@ -221,26 +224,191 @@ Build time is excluded. Exit 0 means that all tests in the binary passed.
 | `capi/package_workflow` | 0.009 | 0 |
 | `capi/ricemath_czt_capi` | 0.004 | 0 |
 | `wasm/fixture_results` | 0.090 | 0 |
-| `work/platform_alpine_emulator` | 0.014 | 0 |
-| `work/direct` | 0.010 | 0 |
-| `work/platform_binfmt_version` | 0.427 | 0 |
-| `work/nuget_workflow` | 0.007 | 0 |
-| `work/spiral` | 0.009 | 0 |
-| `work/extensions` | 0.028 | 0 |
-| `work/zoom` | 0.033 | 0 |
-| `work/missing_name` | 0.009 | 0 |
-| `work/wheel_package` | 0.006 | 0 |
+| `ricemath-czt/platform_alpine_emulator` | 0.014 | 0 |
+| `ricemath-czt/direct` | 0.010 | 0 |
+| `ricemath-czt/platform_binfmt_version` | 0.427 | 0 |
+| `ricemath-czt/nuget_workflow` | 0.007 | 0 |
+| `ricemath-czt/spiral` | 0.009 | 0 |
+| `ricemath-czt/extensions` | 0.028 | 0 |
+| `ricemath-czt/zoom` | 0.033 | 0 |
+| `ricemath-czt/missing_name` | 0.009 | 0 |
+| `ricemath-czt/wheel_package` | 0.006 | 0 |
 | `wasm/ricemath_czt_wasm` | 0.016 | 0 |
-| `work/fast` | 0.112 | 0 |
-| `work/language_functions` | 0.657 | 0 |
-| `work/c_release_workflow` | 0.014 | 0 |
-| `work/release_workflows` | 0.006 | 0 |
-| `work/validation_report_coverage` | 0.006 | 0 |
-| `work/coverage_excel_xll` | 0.006 | 0 |
-| `work/user_pages` | 0.148 | 0 |
-| `work/platform_workflows` | 0.111 | 0 |
-| `work/ricemath_czt` | 0.007 | 0 |
-| `work/sverif` | 0.101 | 0 |
+| `ricemath-czt/fast` | 0.112 | 0 |
+| `ricemath-czt/language_functions` | 0.657 | 0 |
+| `ricemath-czt/c_release_workflow` | 0.014 | 0 |
+| `ricemath-czt/release_workflows` | 0.006 | 0 |
+| `ricemath-czt/validation_report_coverage` | 0.006 | 0 |
+| `ricemath-czt/coverage_excel_xll` | 0.006 | 0 |
+| `ricemath-czt/user_pages` | 0.148 | 0 |
+| `ricemath-czt/platform_workflows` | 0.111 | 0 |
+| `ricemath-czt/ricemath_czt` | 0.007 | 0 |
+| `ricemath-czt/sverif` | 0.101 | 0 |
 
 All 58 SVERIF tests also ran alone with `--exact` and a 5 s timeout.
 The slowest was `bluestein_size_boundaries_match_the_direct_sum` at 0.082 s.
+
+## Test evidence audit (CZT-SVERIF-FIX-R2-4-TEST-AUDIT)
+
+Audit base: `07318608ccdbacff0aa0b2fe0d9cecc8cb6dac63`.
+The oracle header records the UTC generation date and tool versions.
+The scope is test evidence. Implementation and protected fixtures are unchanged.
+No ignored test was added or enabled.
+
+### Fresh references and both-type tests
+
+The generator now writes 280 rows: 20 per numeric function.
+Each row is a complete input case, rather than one output component.
+Every input number is dyadic and exact in both types.
+The Rust replays call every listed function as f32 and f64.
+`points` rejects a function with fewer than 20 rows.
+`fresh_points_are_not_fixture_rows` compares parsed numeric arguments.
+It rejects repeated fresh inputs and fixture inputs after f32 rounding as well.
+The comparison covers all generated functions, rather than four string formats.
+`Complex::new` is exercised by these replays; it has no rounding tolerance.
+`scratch_len_table` checks the integer workspace formula exactly for 4096 shapes.
+Those two functions do not need a floating oracle row.
+
+| Functions | Independent reference | Both-type Rust test in tests/sverif.rs |
+|---|---|---|
+| czt_direct | mpmath 50-digit exponential sum, not a crate call | fresh_points_czt_direct |
+| czt | same definition on separate inputs | fresh_points_czt |
+| czt_spiral | mpmath sum with points w^k/a | fresh_points_czt_spiral |
+| zoom_fft | mpmath exponential sum on the band grid | fresh_points_zoom_fft |
+| band_frequencies | mpmath low + k (high-low)/d | fresh_points_band_frequencies |
+| frft | mpmath sum with start zero | fresh_points_frft |
+| dtft_band | mpmath sum with real samples | fresh_points_dtft_band |
+| frft_inverse | positive-exponent mpmath sum divided by n | fresh_points_inverse_batch_and_amplitude |
+| czt_batch | mpmath sum for each single-row batch; multi-row isolation also has bit tests | fresh_points_inverse_batch_and_amplitude |
+| amplitude_phase_u | mpmath first order derivatives with covariance, both signs of covariance | fresh_points_inverse_batch_and_amplitude |
+| czt_u, frft_u, dtft_band_u, zoom_fft_u | mpmath value sum and squared component kernels, with covariance | fresh_points_czt_u_variances |
+
+The four uncertainty replays check values and variances, not just plain-call bits.
+Their TSV arguments use start, step, m, samples and standard deviations.
+The zoom replay maps these to low=start, high=start+m*step, rate=1,
+with include_high=false. Its generated samples and deviations are real.
+The fractional replay uses start=0 and m=n.
+No inverse reference calls the forward implementation to make its expected value.
+Forty czt and spiral rows also have callable SciPy 1.16.3 comparisons.
+No upstream source was read. These comparisons supplement the mpmath oracle.
+The generator reuses only serialization helpers from the protected generator.
+It never calls the crate and writes only tests/sverif/generated/fresh_points.tsv.
+
+### Tolerance inventory and sources
+
+Here n is the input count, m is the output count, e is the tested type epsilon,
+and S is the fixture or fresh-row scale. Limits apply to each component unless
+stated otherwise. These are executable test rules, not published error bounds.
+`docs/sverif/dod.md` introduction states that the specs give no numeric tolerance.
+The source of a multiplier is therefore named below as a test rule.
+No paper was read to justify a multiplier. No such claim is made.
+
+| Numeric checks | Limit and rule source |
+|---|---|
+| tests/direct.rs replay | 8(n+1)eS; replay comment budgets phase error per term; spec/czt_direct.yaml defines the sum |
+| tests/fast.rs replay | 16(n+1)eS; replay rule over the same fixture scale; spec/czt.yaml |
+| tests/fast.rs direct comparisons | 1e-11 for lengths 1..70, 1e-9 for n=4096; local regression budgets, not spec bounds |
+| tests/zoom.rs replay and grid | 32(n+1)eS and 4e high; local replay rules for spec/zoom_fft.yaml and spec/band_frequencies.yaml |
+| tests/zoom.rs single-bin comparison | 1e-11; local f64 cross-function budget |
+| tests/spiral.rs replay | 16n(m+1)eS; local replay rule for spec/czt_spiral.yaml |
+| tests/spiral.rs circle and impulse | 32n^2(m+1)e and 8n(m+1)e max(radius,1); local propagation budgets for the circle and single-term identities |
+| SVERIF close helper | 32(q+1)eS; q is the caller argument, not always n. Fresh value and variance replays pass n+2, so their effective rule is 32(n+3)eS. This padding predates this audit |
+| SVERIF grid and upstream | grid passes q=3, S=max(high,1)/32, hence 4e max(high,1); endpoint is exact. SciPy comparison uses 1e-12 S as a local comparison budget |
+| SVERIF defining-sum checks | direct DFT q=n; unequal shapes q=n+m; inverse q=n+2 with S=2; complex dtft q=n; see close helper above |
+| SVERIF other close calls | adjacent zoom uses q=9,S=9; unit-circle spiral uses q=n+m and the signal scale; direct rows through czt use q=n+2 |
+| SVERIF size boundary and single sample | 16(n+1)eS for Bluestein boundaries; 1e-15 for n=m=1; local phase and single-term regression rules |
+| SVERIF fractional round trip and properties | 1e-11 round trip; 1e-10 periodicity, conjugacy, zero padding and single-bin closure; local two-call budgets |
+| SVERIF linearity and shift | 64(n+1)e times combined absolute sample sums times 2 for linearity; times 4 for shift; zoom linearity uses n=12. The factors budget multiple calls and arithmetic |
+| SVERIF Parseval and impulse | 1e-12 relative energy; 1e-13 absolute component, modulus and normalized round-trip budgets; local f64 property rules |
+| SVERIF uncertainty identities | 1e-12 S for direct variances; 1e-12 c^2 times variance trace for scaling; 1e-12 times trace for addition; local budgets for spec/uncertainty.yaml |
+| SVERIF amplitude and phase | derivative comparison 1e-14; axis phase 1e-3; small-variance output below 1e-5. Monte Carlo uses 40000 draws and 3/sqrt(2*40000)+0.01 relative spread. These are local statistical and regression rules, not confidence guarantees |
+| SVERIF subnormal checks | exact bits for direct f64; at most four minimum subnormal units for fast f64/f32; local underflow regression rule |
+| tests/extensions.rs | close helper 2e-11; constant variance/amplitude 1e-14; direct squared-kernel variances 1e-12 f64 and 1e-7 f32; local regression rules for the fractional, band and uncertainty definitions |
+| capi/tests/fixtures.rs and capi/tests/extensions.rs | exact Rust result bits or exact plain-call values; zero extra numeric tolerance. These test the boundary, not an independent algorithm |
+| wasm/examples/fixture_results.rs | f64 reference emitter: 16(n+1)eS czt, 16n(m+1)eS spiral, 32(n+1)eS zoom, 4e high grid; same Rust replay rules |
+| wasm/tests/package.mjs | fixture factors 32(n+1),16n(m+1),32(n+1),4 times eS; also exact native bits. Extension tolerance is 2e-6 f32 or 1e-12 f64, times 5 for fractional checks; local binding budgets |
+| go/replay_test.go, go/direct_test.go, go/fast_test.go | same 8 and 16 replay factors as Rust; direct comparisons 1e-11 and 1e-9; zero-frequency example 1e-15; local ported test rules |
+| go/spiral_test.go and go/zoom_test.go | same spiral, impulse, circle, zoom and grid budgets as Rust; zoom single-bin comparison 1e-11 |
+| go/band_test.go and go/uncertainty_test.go | 1e-11 fractional comparisons; 1e-12 band example, variance identities and amplitude derivatives; local test budgets |
+| go/complex_test.go | epsilon exact; sine/cosine example within 1e-15; local elementary-function regression budget |
+| go/cgo/cztcgo_test.go | ops uses factors 8 direct,16 transforms,32 zoom,4 grid times (n+1)e max(S,1), with exact bits where requested; amplitude 1e-12 and complex-band comparison 1e-9. These are local C/Go comparison budgets |
+| python/tests/test_czt.py | fixture factors 32(n+1),16n(m+1),32(n+1),4 times eS; complex modulus comparison. Direct/fast 1e-12; fractional round trip 1e-11; variance trace rounded to 9 decimal places. Other value comparisons are exact |
+
+The fresh scale comes from the absolute sum of the kernel-weighted samples.
+For spirals it uses the maximum point radius to bound all output sums.
+Variance rows use the maximum of that value scale and sum of squared deviations.
+This is computed at 50 digits, then written as f64. The generator is the source.
+The widest baseline multiplier is not a spec permission to widen every test.
+In particular the SVERIF n+2 padding and the fixed absolute property budgets
+have no proved upper-bound relation to each per-function fixture rule.
+D7.3 therefore remains a policy finding after the audit, with its reason explicit.
+No tolerance was increased to pass this row.
+
+Other language replays have the following local rules. They are listed to avoid
+mistaking binding agreement for an independent numerical error bound.
+
+| Binding test surface | Rule and reference |
+|---|---|
+| r/tests/testthat/test-czt.R | f64 fixture factors 32(n+1),16n(m+1),32(n+1),4 times eS; 1e-12 direct, inverse, band and batch comparisons |
+| fortran/test/test_fixtures.f90 | both types: 32(n+1)(m+1)e max(S,1); grid 8e max(S,1). These are wider local fixture budgets |
+| fortran/test/test_binding.f90 and test_edges.f90 | C-call reference: 1e-12 f64 or 1e-5 f32; page examples use 1e-5, unchanged sentinels use epsilon |
+| cobol/tests/test_fixtures.cob and test_binding.cob | both-type fixture budget 32(n+1)(m+1)e max(S,1); binding TOL=1e-5 against the C shim. These are local budgets |
+| java/src/test/java/CztTest.java | both-type fixture factors 32(n+1),16n(m+1),32(n+1),4 times eS; direct and variance/amplitude 1e-12 f64, variance/amplitude 1e-5 f32, inverse 1e-9 |
+| csharp/tests/Program.cs | same both-type fixture factors; direct, inverse and batch 1e-9; variance/amplitude 1e-12 f64 and amplitude 1e-5 f32 |
+| perl/t/02-part2.t | 1e-9 against an independent Perl exponential sum for direct, czt, band and fractional outputs |
+| ada/tests/czt_replay.adb and czt_transform_tests.adb | factor(n+1)eS replay rule; grid 4e high; circle 32n^2(m+1)e; direct comparison 1e-11 and long phase 1e-9; Loose returns the f64 budget or 1e-4 for Float. Local ported regression rules |
+| excel/tests/replay.test.ts | f64 fixture factors 16(n+1),16n(m+1),32(n+1),4 times eS; same Rust replay rules |
+| excel-xll/tests/replay.c | exact native reference fields and status text; no floating tolerance |
+
+### Independent reference audit and retained gaps
+
+The independent Rust oracle paths are named in the fresh-reference table.
+`defining`, `variance_sum`, the impulse formula, Parseval, and the amplitude
+Jacobian in tests/sverif.rs provide additional math checks.
+`tests/extensions.rs::direct_variance` sums squared kernels independently.
+The fixed-seed Monte Carlo checks amplitude/phase spread with a different method.
+Bit tests prove repeatability, batch row layout, and wrapper forwarding.
+They do not by themselves prove the mathematics.
+
+C fixture and extension tests call the Rust functions for expected bits.
+The Rust oracle now anchors every numeric function in that chain in both types.
+The Node fixture replay also checks the independent fixture values, and its
+extension `varianceSum` uses JavaScript sine and cosine, outside the wasm crate.
+Go fixture replay uses the independent fixture file. Its cgo extension comparisons
+use the pure Go implementation; fractional and uncertainty wrapper identities
+still depend on related implementation paths for their expected values.
+Python fixture replay is independent. Python extension plain-call and round-trip
+checks do not independently establish every extension variance or phase output.
+Fortran and COBOL binding shims call the same C library as the bindings.
+Their fixture replays give independent checks of the four fixture functions only.
+Java, C#, R and Excel fixture replays use the independent fixture file too.
+Perl has a separate defining sum. XLL native bit comparisons establish the ABI.
+The Ada tests port the fixture and property rules, not an external algorithm.
+
+D7.10 remains open for the literal requirement that each test have an independent
+reference. A related-call property is not reclassified as an oracle test here.
+The retained gap is independent extension variance/phase references at each
+binding boundary, beyond the Rust checks. This row adds no binding test changes.
+The absence of explicit spec tolerance limits also prevents closing D7.3.
+These findings do not indicate an observed numeric mismatch.
+
+### Bounded mutation check
+
+A standalone copy under target/sverif-mutation held src, tests, manifests,
+workspace wrappers and lint configuration. Cargo output went to
+ target/sverif-mutation-build. The tracked implementation was never edited.
+The unmodified copy passed all 58 SVERIF tests in release mode first.
+Each mutation then ran one exact test with a 60 s timeout, including rebuild.
+Each was restored before the next mutation. Source bytes were compared with
+tracked src after restoration. All matched.
+
+| Formula | Isolated one-line change | Focused test | Result |
+|---|---|---|---|
+| Exponent sign | src/direct.rs: Complex::new(cos,-sin) to Complex::new(cos,sin) | fresh_points_czt_direct | detected; exit 101, assertion mismatch |
+| Grid denominator | src/zoom.rs: m.saturating_sub(1) to m.saturating_sub(0) | fresh_points_band_frequencies | detected; exit 101, assertion mismatch |
+| Start/step | first fixed(start),fixed(step) pair in src/fast.rs swapped | fresh_points_czt | detected; exit 101, assertion mismatch |
+
+The command for each was `cargo test --offline --release --test sverif <test> -- --exact`
+in the isolated copy, with a separate CARGO_TARGET_DIR.
+No timeout or compilation failure was counted as a detected mutation.
+This checks three selected changes. It is not an exhaustive mutation score.
