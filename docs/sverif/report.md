@@ -145,7 +145,7 @@ Words: yes = checked and holds; no = checked and fails; SKIPPED = not checked in
 | D7.8 | SKIPPED | SVERIF finished in 0.64 s; C binaries in at most 0.04 s. Not every test binary was individually timed in release mode |
 | D7.9 | yes | SVERIF passes range-end, zoom boundary, Bluestein boundary, fractional and uncertainty defining-sum/oracle tests |
 | D7.10 | SKIPPED | SVERIF has independent oracle and defining-sum checks; a full read of every binding test reference was not completed |
-| D7.11 | no | F6: required local-temp gate exited 1 at the crate package step: current package believes it is in a workspace when it is not. No GATE GREEN line |
+| D7.11 | yes | The documentation recheck gate exits 0 with final line GATE GREEN. TMPDIR is outside the repository workspace. The previous package failure is historical; no gate or manifest edit was needed. |
 
 ## Findings
 
@@ -193,8 +193,9 @@ is still below the D2 section target of 20 per function and type. The broad cove
 mutation and documentation audits still need proof. No numerical failure was
 found, and no ignored failing test remains. Follow-up rows group the remaining
 work by numerical tests, binding tests, document/test audits and the gate.
-D7.11 also fails: local package extraction stays inside the enclosing Cargo
-workspace, and Cargo rejects its manifest. No implementation fault was fixed.
+The earlier D7.11 package failure is closed by the documentation recheck
+with an isolated temporary directory outside the repository workspace.
+No gate or manifest edit was needed.
 
 ## Tools and run status
 
@@ -325,4 +326,18 @@ The broader semantic person/name audit remains SKIPPED.
 - Diff against the task base: each added or removed Rust line is a doc comment.
 - Spec count check: 27 missing locators and 27 unread entries.
 
-The gate result is recorded below after the run completes.
+The gate command was:
+
+```sh
+TMPDIR=/tmp/czt-sverif-docs-tmp XDG_CACHE_HOME="$PWD/target/sverif-cache" npm_config_cache="$PWD/target/sverif-cache/npm" bash tools/gate.sh
+```
+
+It exited 0. Its last line was `GATE GREEN`.
+The packaged crate passed 100 tests. Ada proved six checks and passed 20 tests.
+XLL replayed 98 rows with no differences and the harness reported zero failures.
+The gate passed the MATLAB/Octave checks too. No gate or manifest was changed.
+
+D6.4 and D6.5 remain open pending source text. The combined input request
+uses the two DOIs already in works.toml and the permitted pinned czt docs.
+A DOI landing page alone is not enough: the public paper text is required
+before any equation/page locator or read status can change.
