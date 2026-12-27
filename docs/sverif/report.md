@@ -147,10 +147,8 @@ Words: yes = checked and holds; no = checked and fails; SKIPPED = not checked in
 | D7.7 | yes | isolated sign, grid-denominator and start/step mutations all failed their focused tests; see bounded mutation table below |
 | D7.8 | yes | all 26 workspace release test binaries passed below 0.66 s; all 58 SVERIF tests passed alone below 0.083 s; see measured table below |
 | D7.9 | yes | SVERIF passes range-end, zoom boundary, Bluestein boundary, fractional and uncertainty defining-sum/oracle tests |
-| D7.11 | yes | The documentation recheck gate exits 0 with final line GATE GREEN. TMPDIR is outside the repository workspace. The previous package failure is historical; no gate or manifest edit was needed. |
-
 | D7.10 | no | all 14 Rust numeric functions now have independent fresh references in both types. Several binding extension tests only compare related calls; see reference audit below |
-| D7.11 | yes | final run-local gate exited 0 and ended with GATE GREEN; extracted package tests passed 99 tests after workspace isolation |
+| D7.11 | yes | final run-local gate exited 0 and ended with GATE GREEN; extracted package tests passed after workspace isolation. The documentation recheck gate also exits 0 with TMPDIR outside the repository workspace; no gate or manifest edit was needed |
 
 ## Findings
 
@@ -198,12 +196,11 @@ The tolerance and reference audits below retain specific binding and policy gaps
 The other broad coverage and documentation checks still need proof. No numerical failure was
 found, and no ignored failing test remains. Follow-up rows group the remaining
 work by numerical tests, binding tests, document/test audits and the gate.
+D7.11 is now closed. The test harness sets an independent workspace boundary
+for the extracted package. The final run-local gate passes. No implementation fault was fixed.
 The earlier D7.11 package failure is closed by the documentation recheck
 with an isolated temporary directory outside the repository workspace.
 No gate or manifest edit was needed.
-
-D7.11 is now closed. The test harness sets an independent workspace boundary
-for the extracted package. The final run-local gate passes. No implementation fault was fixed.
 
 ## Tools and run status
 
