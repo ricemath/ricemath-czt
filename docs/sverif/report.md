@@ -206,3 +206,7 @@ workspace, and Cargo rejects its manifest. No implementation fault was fixed.
 - No gate, manifest or implementation change was made to bypass this failure. The remaining gate steps did not run in that invocation.
 
 SVERIF: B 2026-12-26 60e0fc0801c34c582f103e17b408fa7eebcd610a
+
+## Fix: package test isolation (D7.11)
+
+The gate now adds an empty `[workspace]` table to the unpacked manifest before the package tests run. The unpacked crate is then its own workspace root, also when TMPDIR is under `target/sverif-tmp`. The `.crate` payload is unchanged. Every check stays.
