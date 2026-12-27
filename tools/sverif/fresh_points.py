@@ -118,7 +118,13 @@ def arc_rows() -> None:
         (0.5, -0.9990234375, 9, 9),
         (-0.25, 0.0078125, 33, 32),
     )
-    for start, step, n, m in (*arcs, *((draw() / 64, draw() / 64, 3 + k % 9, 2 + k % 11) for k in range(20 - len(arcs)))):
+    for start, step, n, m in (
+        *arcs,
+        *(
+            (draw() / 64, draw() / 64, 3 + k % 9, 2 + k % 11)
+            for k in range(20 - len(arcs))
+        ),
+    ):
         x = signal(n)
         pts = [mp.expjpi(-2 * (mp.mpf(start) + k * mp.mpf(step))) for k in range(m)]
         out, size = total(x, pts)
@@ -138,7 +144,18 @@ def spiral_rows() -> None:
         (1 - 0.5j, 1.0625 + 0.0625j, 5, 6),
         (0.5 + 0.5j, 1.125 + 0j, 9, 3),
     )
-    for a, w, n, m in (*spirals, *((1 + draw() / 256 + 0.25j, 1 + draw() / 1024 + 0.03125j, 3 + k % 5, 2 + k % 7) for k in range(14))):
+    for a, w, n, m in (
+        *spirals,
+        *(
+            (
+                1 + draw() / 256 + 0.25j,
+                1 + draw() / 1024 + 0.03125j,
+                3 + k % 5,
+                2 + k % 7,
+            )
+            for k in range(14)
+        ),
+    ):
         x = signal(n)
         pts = [mp.mpc(w) ** k / mp.mpc(a) for k in range(m)]
         out, size = total(x, pts)
@@ -156,7 +173,10 @@ def band_rows() -> None:
         (0.25, 0.5, 1.0, 5, 0, 7),
         (3.0, 4.0, 8.0, 1, 0, 6),
     )
-    for low, high, rate, m, last, n in (*bands, *((k / 32, 2 + k / 16, 8.0, 2 + k % 9, k % 2, 3 + k % 7) for k in range(14))):
+    for low, high, rate, m, last, n in (
+        *bands,
+        *((k / 32, 2 + k / 16, 8.0, 2 + k % 9, k % 2, 3 + k % 7) for k in range(14)),
+    ):
         step = (mp.mpf(high) - low) / (m - 1 if last and m > 1 else m)
         freqs = [float(low + k * step) for k in range(m)]
         emit("band_frequencies", [low, high, m, last], freqs, None)
@@ -176,7 +196,10 @@ def band_transform_rows() -> None:
         out, size = total(x, pts)
         emit("frft", [alpha, oracle.pairs(x)], oracle.pairs(out), size)
     bands = ((0.0625, 0.03125, 6, 5), (-1.0, 0.9990234375, 5, 7), (0.5, 0.0, 9, 3))
-    for start, step, n, m in (*bands, *((draw() / 64, draw() / 64, 3 + k % 9, 2 + k % 11) for k in range(17))):
+    for start, step, n, m in (
+        *bands,
+        *((draw() / 64, draw() / 64, 3 + k % 9, 2 + k % 11) for k in range(17)),
+    ):
         x = signal(n, real=True)
         pts = [mp.expjpi(-2 * (mp.mpf(start) + k * mp.mpf(step))) for k in range(m)]
         out, size = total(x, pts)
@@ -194,7 +217,13 @@ def direct_rows() -> None:
         (0.75, -0.015625, 1, 9),
         (0.3125, 0.1875, 9, 1),
     )
-    for start, step, n, m in (*arcs, *((draw() / 64, draw() / 64, 3 + k % 9, 2 + k % 11) for k in range(20 - len(arcs)))):
+    for start, step, n, m in (
+        *arcs,
+        *(
+            (draw() / 64, draw() / 64, 3 + k % 9, 2 + k % 11)
+            for k in range(20 - len(arcs))
+        ),
+    ):
         x = signal(n)
         pts = [mp.expjpi(-2 * (mp.mpf(start) + k * mp.mpf(step))) for k in range(m)]
         out, size = total(x, pts)
@@ -211,7 +240,10 @@ def variance_rows() -> None:
                 start, m = mp.mpf(0), n
             real = name == "zoom_fft_u"
             x = signal(n, real=real)
-            sig = [complex(abs(draw()) / 32, 0 if real else abs(draw()) / 32) for _ in range(n)]
+            sig = [
+                complex(abs(draw()) / 32, 0 if real else abs(draw()) / 32)
+                for _ in range(n)
+            ]
             values = []
             for j in range(m):
                 vr = vi = cv = mp.mpf(0)
@@ -236,7 +268,12 @@ def additional_rows() -> None:
         x = signal(n)
         pts = [mp.expjpi(mp.mpf(2) * j / n) for j in range(n)]
         out, size = total(x, pts)
-        emit("frft_inverse", [oracle.pairs(x)], oracle.pairs([v / n for v in out]), size / n)
+        emit(
+            "frft_inverse",
+            [oracle.pairs(x)],
+            oracle.pairs([v / n for v in out]),
+            size / n,
+        )
         re, im = mp.mpf(2 + k) / 2, mp.mpf(k - 10) / 8
         vr, vi, cov = mp.mpf(1) / 64, mp.mpf(1) / 32, mp.mpf(k - 10) / 2048
         r2 = re * re + im * im
@@ -268,7 +305,10 @@ def main() -> None:
     taken = fixture_keys()
     kept = []
     for r in ROWS:
-        if (r[0], flat_numbers(r[1])) in taken or (r[0], tuple(to_f32(v) for v in flat_numbers(r[1]))) in taken:
+        if (r[0], flat_numbers(r[1])) in taken or (
+            r[0],
+            tuple(to_f32(v) for v in flat_numbers(r[1])),
+        ) in taken:
             print(f"SKIPPED row: {r[0]} equals a fixture row", file=sys.stderr)
         else:
             kept.append(r)

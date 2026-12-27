@@ -42,7 +42,10 @@ fn points(function: &str) -> Vec<Point> {
             })
         })
         .collect();
-    assert!(found.len() >= 20, "fewer than 20 fresh points for {function}");
+    assert!(
+        found.len() >= 20,
+        "fewer than 20 fresh points for {function}"
+    );
     found
 }
 
@@ -67,13 +70,30 @@ fn count(n: usize) -> f64 {
 
 #[test]
 fn fresh_points_are_not_fixture_rows() {
-    for function in ["czt", "czt_spiral", "zoom_fft", "band_frequencies"] {
-        let fixed: Vec<String> = common::rows(function)
-            .iter()
-            .map(|r| r.args.join(";"))
-            .collect();
-        for p in points(function) {
-            assert!(!fixed.contains(&p.args.join(";")), "{function}");
+    let fixture = include_str!("fixtures/values.tsv");
+    let mut seen = Vec::new();
+    for line in FRESH.lines().skip(2) {
+        let columns: Vec<&str> = line.split('\t').collect();
+        let numbers =
+            |args: &str| -> Vec<f64> { args.split(';').flat_map(common::list::<f64>).collect() };
+        let input = numbers(columns[1]);
+        let rounded: Vec<f32> = input.iter().map(|v| <f32 as Float>::from_f64(*v)).collect();
+        assert!(
+            !seen.contains(&(columns[0], rounded.clone())),
+            "duplicate fresh input"
+        );
+        seen.push((columns[0], rounded.clone()));
+        for fixed in fixture.lines().skip(2) {
+            let cells: Vec<&str> = fixed.split('\t').collect();
+            if cells[0] == columns[0] {
+                let fixed_input = numbers(cells[1]);
+                let fixed32: Vec<f32> = fixed_input
+                    .iter()
+                    .map(|v| <f32 as Float>::from_f64(*v))
+                    .collect();
+                assert_ne!(input, fixed_input, "fixture input {line}");
+                assert_ne!(rounded, fixed32, "f32 fixture input {line}");
+            }
         }
     }
 }
@@ -105,11 +125,15 @@ fn close<T: Float>(got: &[f64], want: &[f64], n: usize, scale: f64, what: &str) 
 fn run<T: Float>(function: &str, p: &Point) -> (Vec<f64>, usize) {
     let a = &p.args;
     match function {
-        "czt" => {
+        "czt" | "czt_batch" => {
             let x = complex_list::<T>(a[3]);
             let m: usize = a[2].parse().unwrap();
             let (mut out, mut s) = (zeros(m), zeros(czt_scratch_len(x.len(), m).unwrap()));
-            czt(&x, num(a[0]), num(a[1]), &mut out, &mut s).unwrap();
+            if function == "czt_batch" {
+                czt_batch(&x, x.len(), num(a[0]), num(a[1]), &mut out, &mut s).unwrap();
+            } else {
+                czt(&x, num(a[0]), num(a[1]), &mut out, &mut s).unwrap();
+            }
             (flat(&out), x.len())
         }
         "czt_direct" => {
@@ -165,6 +189,25 @@ fn run<T: Float>(function: &str, p: &Point) -> (Vec<f64>, usize) {
             );
             dtft_band(&x, num(a[0]), num(a[1]), &mut out, &mut s).unwrap();
             (flat(&out), x.len())
+        }
+        "frft_inverse" => {
+            let x = complex_list::<T>(a[0]);
+            let mut out = zeros(x.len());
+            let mut scratch = zeros(czt_scratch_len(x.len(), x.len()).unwrap());
+            frft_inverse(&x, &mut out, &mut scratch).unwrap();
+            (flat(&out), x.len())
+        }
+        "amplitude_phase_u" => {
+            let (amp, phase) = amplitude_phase_u::<T>(
+                Complex::new(num(a[0]), num(a[1])),
+                Variance {
+                    re: num(a[2]),
+                    im: num(a[3]),
+                    cov: num(a[4]),
+                },
+            )
+            .unwrap();
+            (vec![amp.to_f64(), phase.to_f64()], 1)
         }
         _ => (Vec::new(), 0),
     }
@@ -1615,32 +1658,57 @@ fn flat_var<T: Float>(v: &[Variance<T>]) -> Vec<f64> {
 }
 
 #[cfg(test)]
-fn fresh_variances<T: Float>() {
-    for p in points("czt_u") {
+fn fresh_variances<T: Float>(function: &str) {
+    for p in points(function) {
         let a = &p.args;
         let x = complex_list::<T>(a[3]);
         let sd = complex_list::<T>(a[4]);
         let m: usize = a[2].parse().unwrap();
-        let (mut out, mut s) = (
-            zeros(m),
-            zeros(czt_scratch_len(x.len(), m).unwrap() + x.len() + m),
-        );
+        let mut out = zeros(m);
+        let mut s = zeros(czt_scratch_len(x.len(), m).unwrap() + x.len() + m);
         let mut var = vec![sentinel::<T>().1; m];
-        czt_u(&x, &sd, num(a[0]), num(a[1]), &mut out, &mut var, &mut s).unwrap();
-        close::<T>(
-            &flat_var(&var),
-            &p.oracle,
-            x.len() + 2,
-            p.scale,
-            "czt_u variance",
-        );
+        let (start, step) = (num(a[0]), num(a[1]));
+        match function {
+            "frft_u" => frft_u(&x, &sd, step, &mut out, &mut var, &mut s).unwrap(),
+            "dtft_band_u" => dtft_band_u(&x, &sd, start, step, &mut out, &mut var, &mut s).unwrap(),
+            "zoom_fft_u" => {
+                let real: Vec<T> = x.iter().map(|v| v.re).collect();
+                let sigma: Vec<T> = sd.iter().map(|v| v.re).collect();
+                let high = T::from_f64(start.to_f64() + count(m) * step.to_f64());
+                zoom_fft_u(
+                    &real,
+                    &sigma,
+                    start,
+                    high,
+                    T::ONE,
+                    false,
+                    (&mut out, &mut var),
+                    &mut s,
+                )
+                .unwrap();
+            }
+            _ => czt_u(&x, &sd, start, step, &mut out, &mut var, &mut s).unwrap(),
+        }
+        let mut got = flat(&out);
+        got.extend(flat_var(&var));
+        close::<T>(&got, &p.oracle, x.len() + 2, p.scale, function);
     }
 }
 
 #[test]
 fn fresh_points_czt_u_variances() {
-    fresh_variances::<f64>();
-    fresh_variances::<f32>();
+    for function in ["czt_u", "frft_u", "dtft_band_u", "zoom_fft_u"] {
+        fresh_variances::<f64>(function);
+        fresh_variances::<f32>(function);
+    }
+}
+
+#[test]
+fn fresh_points_inverse_batch_and_amplitude() {
+    for function in ["frft_inverse", "czt_batch", "amplitude_phase_u"] {
+        replay::<f64>(function);
+        replay::<f32>(function);
+    }
 }
 
 #[test]
