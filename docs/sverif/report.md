@@ -1,20 +1,21 @@
 # SVERIF report: ricemath-czt release 0.1
 
-Grade: **C**. Base commit: c7cde15b8b488f721097b3ba6da1e5a52c9752af. Date: 2026-12-26.
+Grade: **B**. Base commit: 60e0fc0801c34c582f103e17b408fa7eebcd610a. Date: 2026-12-26.
 
-The checks ran on the code of the base. No line of src/, capi/, wasm/, go/, python/ or spec/ was changed.
+This recheck ran after the merged fix rows. No implementation file was edited.
+The starting checkout already differed from the task base in PLAN.md and
+docs/bibliography/README.md. Those inherited edits were kept.
 
 ## Method
 
-- `tools/sverif/fresh_points.py` made `tests/sverif/generated/fresh_points.tsv` (34 rows) with mpmath 1.3.0 at 50 digits. It reads `tools/oracle/gen_fixtures.py` and does not change it. With `--upstream-src` it also writes the value of `scipy.signal.czt` (route X, scipy 1.18.1 from a local copy) for the `czt` and `czt_spiral` rows; the replay test checks that these agree with the oracle.
-- Each input is a dyadic number, exact in f32 and f64, and no input row equals a fixture row after rounding to f32 or f64 (the script checks this and drops equal rows).
-- `tests/sverif.rs` replays the file for f64 and f32 with the tolerance `32 (n + 1) eps scale` of the fixture tests (tests/zoom.rs). It has 54 tests that pass and 3 ignored tests, one per finding of grade C.
-- Command: `cargo test --offline --test sverif` -> `test result: ok. 54 passed; 0 failed; 3 ignored`.
-- Command: `cargo test --offline --test sverif -- --ignored` -> `test result: FAILED. 0 passed; 3 failed`:
-  - `f1_czt_f32_sum_out_of_range_is_overflow`: `Ok(()) Complex { re: NaN, im: NaN }`
-  - `f2_czt_max_samples_overflow`: `Ok(()) Complex { re: NaN, im: NaN }`
-  - `f3_czt_direct_max_samples_overflow`: `Ok(()) Complex { re: inf, im: 0.0 }`
-- `grep -rnE 'todo!|unimplemented!|panic!' src/` -> no line. `grep -L 'status: implemented' spec/*.yaml` -> no file.
+- `python3 -I tools/sverif/fresh_points.py --upstream-src <installed scipy directory>` regenerated the oracle file. It uses mpmath 1.3.0 at 50 digits and SciPy 1.16.3. No source text from SciPy was read.
+- The regenerated file has 42 rows, including 12 SciPy comparison rows. The D2 target of at least 20 fresh points per function and type is not met (F6).
+- Each input is dyadic and exact in f32 and f64. The generator excludes fixture inputs.
+- `cargo test --offline --test sverif` passed: 57 passed, 0 failed, 0 ignored (0.61 s after regeneration). F1, F2 and F3 were already enabled.
+- `cargo test --offline -p ricemath-czt-capi` passed: contract 5, extensions 9, fixtures 8, package_workflow 5. No test was ignored.
+- `python3 -I tools/bibliography.py --check` -> `bibliography register ok` (exit 0).
+- `python3 -I tools/check_language_functions.py` -> exit 0. The lower counts have explicit exceptions in docs/language-coverage.md.
+- Grades apply to the original findings. A passing subset does not prove a broader statement. Partial checks remain SKIPPED with the remaining scope named.
 
 ## Statements of docs/sverif/dod.md
 
@@ -24,28 +25,28 @@ Words: yes = checked and holds; no = checked and fails; SKIPPED = not checked in
 |---|---|---|
 | D1.1 | yes | src/lib.rs lines 18-28 export the 20 names; tests/sverif.rs imports 18 of them and compiles |
 | D1.2 | yes | the 16 spec functions are `pub use` in src/lib.rs (`Complex::new` is the 16th) |
-| D1.3 | SKIPPED | f32 and f64 compile only for czt, czt_spiral, zoom_fft, frft, dtft_band, band_frequencies (tests/sverif.rs replay) |
-| D1.4 | SKIPPED | not checked |
-| D1.5 | SKIPPED | not checked |
-| D1.6 | SKIPPED | `dtft_band` with `&[f64]` compiles in tests/sverif.rs; the complex call was not written |
+| D1.3 | yes | the 57-test SVERIF suite and the C extension tests compile and run the generic transforms for f32 and f64; see also D7.6 |
+| D1.4 | yes | scratch rustc program passed: const Complex::new, size_of::<Complex<f64>>() = 16, offsets re = 0 and im = 8 |
+| D1.5 | yes | scratch downstream rustc program implemented every public Float requirement; compilation failed with the private::Sealed bound |
+| D1.6 | yes | fresh_points_dtft_band and dtft_band_complex_samples_match_the_defining_sum pass; real and complex Sample inputs compile |
 | D1.7 | yes | `grep -rnE 'todo!\|unimplemented!\|panic!' src/` -> no line; `grep -L 'status: implemented' spec/*.yaml` -> no file |
-| D1.8 | SKIPPED | not checked |
-| D1.9 | SKIPPED | PROVENANCE.md pins no upstream version; scipy 1.18.1 is used only as a cross-check of `czt` and `czt_spiral` |
-| D1.10 | SKIPPED | not checked |
+| D1.8 | yes | src/lib.rs has no_std; source scan finds no unsafe, alloc::, Vec< or Box< in src/; cargo tree --offline -p ricemath-czt lists only libm v0.2.16 |
+| D1.9 | SKIPPED | SciPy 1.16.3 is callable; provenance permits czt documentation only, not an upstream module source audit or a full public-name comparison |
+| D1.10 | yes | standard-library key scan of all eight spec/*.yaml files found all 12 required fields |
 | D1.11 | yes | `cut -f1 tests/fixtures/values.tsv` has band_frequencies 24, czt 32, czt_spiral 18, zoom_fft 24 |
 | D1.12 | yes | src/ holds band, complex, direct, error, fast, fft, float, spiral, uncertainty, zoom |
 | D1.13 | yes | src/lib.rs has `mod fft;` and no `pub use` of it |
-| D1.14 | SKIPPED | `tools/bibliography.py --check` not run |
-| D1.15 | SKIPPED | README.md names czt_batch (lines 14, 61); the other names were not counted |
+| D1.14 | yes | python3 -I tools/bibliography.py --check -> bibliography register ok, exit 0 |
+| D1.15 | yes | standard-library substring scan found all 16 spec function names in both README.md and CHANGELOG.md |
 | D2.1 | yes | tests/sverif.rs::fresh_points_czt_direct (6 rows of czt_direct from tools/sverif/fresh_points.py, f64 and f32) |
 | D2.2 | yes | direct_dft_case_n_1_to_40 (N = 1..40 against the defining sum) |
 | D2.3 | yes | tests/sverif.rs::fresh_points_czt (f64, f32, 6 points) and bluestein_size_boundaries_match_the_direct_sum |
 | D2.4 | yes | fresh_points_czt_direct_rows_through_czt and czt_unequal_and_large_shapes_match_the_defining_sum: (5,17), (17,5), (64,64), (65,64), (1,1), (1,9), (9,1) |
-| D2.5 | SKIPPED | not checked |
+| D2.5 | SKIPPED | tests/fast.rs names czt_keeps_the_phase_for_n_4096; the required n = 65536 oracle check is absent |
 | D2.6 | yes | tests/sverif.rs::scratch_len_table (n, m in 1..=64, and the None cases) |
 | D2.7 | yes | batch_rows_have_the_bits_of_czt_f64_and_f32 |
 | D2.8 | yes | tests/sverif.rs::fresh_points_czt_spiral: 6 points with abs(w) = 1, < 1 and > 1, f64 and f32 |
-| D2.9 | SKIPPED | not checked; the upstream column agrees with the oracle for both functions (fresh_points_agree_with_upstream_when_present) |
+| D2.9 | yes | unit_circle_spiral_equals_czt passes; regenerated czt and czt_spiral upstream columns are checked by fresh_points_agree_with_upstream_when_present |
 | D2.10 | yes | tests/sverif.rs::fresh_points_band_frequencies and band_frequencies_single_point_and_grid (`to_bits` of the last value) |
 | D2.11 | yes | band_frequencies_single_point_and_grid |
 | D2.12 | yes | fresh_points_zoom_fft, both include_high values |
@@ -61,7 +62,7 @@ Words: yes = checked and holds; no = checked and fails; SKIPPED = not checked in
 | D3.1 | yes | non_finite_inputs_of_direct_batch_and_u_functions: czt_direct, czt_batch and the four `_u` functions, f64 and f32, each float input; czt, czt_spiral, zoom_fft, frft, band_frequencies, dtft_band in the earlier tests |
 | D3.2 | yes | czt_range_ends_of_start_and_step: -1 and 1 accepted, the next float beyond rejected, f64 and f32 |
 | D3.3 | yes | empty_x_is_an_error |
-| D3.4 | SKIPPED | band_frequencies with empty out is Ok (zoom_band_boundaries); the other functions were not run |
+| D3.4 | SKIPPED | zoom_band_boundaries passes; tests/extensions.rs has given_empty_outputs_and_bad_shapes_errors_are_atomic; no complete per-function empty-output table was checked |
 | D3.5 | yes | non_finite_inputs_of_direct_batch_and_u_functions compares out and variance with a sentinel for czt_batch and the `_u` functions; dtft_band was not compared |
 | D3.6 | yes | short_scratch_of_batch_and_u_functions: Length with expected = need and found = need - 1 for czt_batch and the four `_u` functions; need itself is Ok |
 | D3.7 | yes | spiral_rejects_zero_and_reports_overflow |
@@ -73,15 +74,15 @@ Words: yes = checked and holds; no = checked and fails; SKIPPED = not checked in
 | D3.13 | yes | batch_shape_errors_name_the_argument (names x, n, out) |
 | D3.14 | yes | std_dev_rules_of_the_four_u_functions: -1, NaN, inf, length 2 name std_dev; -0.0 is accepted |
 | D3.15 | yes | std_dev_rules_of_the_four_u_functions (all four give zero variances) |
-| D3.16 | no | F1, F2, F3: `czt` and `czt_direct` return Ok with NaN or inf for x = [MAX, MAX] and for f32 x = 1e36 (n = 1000) |
+| D3.16 | yes | F1-F3 closed: f1_czt_f32_sum_out_of_range_is_overflow, f2_czt_max_samples_overflow and f3_czt_direct_max_samples_overflow all pass, without ignore |
 | D3.17 | yes | subnormal_inputs_give_a_finite_result_that_matches_the_sum: czt_direct and czt at 5e-324 (f64) and 1e-45 (f32); the parts of a and w of czt_spiral were not tried |
 | D3.18 | yes | zero_input_gives_exact_zero_for_every_function |
-| D3.19 | no | F1. The input of this statement (1e30, n = 1000) has the sum 1e33, which fits in f32 (large_sums_that_fit_are_right passes), so the example of dod.md is wrong; with 1e36 the f32 sum leaves the range and the result is Ok with NaN |
-| D3.20 | SKIPPED | InvalidInput, Length and Overflow are reached (tests above); `Write` was not checked |
+| D3.19 | yes | f1_czt_f32_sum_out_of_range_is_overflow and large_sums_that_fit_are_right pass. The DOD example 1e30 times 1000 fits f32; 1e36 times 1000 is the out-of-range check |
+| D3.20 | SKIPPED | read src/error.rs: Write exists and has Display text; no tested failing writer or complete variant reachability check was added |
 | D3.21 | yes | error_display_names_the_parts and display_of_invalid_input_names_the_argument_and_the_rule |
 | D3.22 | yes | bluestein_size_boundaries_match_the_direct_sum: n + m - 1 = 15, 16, 17, 1024, 1025 against the direct sum within 16 (n + 1) eps scale |
 | D3.23 | yes | n_and_m_of_one_give_the_sample |
-| D3.24 | SKIPPED | no fuzz loop |
+| D3.24 | SKIPPED | the focused suite passes but has no generated fuzz loop; no fuzz run was performed |
 | D4.1 | yes | linearity_of_czt_direct_spiral_frft_and_dtft_band and zoom_fft_is_linear: czt, czt_direct, czt_spiral, zoom_fft, frft, dtft_band |
 | D4.2 | yes | parseval_impulse_shift_and_round_trip (relative error under 1e-12) |
 | D4.3 | yes | same test, j = 0, 1, n-1 |
@@ -92,7 +93,7 @@ Words: yes = checked and holds; no = checked and fails; SKIPPED = not checked in
 | D4.8 | yes | adjacent_zoom_bands_equal_the_union |
 | D4.9 | yes | band_frequencies_single_point_and_grid (strictly increasing, within [low, high]) |
 | D4.10 | yes | same test (include_high false: last value below high) |
-| D4.11 | SKIPPED | f64 only, n = 1..64 (frft_is_czt_and_round_trips) |
+| D4.11 | SKIPPED | frft_inverse_equals_czt_and_round_trips passes for f32 and f64 at n = 4, 7, 16, 33; the complete 1..64 range is f64 only |
 | D4.12 | yes | parseval_impulse_shift_and_round_trip (round trip under 1e-13) |
 | D4.13 | yes | unit_circle_spiral_equals_czt |
 | D4.14 | yes | variances_scale_with_the_square_and_add_over_samples (c = 2, 0.5, 0.3, 7) |
@@ -104,82 +105,104 @@ Words: yes = checked and holds; no = checked and fails; SKIPPED = not checked in
 | D4.20 | yes | czt_properties (zero padding) |
 | D5.1 | yes | `grep -o 'rm_czt_[a-z0-9_]*(' capi/include/ricemath_czt.h` lists 17 f64 functions and rm_czt_status_message |
 | D5.2 | yes | `grep -o 'rm_czt_[a-z0-9_]*_f32' ... \| sort -u \| wc -l` -> 16 |
-| D5.3 | SKIPPED | not run |
-| D5.4 | SKIPPED | capi/tests/contract.rs has 4 null-pointer lines; not each function |
-| D5.5 | SKIPPED | capi tests not run |
-| D5.6 | SKIPPED | not run |
-| D5.7 | SKIPPED | not run |
-| D5.8 | SKIPPED | not run |
-| D5.9 | SKIPPED | not run |
-| D5.10 | SKIPPED | go tests not run; names Frft, FrftInverse, DtftBand, Direct, Czt, Batch, ScratchLen, ZoomFftU, DtftBandU, FrftU, AmplitudePhaseU appear in go/*_test.go |
-| D5.11 | SKIPPED | not run |
-| D5.12 | SKIPPED | not run |
-| D5.13 | SKIPPED | not run |
-| D5.14 | SKIPPED | not run |
+| D5.3 | yes | read capi/src/lib.rs: status constants 0..5 and From<Error> map InvalidInput, Length, Overflow and fallback Write to the stated statuses; C contract tests pass |
+| D5.4 | SKIPPED | C contract null_pointers_give_the_status_and_the_detail_and_write_nothing passes; it does not call every export with each pointer null |
+| D5.5 | yes | cargo test --offline -p ricemath-czt-capi: all eight f32/f64 fixture replay tests pass; nine extension tests pass too |
+| D5.6 | SKIPPED | C fixture tests assert Rust bit equality and pass; no 20-fresh-points-per-function comparison was run |
+| D5.7 | yes | gate Node package run -> WASM public function coverage PASS (15 Rust functions and Complex) |
+| D5.8 | yes | gate Node package run -> WASM errors, bigint counts, instance isolation and memory release PASS; package error assertions check kind, argument and reason |
+| D5.9 | yes | gate Node package run -> WASM fixtures PASS (260 native comparisons, f32 and f64) |
+| D5.10 | yes | GOTOOLCHAIN=local GOPROXY=off GOWORK=off CGO_ENABLED=1 go test -count=1 ./... -> pure Go ok (0.099 s); tests include EveryRustFunctionHasAGoFunction and both-type replay |
+| D5.11 | SKIPPED | read go/errors.go: errors.Is sentinels and typed InvalidInput, Length and Overflow errors exist; complete variant exercise is not established |
+| D5.12 | SKIPPED | offline go test -count=1 ./... passes pure Go and cgo; fixture replay passes, but no 20-point per-function Rust/Go bit comparison was supplied |
+| D5.13 | SKIPPED | offline go test -count=1 ./... passes cgo (0.146 s), including layout and error-type tests; coverage check finds Go exports, but the full per-function F32 twin audit was not established |
+| D5.14 | SKIPPED | offline go test -count=1 ./... passes pure Go and cgo comparisons on fixture inputs; no complete 20-fresh-points-per-function bit table was supplied |
 | D5.15 | yes | python/pyrmathczt/__init__.py lists 15 names in `__all__` (the 15 of the statement) |
-| D5.16 | SKIPPED | not run |
-| D5.17 | SKIPPED | not run |
-| D5.18 | SKIPPED | not run |
-| D5.19 | SKIPPED | `python3 -I tools/check_language_functions.py` prints `excel: 16 of 32 functions`, `excel-xll: 16 of 32`, `cobol: 32 of 32`; the exit code and the exceptions were not read |
-| D5.20 | SKIPPED | not run |
-| D6.1 | SKIPPED | `cargo test --doc` not run by this row (the gate runs it) |
-| D6.2 | SKIPPED | not read |
-| D6.3 | SKIPPED | not read |
-| D6.4 | SKIPPED | not read |
-| D6.5 | no | F4: `grep -c 'locator: "missing"' spec/*.yaml` -> 27 entries (band_frequencies 1, complex 1, czt_direct 4, czt_spiral 4, czt 4, frft 5, uncertainty 4, zoom_fft 4) |
-| D6.6 | SKIPPED | not read |
-| D6.7 | SKIPPED | not read |
-| D6.8 | SKIPPED | not read |
-| D6.9 | no | F4: PLAN.md line 21 says "No batches" and `czt_batch` is public (README.md lines 14 and 61) |
-| D6.10 | SKIPPED | not run |
-| D6.11 | SKIPPED | not run |
-| D6.12 | SKIPPED | not run |
-| D7.1 | SKIPPED | not run |
-| D7.2 | SKIPPED | not run; tools/sverif/fresh_points.py does not call the crate |
-| D7.3 | SKIPPED | not run |
-| D7.4 | SKIPPED | the 3 `#[ignore` of tests/sverif.rs have reasons; the other folders were not searched |
-| D7.5 | SKIPPED | not run |
-| D7.6 | SKIPPED | not run |
-| D7.7 | SKIPPED | `cargo mutants` was not tried |
-| D7.8 | SKIPPED | tests/sverif.rs runs in 0.2 s; the other test binaries were not timed |
-| D7.9 | SKIPPED | not run |
-| D7.10 | SKIPPED | not run |
-| D7.11 | yes | `tools/gate.sh` ends with `GATE GREEN`, exit 0. With TMPDIR inside target/ the package step failed ("current package believes it's in a workspace"), so TMPDIR and XDG_CACHE_HOME were set to folders outside the checkout |
+| D5.16 | SKIPPED | 15 Python tests pass, including Errors.test_rust_errors and Errors.test_python_side_errors; null-pointer/internal exception mapping is not exercised |
+| D5.17 | yes | direct Python calls for (0,5), (5,0) and (2^64-1,2) returned None; Fixtures.test_scratch_len also passes |
+| D5.18 | SKIPPED | python/tests/test_czt.py contains fixture replay in both precisions; this does not prove f64 bit equality at 20 fresh points per function |
+| D5.19 | yes | python3 -I tools/check_language_functions.py exits 0; docs/language-coverage.md explains each exception |
+| D5.20 | SKIPPED | C contract and extension error tests pass; the full five-surface by three-input comparison table is absent |
+| D6.1 | no | F4: cargo test --offline --doc passes all 15 examples; Complex::new has no example block, so the statement for every public function is not met |
+| D6.2 | SKIPPED | source doc scan found frequency and phase units; Variance fields state squared sample units. A complete per-function units audit remains open |
+| D6.3 | SKIPPED | source doc scan found czt range/error rules and delegated rules for fractional functions; not every range_note was compared word for word |
+| D6.4 | no | F4 remains open: public docs such as src/fast.rs and src/direct.rs still state locator: missing and not read |
+| D6.5 | no | F4 remains open: a standard-library scan counts 27 locator: "missing" entries and paired read: none fields in spec/*.yaml |
+| D6.6 | no | F4: source doc scan finds no explicit f32 rule in the comments of czt_direct, czt_spiral, band_frequencies or frft_u |
+| D6.7 | SKIPPED | source scan finds unchanged-on-error text for transforms and unchanged-on-input-error for uncertainty functions; an every-error proof remains incomplete |
+| D6.8 | SKIPPED | source scan finds scratch formulas or czt delegation for transforms; the complete doc-to-error-size cross-check was not established |
+| D6.9 | yes | PLAN.md Limits of the scope now names czt_batch as repeated transforms and excludes other batch forms; README.md and spec/czt.yaml name czt_batch |
+| D6.10 | SKIPPED | standard-library scan of docs/ and spec/ found no absolute home path; this is not an exhaustive person or development-name audit |
+| D6.11 | SKIPPED | all four named binding docs exist and have error descriptions; complete per-function and error-name counts were not established |
+| D6.12 | SKIPPED | Node README/package examples and Python Coverage.test_docstring_examples pass; the complete C/Go/Python/Node example inventory was not proved |
+| D7.1 | yes | imported original generator and ran its three GROUPS in memory: all 98 data rows match exactly; tools/check_fixtures.py also passes; no fixture was written |
+| D7.2 | yes | rg -n ricemath/cargo/subprocess alternatives in tools/oracle/gen_fixtures.py returns no matches; generator was read and run independently of the crate |
+| D7.3 | SKIPPED | the SVERIF replay states 32 (n + 1) eps scale; a complete tolerance/source inventory across all bindings is not present |
+| D7.4 | yes | rg scan for ignore, t.Skip, pytest.mark.skip and xfail in tests/, capi/, go/, python/ and wasm/ returns no matches |
+| D7.5 | yes | standard-library scan resolved every spec validation test path and found its named Rust function |
+| D7.6 | yes | 57 SVERIF tests include both-type fresh replay, inverse, batch, four uncertainty variants and amplitude checks; C fixture and extension tests run f32 and f64 |
+| D7.7 | SKIPPED | cargo mutants --version -> cargo-mutants 27.1.0; no mutation run: this row forbids implementation edits, including transient formula changes |
+| D7.8 | SKIPPED | SVERIF finished in 0.64 s; C binaries in at most 0.04 s. Not every test binary was individually timed in release mode |
+| D7.9 | yes | SVERIF passes range-end, zoom boundary, Bluestein boundary, fractional and uncertainty defining-sum/oracle tests |
+| D7.10 | SKIPPED | SVERIF has independent oracle and defining-sum checks; a full read of every binding test reference was not completed |
+| D7.11 | no | F6: required local-temp gate exited 1 at the crate package step: current package believes it is in a workspace when it is not. No GATE GREEN line |
 
 ## Findings
 
-### F1 (grade C): `czt` returns Ok with NaN when an f32 sum leaves the range (D3.16, D3.19)
+### F1 (closed; was grade C): f32 sum outside the range
 
-Input: x = 1000 samples of 1.0e36 (f32), start 0, step 0, m = 4. Expected: `Err(Overflow)` or a finite value (the exact sum 1e39 does not fit in f32; PLAN.md "Design": results that do not fit give Overflow). Actual: `Ok(())` and `out[0] = NaN + NaN i`. Test: `f1_czt_f32_sum_out_of_range_is_overflow` (ignored).
+`f1_czt_f32_sum_out_of_range_is_overflow` passes, without ignore.
+`large_sums_that_fit_are_right` also passes for f32 and f64.
+The DOD example 1e30 times 1000 fits f32. The overflow test uses 1e36 times 1000.
 
-### F2 (grade C): `czt` returns Ok with NaN for x = [MAX, MAX] (D3.16)
+### F2 (closed; was grade C): czt of two MAX samples
 
-Input: x = [f64::MAX, f64::MAX], start 0, step 0, m = 2. Expected: Overflow or finite output. Actual: `Ok(())` and `NaN`. Test: `f2_czt_max_samples_overflow` (ignored).
+`f2_czt_max_samples_overflow` passes, without ignore.
+It rejects Ok with a nonfinite component.
 
-### F3 (grade C): `czt_direct` returns Ok with inf for x = [MAX, MAX] (D3.16)
+### F3 (closed; was grade C): direct transform of two MAX samples
 
-Input: x = [f64::MAX, f64::MAX], start 0, step 0. Expected: Overflow or finite output. Actual: `Ok(())` and `out[0] = inf`. Test: `f3_czt_direct_max_samples_overflow` (ignored).
+`f3_czt_direct_max_samples_overflow` passes, without ignore.
+It rejects Ok with a nonfinite component.
 
-### F4 (grade B): docs
+### F4 (open; grade B): citations and public docs
 
-- Command: `grep -c 'locator: "missing"' spec/*.yaml` -> 27 entries without a locator (D6.5). PROVENANCE.md says the methods are "as recalled" (`read: none`).
-- PLAN.md line 21 says "No batches", and `czt_batch` is public (D6.9).
+The batch scope sentence is fixed (D6.9). Citation coverage remains open.
+There are still 27 missing locators: band_frequencies 1, complex 1,
+czt_direct 4, czt_spiral 4, czt 4, frft 5, uncertainty 4 and zoom_fft 4.
+They retain read: none. Public doc comments still name missing locators (D6.4).
+No permitted source copy with a verified locator was supplied in this recheck.
+D6.1 also fails: Complex::new has no tested example. D6.6 fails for the
+explicit per-function f32 rule in four doc comments named in the table.
+These are document findings; no ignored numerical test applies.
 
-### F5 (grade B): binding tests lack functions (D5)
+### F5 (closed; was grade B): missing binding tests
 
-Command: `grep -l "rm_czt_<name>" capi/tests/*` gives no file for `rm_czt_dtft_band_u`, `rm_czt_dtft_band_real_u` and `rm_czt_zoom_fft_u`. Command: `grep -rl "<name>" python/tests` gives no file for `frft_u`, `dtft_band_u`, `zoom_fft_u`. The functions exist in each binding; only the replay tests miss them.
+`cargo test --offline -p ricemath-czt-capi` passes all nine extension tests.
+Six new tests cover complex band, real band and zoom uncertainty in both types.
+They check plain-function values and negative std_dev errors.
+Python test `Extensions.test_u_functions_match_plain_and_reject_bad_std_dev`
+covers frft_u, dtft_band_u and zoom_fft_u at the default f64 precision.
+`python3 -I python/tests/test_czt.py` -> 15 tests, OK (0.054 s).
 
-### F6 (grade B): statements that could not be checked
+### F6 (open; grade B): incomplete checks
 
-The row CZT-SVERIF-FIX-4 closed D2.1, D2.2, D2.4, D2.7, D2.15 to D2.19, D3.1, D3.5, D3.6, D3.13 to D3.15, D3.17, D3.18, D3.21, D4.1 to D4.4, D4.8, D4.12 to D4.15 and D4.17 with tests in tests/sverif.rs. No new test fails, so no new `#[ignore]` was added. The list below is the list of the first check.
+The statements still marked SKIPPED name their remaining checks in the table.
+Numerical and binding tests from the fix rows pass. The fresh-point count
+is still below the D2 section target of 20 per function and type. The broad coverage,
+mutation and documentation audits still need proof. No numerical failure was
+found, and no ignored failing test remains. Follow-up rows group the remaining
+work by numerical tests, binding tests, document/test audits and the gate.
+D7.11 also fails: local package extraction stays inside the enclosing Cargo
+workspace, and Cargo rejects its manifest. No implementation fault was fixed.
 
-Every statement marked SKIPPED above: D1.3 to D1.6, D1.8 to D1.10, D1.14, D1.15, D2.1, D2.2, D2.4, D2.5, D2.7, D2.9, D2.15 to D2.19, D3.1, D3.4 to D3.6, D3.13 to D3.15, D3.17, D3.18, D3.20, D3.21, D3.24, D4.1 to D4.4, D4.8, D4.11 to D4.15, D4.17, D5.3 to D5.14, D5.16 to D5.20, D6.1 to D6.4, D6.6 to D6.8, D6.10 to D6.12, D7.1 to D7.10. Reason: the run had 40 minutes; the cause is not a missing tool except D7.7 (`cargo mutants` was not tried), D1.9 (no pinned upstream) and the binding runs that need the C library build.
+## Tools and run status
 
-## Tools
+- mpmath 1.3.0 and SciPy 1.16.3 are importable. The oracle generator ran offline.
+- cargo-mutants 27.1.0 is installed. It was not run because implementation edits are outside this row.
+- The first gate attempt failed on the npm cache location.
+- Retry command: `npm_config_cache="$PWD/target/sverif-cache/npm" TMPDIR="$PWD/target/sverif-tmp" XDG_CACHE_HOME="$PWD/target/sverif-cache" bash tools/gate.sh` -> exit 1. It passed the wasm, Python, R, Fortran, COBOL, Java and C# checks and all workspace Rust tests. The package test then reported `current package believes it is in a workspace when it is not`. It did not reach GATE GREEN.
+- Direct offline Go tests then passed: pure Go 0.099 s, cgo 0.146 s.
+- No gate, manifest or implementation change was made to bypass this failure. The remaining gate steps did not run in that invocation.
 
-- mpmath 1.3.0: found. scipy 1.18.1 (upstream route X): found in a local copy; no download was tried.
-- `cargo public-api`: missing; the `pub use` lines of src/lib.rs were read instead.
-- `cargo llvm-cov --summary-only`: found. TOTAL: regions 97.48%, functions 100.00%, lines 99.64%. This is not correctness evidence.
-- `cargo mutants`: not tried.
-
-SVERIF: C 2026-12-26 c7cde15b8b488f721097b3ba6da1e5a52c9752af
+SVERIF: B 2026-12-26 60e0fc0801c34c582f103e17b408fa7eebcd610a

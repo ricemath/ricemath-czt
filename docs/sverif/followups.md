@@ -1,43 +1,59 @@
-KEY_TAIL: SVERIF-FIX-1-NONFINITE-OUTPUT
-TITLE: Czt SVERIF fix 1: czt and czt_direct never return Ok with NaN or inf
+KEY_TAIL: SVERIF-FIX-R2-1-CITATIONS-DOCS
+TITLE: Czt SVERIF recheck fix 1: close citation and public doc gaps
 SIZE: m
 DEPENDS_ON: none
-TEXT: Findings F1, F2 and F3 of docs/sverif/report.md. `czt` (f32 sum 1e36 times 1000, and x = [MAX, MAX]) and `czt_direct` (x = [MAX, MAX]) return Ok with NaN or inf. Return `Error::Overflow` (or a finite result) in both functions, update their doc comments, and turn on the ignored tests `f1_czt_f32_sum_out_of_range_is_overflow`, `f2_czt_max_samples_overflow` and `f3_czt_direct_max_samples_overflow` in tests/sverif.rs. Files it may change: src/fast.rs, src/direct.rs, tests/sverif.rs, CHANGELOG.md. Do not change tests/fixtures/ or tests/common/. Pass when: `tools/gate.sh` exits 0 and its last line is `GATE GREEN`.
+TEXT: Finding F4 and the document part of F6 in docs/sverif/report.md. D6.9 is closed; do not change the plan. D6.4 and D6.5 still fail: 27 spec locators are missing. Check D1.9 and D6.1 to D6.8, D6.10 to D6.12. No ignored numerical test applies. Use only sources permitted by PROVENANCE.md. Read a source before recording a locator. Keep unread sources marked unread; never invent a locator. If a source is unavailable, record the missing input. Files it may change: PROVENANCE.md, spec/*.yaml, docs/bibliography/, docs/methods/, docs/sverif/report.md, docs/c-api.md, wasm/js/README.md, go/README.md, python/README.md, src/*.rs (doc comments only).
+Pass when: `tools/gate.sh` exits 0 and its last line is `GATE GREEN`.
 CRITERIA:
-1. Given x = 1000 f32 samples of 1.0e36, when `czt` runs with start 0, step 0 and m = 4, then it returns `Err(Error::Overflow)` and `out` is unchanged (test f1 in tests/sverif.rs, no longer ignored).
-2. Given x = [f64::MAX, f64::MAX], when `czt` runs, then it returns Overflow or a finite output, never Ok with NaN or inf (test f2).
-3. Given x = [f64::MAX, f64::MAX], when `czt_direct` runs, then it returns Overflow or a finite output (test f3).
-4. Given the sums that fit (1e30 times 1000 in f32 and f64), when `czt` runs, then the result is Ok and finite (test large_sums_that_fit_are_right in tests/sverif.rs).
+1. Given the 27 missing spec locators, when permitted sources are read, then each checked citation has a source and a verified locator, and each unresolved citation is listed with a reason in docs/sverif/report.md.
+2. Given public function docs, when their rules, units, ranges, f32 behavior, errors and scratch lengths are checked, then each gap in D6.1 to D6.8 has evidence or a stated correction; Rust examples pass under `cargo test --offline --doc`.
+3. Given the source register, when `python3 -I tools/bibliography.py --check` runs, then it exits 0 with `bibliography register ok`.
+4. Given binding docs and permitted upstream documentation, when D1.9 and D6.10 to D6.12 are checked, then the report names each checked surface and each unresolved exclusion or example.
 
-KEY_TAIL: SVERIF-FIX-2-BINDING-TESTS
-TITLE: Czt SVERIF fix 2: replay tests of the C and Python bindings cover each function
+KEY_TAIL: SVERIF-FIX-R2-2-NUMERICAL-EDGES
+TITLE: Czt SVERIF recheck fix 2: prove the remaining numerical checks
 SIZE: m
 DEPENDS_ON: none
-TEXT: Finding F5 of docs/sverif/report.md. The replay tests of capi/tests/ miss `rm_czt_dtft_band_u`, `rm_czt_dtft_band_real_u` and `rm_czt_zoom_fft_u`; python/tests/ misses `frft_u`, `dtft_band_u` and `zoom_fft_u`. Add one test for each, with an error case, and no test of another function. Files it may change: capi/tests/, python/tests/. Limits: tests only. Pass when: `tools/gate.sh` exits 0 and its last line is `GATE GREEN`.
+TEXT: The numerical part of F6: D2.5, D3.4, D3.20, D3.24, D4.11. The layout and downstream sealing checks passed in the recheck. Add the missing large-phase oracle case, a complete empty-output table, Write error evidence, a bounded fuzz loop and f32 round trips for every n in 1..64. No ignored test remains to enable. If a new test finds an implementation fault, keep the reproducer and report it; do not fix implementation code in this row. Files it may change: tests/sverif.rs, tools/sverif/fresh_points.py, tests/sverif/generated/fresh_points.tsv, docs/sverif/report.md.
+Limits: tests only.
+Pass when: `tools/gate.sh` exits 0 and its last line is `GATE GREEN`.
 CRITERIA:
-1. Given the C library, when a test calls `rm_czt_dtft_band_u`, `rm_czt_dtft_band_real_u` and `rm_czt_zoom_fft_u` (f64 and f32) with fresh data, then the values equal the non-`_u` function and the variances are non-negative.
-2. Given a bad `std_dev` (negative), when each of the three C functions runs, then the status is RM_CZT_STATUS_INVALID_INPUT.
-3. Given the Python package, when `frft_u`, `dtft_band_u` and `zoom_fft_u` run on fresh data, then the values equal the non-`_u` function.
-4. Given a negative `std_dev`, when each of the three Python functions runs, then `CztInvalidInputError` is raised with name `std_dev`.
+1. Given n = 4096 and 65536 with step near 1, when fresh mpmath values are replayed in tests/sverif.rs, then the phase agrees within the fixture tolerance; the generator supplies every oracle digit.
+2. Given every public transform, when an empty out and a bounded set of invalid inputs are tried, then tests/sverif.rs checks documented behavior and reports no panic; Write is tested or its lack of a callable return path is documented.
+3. Given every n in 1..64, when fractional forward and inverse transforms run for f32 and f64, then tests/sverif.rs proves each round trip within the fixture tolerance.
 
-KEY_TAIL: SVERIF-FIX-3-DOCS-PLAN-CITATIONS
-TITLE: Czt SVERIF fix 3: PLAN.md names czt_batch and the spec citations have locators
+KEY_TAIL: SVERIF-FIX-R2-3-BINDING-COMPARISONS
+TITLE: Czt SVERIF recheck fix 3: complete binding comparisons and null checks
 SIZE: m
 DEPENDS_ON: none
-TEXT: Finding F4 of docs/sverif/report.md. PLAN.md line 21 says "No batches" while `czt_batch` is public. 27 spec citations have `locator: "missing"` and `read: none`. Change the PLAN.md sentence to say that `czt_batch` repeats one transform for rows of the same length and that there is no other batch. For each citation, read the free source that AGENTS.md section 1 permits and write the locator; when a source cannot be read, leave the entry and list it in the answer. Files it may change: PLAN.md, spec/*.yaml, docs/bibliography/. Limits: documents only. Run `python3 -I tools/bibliography.py --check` and `python3 -I tools/check_specs.py`. Pass when: `tools/gate.sh` exits 0 and its last line is `GATE GREEN`.
+TEXT: The binding part of F6: D5.4, D5.6, D5.11 to D5.14, D5.16, D5.18 and D5.20. F5 is closed; retain its passing tests. Add the missing per-export C null checks, 20-point per-function comparisons and the five-surface error table. Check exact numeric equality separately from exception hierarchy and metadata. No ignored test remains to enable. Files it may change: capi/tests/, wasm/tests/, go/*_test.go, go/cgo/*_test.go, python/tests/, tools/sverif/fresh_points.py, tests/sverif/generated/fresh_points.tsv, docs/sverif/report.md.
+Limits: tests only.
+Pass when: `tools/gate.sh` exits 0 and its last line is `GATE GREEN`.
 CRITERIA:
-1. Given PLAN.md, when "Limits of the scope" is read, then it names `czt_batch` and does not say "No batches" alone.
-2. Given spec/*.yaml, when `grep -c 'locator: "missing"' spec/*.yaml` runs, then the count is lower than 27 for each citation whose source was read, and each remaining entry is named in the answer.
-3. Given the bibliography files, when `python3 -I tools/bibliography.py --check` runs, then it exits 0.
+1. Given each C export and each required nonempty buffer pointer, when that pointer is null, then capi/tests/contract.rs proves NULL_POINTER without a crash or output change.
+2. Given at least 20 fresh points per function, when C, pure Go, cgo and Python are compared with Rust in both supported types, then the binding test suites prove the required bit equality and list any discrepancy.
+3. Given NaN start, short work space where exposed, and an overflowing spiral, when C, wasm, pure Go, cgo and Python run, then their tests prove a table of matching error kinds; wrapper-managed work space is identified explicitly.
+4. Given the binding error hierarchies, when their contract tests run, then Go kind access and Python internal/null-pointer mapping match D5.11 and D5.16, or the report retains a specific failing check.
 
-KEY_TAIL: SVERIF-FIX-4-SKIPPED-CHECKS
-TITLE: Czt SVERIF fix 4: tests for the statements that the first check skipped
+KEY_TAIL: SVERIF-FIX-R2-4-TEST-AUDIT
+TITLE: Czt SVERIF recheck fix 4: finish the test evidence audit
 SIZE: m
 DEPENDS_ON: none
-TEXT: Finding F6 of docs/sverif/report.md. Add tests to tests/sverif.rs for D2.1, D2.2, D2.4, D2.7 (f32), D2.15 to D2.19, D3.1 (czt_direct, czt_batch, `_u` functions), D3.5 and D3.6 (batch and `_u`), D3.13 to D3.15, D3.17, D3.18, D3.21 and D4.1 to D4.4, D4.8, D4.12 to D4.15, D4.17 of docs/sverif/dod.md. Every reference value comes from tools/sverif/fresh_points.py (add rows for czt_direct and `_u` functions there) or from a defining sum. A test that fails is marked `#[ignore = "SVERIF F<n>: ..."]` and listed in the report. Files it may change: tests/sverif.rs, tools/sverif/fresh_points.py, tests/sverif/generated/fresh_points.tsv, docs/sverif/report.md. Limits: tests only. Pass when: `tools/gate.sh` exits 0 and its last line is `GATE GREEN`.
+TEXT: The test-audit part of F6: D7.3, D7.7, D7.8 and D7.10. D7.1 and D7.6 passed. Record tolerance sources, independent references, per-binary timing and a bounded mutation check. The fresh oracle set currently has 42 rows, below the D2 section target of 20 points per function and type. No ignored test remains to enable. Files it may change: tests/sverif.rs, tools/sverif/fresh_points.py, tests/sverif/generated/fresh_points.tsv, docs/sverif/report.md. Do not change tests/fixtures/, tests/common/ or tools/oracle/. Run any mutation experiment in an isolated copy under target/; leave tracked implementation files unchanged.
+Limits: tests only.
+Pass when: `tools/gate.sh` exits 0 and its last line is `GATE GREEN`.
 CRITERIA:
-1. Given fresh oracle rows of czt_direct and the DFT case, when `czt_direct` runs in f64 and f32, then each value is within the fixture tolerance.
-2. Given NaN and infinity in each float input of czt_direct, czt_batch and the four `_u` functions, when each runs, then it returns `InvalidInput` and leaves `out` unchanged.
-3. Given a scratch one item too short for czt_batch and each `_u` function, when each runs, then it returns `Length` with the stated minimum.
-4. Given random x, when linearity, Parseval, the impulse and the shift hold for czt, then the error is within the fixture tolerance.
-5. Given the four `_u` functions, when `std_dev` is scaled by c, then the variances scale by c squared, and the variances equal the oracle sum.
+1. Given every numeric test, when tolerances and references are audited, then docs/sverif/report.md traces each tolerance to its rule and names each independent reference and both-type test.
+2. Given fresh oracle rows, when the SVERIF suite replays them, then at least 20 points per numeric function and type are checked without fixture duplication.
+3. Given sign, grid-denominator and start/step mutations in an isolated copy, when focused tests run, then each mutation is detected or retained as a specific test gap in docs/sverif/report.md.
+4. Given each test binary, when timed in release mode, then each completes in under one minute and each new individual test completes in under five seconds.
+
+KEY_TAIL: SVERIF-FIX-R2-5-LOCAL-PACKAGE-GATE
+TITLE: Czt SVERIF recheck fix 5: run package tests with local temporary folders
+SIZE: m
+DEPENDS_ON: none
+TEXT: Finding F6, D7.11. With TMPDIR under target/sverif-tmp, the unpacked published crate inherits the enclosing checkout workspace. Cargo reports that the current package believes it is in a workspace when it is not. The required gate exits 1 before the remaining language checks. No ignored numerical test applies. Fix the package-test isolation without changing the published payload, weakening a check or using an external temporary folder. Files it may change: tools/gate.sh, tests/sverif.rs, docs/sverif/report.md.
+Pass when: `tools/gate.sh` exits 0 and its last line is `GATE GREEN`.
+CRITERIA:
+1. Given TMPDIR under target/sverif-tmp and XDG_CACHE_HOME under target/sverif-cache, when the unpacked crate is tested, then it runs as a standalone package without an enclosing-workspace error; tests/sverif.rs covers the package isolation rule.
+2. Given npm cache under target/sverif-cache/npm as well, when the full tools/gate.sh runs, then it exits 0 and its last line is GATE GREEN, with every existing check retained.
