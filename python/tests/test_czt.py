@@ -184,6 +184,24 @@ class Extensions(unittest.TestCase):
                 pyrmathczt.czt_u([1, 2, 3], bad, 0.0, 0.1, 2)
             self.assertEqual(raised.exception.name, "std_dev")
 
+    def test_u_functions_match_plain_and_reject_bad_std_dev(self) -> None:
+        x = [complex(math.sin(j) + 1, math.cos(j)) for j in range(8)]
+        real = [math.sin(j) + 1 for j in range(8)]
+        cases = [
+            (lambda s: pyrmathczt.frft_u(x, s, 0.125), pyrmathczt.frft(x, 0.125)),
+            (lambda s: pyrmathczt.dtft_band_u(x, s, 0.0, 0.05, 4),
+             pyrmathczt.dtft_band(x, 0.0, 0.05, 4)),
+            (lambda s: pyrmathczt.zoom_fft_u(real, s, 0.0, 1.0, 8.0, False, 4),
+             pyrmathczt.zoom_fft(real, 0.0, 1.0, 8.0, False, 4)),
+        ]
+        for run, plain in cases:
+            values, var = run(0.25)
+            self.assertEqual(values, plain)
+            self.assertTrue(all(v[0] >= 0.0 and v[1] >= 0.0 for v in var))
+            with self.assertRaises(pyrmathczt.CztInvalidInputError) as raised:
+                run(-1.0)
+            self.assertEqual(raised.exception.name, "std_dev")
+
     def test_amplitude_phase_flags_zero(self) -> None:
         with self.assertRaises(pyrmathczt.CztInvalidInputError):
             pyrmathczt.amplitude_phase_u(0, (0.1, 0.1, 0.0))
