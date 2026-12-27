@@ -11,3 +11,4 @@ All three isolated formula mutations were detected. All 26 release test binaries
 The report now records tolerance rules and independent references. It retains D7.3 and D7.10 policy gaps rather than claiming that local regression budgets are spec bounds or wrapper bit checks are independent algorithms.
 The gate reproduced the existing extracted-package workspace failure with local TMPDIR. Added an empty workspace only to the extracted test manifest in the gate harness; implementation and package source stay unchanged. Rerunning the full gate.
 Regeneration was byte-identical. Refined inverse oracle scaling to remain at 50 digits until serialization; corrected two audit formula descriptions. Gate retry is passing the repeated binding checks so far.
+The final 50-digit inverse oracle passes all 58 release SVERIF tests in 0.07 s. Scope validation confirms that only the permitted audit files, gate test harness, and required notes differ from the base.

@@ -412,3 +412,20 @@ The command for each was `cargo test --offline --release --test sverif <test> --
 in the isolated copy, with a separate CARGO_TARGET_DIR.
 No timeout or compilation failure was counted as a detected mutation.
 This checks three selected changes. It is not an exhaustive mutation score.
+
+### Gate test harness correction
+
+The first full gate retry passed the Rust and binding tests, then failed at
+package replay. The run-local TMPDIR was below target. Cargo treated the
+extracted package as part of the enclosing workspace and rejected its manifest.
+The gate now appends an empty workspace table to the extracted test manifest.
+This sets an independent workspace boundary for the package test.
+The tracked Cargo manifest and the packaged archive are unchanged.
+This correction runs only in the test harness. It does not skip a test.
+
+After the final inverse oracle refinement,
+`cargo test --offline --release --test sverif` passed all 58 tests in 0.07 s.
+`ruff check --config tools/lint/ruff-baseline.toml tools/sverif/fresh_points.py`
+passed. `python3 -I tools/check_fixtures.py` reported `fixtures: OK`.
+`python3 -I tools/bibliography.py --check` reported `bibliography register ok`.
+The isolated mutation results and binary timings above remain the audit evidence.
