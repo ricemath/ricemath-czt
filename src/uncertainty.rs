@@ -124,7 +124,7 @@ fn propagate<T: Float, S: Sample<T>>(
 /// items, where `n = x.len()` and `m` is the value output length.
 /// An error during variance propagation can follow a successful value transform;
 /// values may then have changed. The unchanged rule covers input errors only.
-
+///
 /// # How it fits
 /// Use this function when each sample has a known [standard uncertainty](https://en.wikipedia.org/wiki/Standard_deviation).
 /// The values are those of [`czt`]. The `variance` output tells you how much each value can vary.
@@ -172,7 +172,7 @@ pub fn czt_u<T: Float>(
 /// items, where `n = x.len()` and `m` is the value output length.
 /// An error during variance propagation can follow a successful value transform;
 /// values may then have changed. The unchanged rule covers input errors only.
-
+///
 /// # How it fits
 /// This is [`frft`] with uncertainties, as [`czt_u`] is [`czt`] with uncertainties.
 ///
@@ -215,7 +215,7 @@ pub fn frft_u<T: Float>(
 /// items, where `n = x.len()` and `m` is the value output length.
 /// An error during variance propagation can follow a successful value transform;
 /// values may then have changed. The unchanged rule covers input errors only.
-
+///
 /// # How it fits
 /// This is [`dtft_band`] with uncertainties, as [`czt_u`] is [`czt`] with uncertainties.
 ///
@@ -260,7 +260,7 @@ pub fn dtft_band_u<T: Float, S: Sample<T>>(
 /// items, where `n = x.len()` and `m` is the value output length.
 /// An error during variance propagation can follow a successful value transform;
 /// values may then have changed. The unchanged rule covers input errors only.
-
+///
 /// # How it fits
 /// This is [`zoom_fft`] with uncertainties, as [`czt_u`] is [`czt`] with uncertainties.
 ///
@@ -314,7 +314,7 @@ pub fn zoom_fft_u<T: Float>(
 /// `sqrt(variance.re + variance.im)`. No scratch is needed.
 /// For f32 and f64 inputs, computation uses f64; each returned result is
 /// rounded once to the caller's type. No published fitted coefficients are used.
-
+///
 /// # How it fits
 /// Take `value` and `variance` from one output item of [`czt_u`], [`frft_u`], [`dtft_band_u`] or [`zoom_fft_u`].
 /// The method is a first-order [propagation of uncertainty](https://en.wikipedia.org/wiki/Propagation_of_uncertainty).

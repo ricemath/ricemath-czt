@@ -45,7 +45,7 @@ fn inverse<T: Float>(value: Complex<T>) -> Result<Complex<T>, Error> {
 /// For f32, inverses, powers and sums use f32; for f64 they use f64.
 /// The factors `a` and `w` are dimensionless. Output has the sample unit.
 /// No published fitted coefficients are used.
-
+///
 /// # How it fits
 /// Use this function when the points must leave the unit circle, for example to study a decaying signal.
 /// On the unit circle, [`crate::czt_direct`] and [`crate::czt`] do the same job. See also the

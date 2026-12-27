@@ -29,16 +29,16 @@ impl<T: Float> Complex<T> {
     /// # Errors
     /// This constructor cannot fail.
     ///
+    /// # References
+    ///
+    /// Method: section `complexnew` of `docs/methods/complex.md`. Kind: definition.
+    ///
     /// # Examples
     /// ```
     /// use ricemath_czt::Complex;
     /// const Z: Complex<f32> = Complex::new(1.0, -2.0);
     /// assert_eq!((Z.re, Z.im), (1.0, -2.0));
     /// ```
-
-    /// # References
-    ///
-    /// Method: section `complexnew` of `docs/methods/complex.md`. Kind: definition.
     #[must_use]
     pub const fn new(re: T, im: T) -> Self {
         Self { re, im }

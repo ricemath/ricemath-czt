@@ -30,7 +30,7 @@ impl<T: Float> Sample<T> for T {
 /// For f32 and f64, the arithmetic and phase rules are those of [`czt`].
 /// Scratch needs `czt_scratch_len(x.len(), out.len())` complex items for
 /// nonempty output. No published fitted coefficients are used.
-
+///
 /// # How it fits
 /// This is [`czt`] with `start = 0` and `step = alpha`. At `alpha = 1/n` it is the
 /// [discrete Fourier transform](https://en.wikipedia.org/wiki/Discrete_Fourier_transform).
@@ -78,7 +78,7 @@ pub fn frft<T: Float>(
 /// to f32; the transform and final scaling use f32. For f64 they use f64.
 /// Scratch needs `czt_scratch_len(n, n)` complex items.
 /// No published fitted coefficients are used.
-
+///
 /// # How it fits
 /// This is the inverse of [`frft`] at `alpha = 1/n`. Both calls use [`czt`]. See also the
 /// [inverse discrete Fourier transform](https://en.wikipedia.org/wiki/Discrete_Fourier_transform#Inverse_transform).
@@ -136,7 +136,7 @@ pub(crate) fn count(n: usize) -> f64 {
 /// For f32 and f64, the arithmetic and phase rules are those of [`czt`].
 /// Sample conversion keeps the component bits. Output has the sample unit.
 /// No published fitted coefficients are used.
-
+///
 /// # How it fits
 /// This function accepts real samples as well as complex ones, and then calls [`czt`]. For a band in hertz,
 /// use [`crate::zoom_fft`]. The result is a sampled part of the
