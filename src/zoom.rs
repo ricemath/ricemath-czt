@@ -38,6 +38,10 @@ fn intervals(m: usize, include_high: bool) -> f64 {
 /// and `d = m` otherwise. One output is `low`. An empty output does nothing.
 /// The last output is exactly `high` if `include_high` and `m > 1`.
 ///
+/// Both endpoints and the output use the same frequency unit.
+/// The grid is computed in f64. Each output is rounded once to f32 for f32
+/// callers. The included endpoint is copied exactly. No fitted coefficients are used.
+
 /// # How it fits
 /// [`zoom_fft`] uses this same grid. Call this function to get the frequency of each output value of [`zoom_fft`]
 /// or [`crate::zoom_fft_u`], for example as the axis of a plot.
@@ -89,6 +93,10 @@ pub fn band_frequencies<T: Float>(
 /// items hold the real input as complex values. The rest is used by `czt`.
 /// The scratch content is not kept.
 ///
+/// For f32, band ratios are computed in f64 and rounded to f32 before [`czt`].
+/// For f64, ratios use f64. The transform uses the caller's type as in [`czt`].
+/// Output has the sample unit. No published fitted coefficients are used.
+
 /// # How it fits
 /// Use this function to look at a narrow band in fine detail. It turns `low`, `high` and `rate` into a
 /// `start` and a `step`, then calls [`czt`]. [`band_frequencies`] gives the frequency of each output.

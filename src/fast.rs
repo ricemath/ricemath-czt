@@ -63,6 +63,12 @@ fn square(k: usize, t: u128) -> u128 {
 /// The length is twice the smallest power of two that is at least `n + m - 1`.
 /// It is `None` when `n` or `m` is 0, or when the length does not fit in `usize`.
 ///
+/// Counts and results are in complex items, not bytes. This integer rule is
+/// the same for f32 and f64. No floating-point coefficients are used.
+///
+/// # Errors
+/// Zero counts or integer overflow return `None`.
+
 /// # How it fits
 /// Call this function before [`czt`], [`czt_batch`] and the functions built on them, to size the `scratch` slice.
 ///
@@ -95,6 +101,12 @@ pub fn czt_scratch_len(n: usize, m: usize) -> Option<usize> {
 /// `scratch` must have at least [`czt_scratch_len`]`(x.len(), out.len())` items; its content is
 /// not kept. An empty `out` is valid and does nothing.
 ///
+/// `start` and `step` are in cycles per sample. Output has the sample unit.
+/// For f32, FFT arithmetic and trigonometric functions use f32; for f64 they use f64.
+/// Phase reduction uses fixed-point integers and f64 conversion before the
+/// trigonometric argument is rounded to the caller's type.
+/// No published fitted coefficients are used.
+
 /// # How it fits
 /// This is the main function of the crate. [`czt_direct`](crate::czt_direct) gives the same values by the slow sum.
 /// Call [`czt_scratch_len`] first to size `scratch`. [`czt_batch`] does many rows at once, and
@@ -216,6 +228,10 @@ pub fn czt<T: Float>(
 /// Scratch needs `czt_scratch_len(n, m) + n + m` items for nonempty output.
 /// Each row has the same bits as [`czt`]. The kernel FFT is computed once.
 ///
+/// `start` and `step` are in cycles per sample. Output has the sample unit.
+/// The f32 and f64 arithmetic and phase rules are those of [`czt`].
+/// No published fitted coefficients are used.
+
 /// # How it fits
 /// Each row gives the same result as one call of [`czt`]. The batch is faster because it computes the
 /// kernel [FFT](https://en.wikipedia.org/wiki/Fast_Fourier_transform) once. Use [`czt_scratch_len`] to size `scratch`.

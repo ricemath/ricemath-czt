@@ -69,7 +69,9 @@ Each function returns an `int32_t`:
 The last argument `rm_czt_detail *detail` can be `NULL`. When it is not, a failed call writes the
 `kind` (the same as the status), the argument `name` and the `reason` as text with a zero end
 (cut to 31 and 63 characters). A successful call does not touch it.
-On an error `out` and `*size_out` are unchanged. The content of `scratch` is never kept.
+Input errors leave `out` and `*size_out` unchanged. For uncertainty calls,
+a later variance error can occur after values have been written.
+The content of `scratch` is never kept.
 `rm_czt_status_message(status, buffer, size)`
 writes a short text for a status into `buffer`, and returns the size that the text needs with its zero end.
 Call it with `NULL` and 0 to get the size.
@@ -98,7 +100,7 @@ Each function except the last two has an `_f32` export (for example `rm_czt_czt_
 The results have the same bits as the Rust functions. The documents of the Rust crate give the exact rules
 and the errors of each function.
 
-A bad `std_dev` (negative, not finite, or of the wrong length) gives `RM_CZT_INVALID_INPUT` or the length status,
+A bad `std_dev` (negative, not finite, or of the wrong length) gives `RM_CZT_STATUS_INVALID_INPUT` or the length status,
 and `detail.name` is `std_dev`.
 
 ## Fixture results file
