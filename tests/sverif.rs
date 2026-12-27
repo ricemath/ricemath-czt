@@ -2498,8 +2498,8 @@ with tempfile.TemporaryDirectory(prefix='czt-binding-') as temp:
     assert output[-1] == 'Go error variants passed', output[-1:]
     assert len(output) == 2*len(rows)+1, len(output)
     for i,row in enumerate(rows):
-        check(json.loads(output[2*i]),row,'Go pure',False)
-        check(json.loads(output[2*i+1]),row,'Go cgo',True)
+        check(json.loads(output[2*i],parse_int=float),row,'Go pure',False)
+        check(json.loads(output[2*i+1],parse_int=float),row,'Go cgo',True)
 print(f'{len(rows)} binding rows; Go error variants passed')
 ";
 
