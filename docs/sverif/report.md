@@ -4,11 +4,12 @@ Grade: **B**. Base commit: 60e0fc0801c34c582f103e17b408fa7eebcd610a. Date: 2026-
 
 This recheck ran after the merged fix rows. No implementation file was edited.
 The starting checkout already differed from the task base in PLAN.md and
- docs/bibliography/README.md. Those inherited edits were kept.
+docs/bibliography/README.md. Those inherited edits were kept.
 
 ## Method
 
 - `python3 -I tools/sverif/fresh_points.py --upstream-src <installed scipy directory>` regenerated the oracle file. It uses mpmath 1.3.0 at 50 digits and SciPy 1.16.3. No source text from SciPy was read.
+- The regenerated file has 42 rows, including 12 SciPy comparison rows. The D2 target of at least 20 fresh points per function and type is not met (F6).
 - Each input is dyadic and exact in f32 and f64. The generator excludes fixture inputs.
 - `cargo test --offline --test sverif` passed: 57 passed, 0 failed, 0 ignored (0.64 s before regeneration). F1, F2 and F3 were already enabled.
 - `cargo test --offline -p ricemath-czt-capi` passed: contract 5, extensions 9, fixtures 8, package_workflow 5. No test was ignored.
@@ -179,13 +180,14 @@ These are document findings; no ignored numerical test applies.
 Six new tests cover complex band, real band and zoom uncertainty in both types.
 They check plain-function values and negative std_dev errors.
 Python test `Extensions.test_u_functions_match_plain_and_reject_bad_std_dev`
-covers frft_u, dtft_band_u and zoom_fft_u in both precisions.
-The Python run result is recorded below after the gate retry.
+covers frft_u, dtft_band_u and zoom_fft_u at the default f64 precision.
+`python3 -I python/tests/test_czt.py` -> 15 tests, OK (0.054 s).
 
 ### F6 (open; grade B): incomplete checks
 
 The statements still marked SKIPPED name their remaining checks in the table.
-Numerical and binding tests from the fix rows pass. The broad coverage,
+Numerical and binding tests from the fix rows pass. The fresh-point count
+is still below the D2 section target of 20 per function and type. The broad coverage,
 mutation and documentation audits still need proof. No numerical failure was
 found, and no ignored failing test remains. Follow-up rows group the remaining
 work by numerical tests, binding tests and document/test audits.
