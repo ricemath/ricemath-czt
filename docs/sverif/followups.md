@@ -18,10 +18,9 @@ TEXT: The numerical part of F6: D2.5, D3.4, D3.20, D3.24, D4.11. The layout and 
 Limits: tests only.
 Pass when: `tools/gate.sh` exits 0 and its last line is `GATE GREEN`.
 CRITERIA:
-1. Given Complex and Float, when layout and downstream sealing checks run, then tests/sverif.rs proves the C layout and const constructor, and a downstream Float implementation fails to compile for the sealed-supertrait reason.
-2. Given n = 4096 and 65536 with step near 1, when fresh mpmath values are replayed in tests/sverif.rs, then the phase agrees within the fixture tolerance; the generator supplies every oracle digit.
-3. Given every public transform, when an empty out and a bounded set of invalid inputs are tried, then tests/sverif.rs checks documented behavior and reports no panic; Write is tested or its lack of a callable return path is documented.
-4. Given every n in 1..64, when fractional forward and inverse transforms run for f32 and f64, then tests/sverif.rs proves each round trip within the fixture tolerance.
+1. Given n = 4096 and 65536 with step near 1, when fresh mpmath values are replayed in tests/sverif.rs, then the phase agrees within the fixture tolerance; the generator supplies every oracle digit.
+2. Given every public transform, when an empty out and a bounded set of invalid inputs are tried, then tests/sverif.rs checks documented behavior and reports no panic; Write is tested or its lack of a callable return path is documented.
+3. Given every n in 1..64, when fractional forward and inverse transforms run for f32 and f64, then tests/sverif.rs proves each round trip within the fixture tolerance.
 
 KEY_TAIL: SVERIF-FIX-R2-3-BINDING-COMPARISONS
 TITLE: Czt SVERIF recheck fix 3: complete binding comparisons and null checks
@@ -34,7 +33,7 @@ CRITERIA:
 1. Given each C export and each required nonempty buffer pointer, when that pointer is null, then capi/tests/contract.rs proves NULL_POINTER without a crash or output change.
 2. Given at least 20 fresh points per function, when C, pure Go, cgo and Python are compared with Rust in both supported types, then the binding test suites prove the required bit equality and list any discrepancy.
 3. Given NaN start, short work space where exposed, and an overflowing spiral, when C, wasm, pure Go, cgo and Python run, then their tests prove a table of matching error kinds; wrapper-managed work space is identified explicitly.
-4. Given each binding error hierarchy and scratch-length boundary, when its contract tests run, then Go kind access, Python inheritance and None cases match D5.11, D5.16 (D5.17 already passes), or the report retains a specific failing check.
+4. Given the binding error hierarchies, when their contract tests run, then Go kind access and Python internal/null-pointer mapping match D5.11 and D5.16, or the report retains a specific failing check.
 
 KEY_TAIL: SVERIF-FIX-R2-4-TEST-AUDIT
 TITLE: Czt SVERIF recheck fix 4: finish the test evidence audit
@@ -44,11 +43,10 @@ TEXT: The test-audit part of F6: D7.3, D7.7, D7.8 and D7.10. D7.1 and D7.6 passe
 Limits: tests only.
 Pass when: `tools/gate.sh` exits 0 and its last line is `GATE GREEN`.
 CRITERIA:
-1. Given the original fixture generator, when it is run with output redirected to temporary storage, then its values reproduce the committed fixtures without editing tests/fixtures/.
-2. Given every numeric test, when tolerances and references are audited, then docs/sverif/report.md traces each tolerance to its rule and names each independent reference and both-type test.
-3. Given fresh oracle rows, when the SVERIF suite replays them, then at least 20 points per numeric function and type are checked without fixture duplication.
-4. Given sign, grid-denominator and start/step mutations in an isolated copy, when focused tests run, then each mutation is detected or retained as a specific test gap in docs/sverif/report.md.
-5. Given each test binary, when timed in release mode, then each completes in under one minute and each new individual test completes in under five seconds.
+1. Given every numeric test, when tolerances and references are audited, then docs/sverif/report.md traces each tolerance to its rule and names each independent reference and both-type test.
+2. Given fresh oracle rows, when the SVERIF suite replays them, then at least 20 points per numeric function and type are checked without fixture duplication.
+3. Given sign, grid-denominator and start/step mutations in an isolated copy, when focused tests run, then each mutation is detected or retained as a specific test gap in docs/sverif/report.md.
+4. Given each test binary, when timed in release mode, then each completes in under one minute and each new individual test completes in under five seconds.
 
 KEY_TAIL: SVERIF-FIX-R2-5-LOCAL-PACKAGE-GATE
 TITLE: Czt SVERIF recheck fix 5: run package tests with local temporary folders

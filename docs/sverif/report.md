@@ -112,11 +112,11 @@ Words: yes = checked and holds; no = checked and fails; SKIPPED = not checked in
 | D5.7 | yes | gate Node package run -> WASM public function coverage PASS (15 Rust functions and Complex) |
 | D5.8 | yes | gate Node package run -> WASM errors, bigint counts, instance isolation and memory release PASS; package error assertions check kind, argument and reason |
 | D5.9 | yes | gate Node package run -> WASM fixtures PASS (260 native comparisons, f32 and f64) |
-| D5.10 | SKIPPED | direct go test -count=1 ./... started offline; both-type coverage will be recorded with its result |
+| D5.10 | yes | GOTOOLCHAIN=local GOPROXY=off GOWORK=off CGO_ENABLED=1 go test -count=1 ./... -> pure Go ok (0.099 s); tests include EveryRustFunctionHasAGoFunction and both-type replay |
 | D5.11 | SKIPPED | read go/errors.go: errors.Is sentinels and typed InvalidInput, Length and Overflow errors exist; complete variant exercise is not established |
-| D5.12 | SKIPPED | direct offline Go tests retried; no 20-point per-function Rust/Go bit comparison was supplied |
-| D5.13 | SKIPPED | language coverage check passes Go exports; direct offline cgo tests retried; complete both-type per-function evidence not established |
-| D5.14 | SKIPPED | direct offline Go and cgo tests retried; no complete 20-fresh-points-per-function pure/cgo bit table was supplied |
+| D5.12 | SKIPPED | offline go test -count=1 ./... passes pure Go and cgo; fixture replay passes, but no 20-point per-function Rust/Go bit comparison was supplied |
+| D5.13 | SKIPPED | offline go test -count=1 ./... passes cgo (0.146 s), including layout and error-type tests; coverage check finds Go exports, but the full per-function F32 twin audit was not established |
+| D5.14 | SKIPPED | offline go test -count=1 ./... passes pure Go and cgo comparisons on fixture inputs; no complete 20-fresh-points-per-function bit table was supplied |
 | D5.15 | yes | python/pyrmathczt/__init__.py lists 15 names in `__all__` (the 15 of the statement) |
 | D5.16 | SKIPPED | 15 Python tests pass, including Errors.test_rust_errors and Errors.test_python_side_errors; null-pointer/internal exception mapping is not exercised |
 | D5.17 | yes | direct Python calls for (0,5), (5,0) and (2^64-1,2) returned None; Fixtures.test_scratch_len also passes |
@@ -202,6 +202,7 @@ workspace, and Cargo rejects its manifest. No implementation fault was fixed.
 - cargo-mutants 27.1.0 is installed. It was not run because implementation edits are outside this row.
 - The first gate attempt failed on the npm cache location.
 - Retry command: `npm_config_cache="$PWD/target/sverif-cache/npm" TMPDIR="$PWD/target/sverif-tmp" XDG_CACHE_HOME="$PWD/target/sverif-cache" bash tools/gate.sh` -> exit 1. It passed the wasm, Python, R, Fortran, COBOL, Java and C# checks and all workspace Rust tests. The package test then reported `current package believes it is in a workspace when it is not`. It did not reach GATE GREEN.
+- Direct offline Go tests then passed: pure Go 0.099 s, cgo 0.146 s.
 - No gate, manifest or implementation change was made to bypass this failure. The remaining gate steps did not run in that invocation.
 
 SVERIF: B 2026-12-26 60e0fc0801c34c582f103e17b408fa7eebcd610a
