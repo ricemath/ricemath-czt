@@ -2,3 +2,4 @@ I will check the scope text and citation register against permitted local source
 I will change only document content and keep source-read claims tied to evidence.
 I will run the bibliography, specification, and project gate checks.
 If a free source is absent offline, I will report the gap without inventing a locator.
+The retained PLAN.md edit is correct; the declared base still has the old sentence. Bibliography, spec, and bibliography regression checks pass. The gate is running. No cited papers exist under docs/sources/; source-read claims remain unchanged.
