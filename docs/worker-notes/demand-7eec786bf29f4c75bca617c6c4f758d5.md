@@ -10,3 +10,5 @@ The missing-oracle test failed as expected; regeneration preserved upstream rows
 Final focused suite passed: 61 tests, no ignored tests, 3.17 seconds. Workspace clippy, lint standard v1, bibliography, and generator lint passed. The gate has passed its initial checks and is continuing through the language packages.
 - 2026-12-27T01:56:46Z launcher: no commit for 60 s; 274 s elapsed. Files changed so far: docs/sverif/report.md, docs/worker-notes/demand-7eec786bf29f4c75bca617c6c4f758d5.md, tests/sverif.rs, tests/sverif/generated/fresh_points.tsv, tools/sverif/fresh_points.py.
 The full gate has passed WebAssembly, Python package, R, Fortran, COBOL, and Java checks; C# checks are running. No numerical implementation failure was found.
+C# build, API tests, and NuGet replay passed. The gate is now running workspace Rust tests; all task changes remain within the four numerical files plus the required worker note.
+Workspace Rust tests and all 61 SVERIF tests passed in the gate. Package replay failed because the selected TMPDIR put the unpacked crate inside the workspace. Retrying the unchanged gate with standard /tmp placement to remove that workspace nesting.
