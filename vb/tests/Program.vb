@@ -16,7 +16,7 @@ Module Program
         root = If(args.Length > 0, args(0), FindRoot())
         Dim tests As New List(Of KeyValuePair(Of String, Action))()
         tests.Add(New KeyValuePair(Of String, Action)("numbers only", AddressOf NumbersOnly))
-        tests.Add(New KeyValuePair(Of String, Action)("single", AddressOf SinglePrecision))
+        tests.Add(New KeyValuePair(Of String, Action)("isSingle", AddressOf SinglePrecision))
         tests.Add(New KeyValuePair(Of String, Action)("array", AddressOf ArrayForm))
         tests.Add(New KeyValuePair(Of String, Action)("structure", AddressOf StructureForm))
         tests.Add(New KeyValuePair(Of String, Action)("standard deviation", AddressOf StandardDeviation))
@@ -26,7 +26,7 @@ Module Program
         Dim failed As Integer = 0
         For Each t As KeyValuePair(Of String, Action) In tests
             Try
-                t.Value()
+                t.Value.Invoke()
                 Console.WriteLine("ok   " & t.Key)
             Catch ex As Exception
                 failed += 1
@@ -151,8 +151,8 @@ Module Program
     Private Sub Replay()
         Dim lines As String() = File.ReadAllLines(Path.Combine(root, "tests", "fixtures", "values.tsv"))
         Dim rows As Integer = 0
-        For Each single As Boolean In New Boolean() {False, True}
-            Dim epsilon As Double = Math.Pow(2, If(single, -23, -52))
+        For Each isSingle As Boolean In New Boolean() {False, True}
+            Dim epsilon As Double = Math.Pow(2, If(isSingle, -23, -52))
             For Each line As String In lines.Skip(2).Where(Function(l) l.Length > 0)
                 Dim row As String() = line.Split(ControlChars.Tab)
                 Check(row(2).Length = 0, "error rows are not replayed")
@@ -166,7 +166,7 @@ Module Program
                     Case "czt"
                         Dim x As Double() = Numbers(a(3))
                         Dim m As Integer = CInt(v(2))
-                        If single Then
+                        If isSingle Then
                             got = Flat(Spectrum.Czt(Pairs32(x), CSng(v(0)), CSng(v(1)), m))
                         Else
                             got = Flat(Spectrum.Czt(Pairs(x), v(0), v(1), m))
@@ -175,7 +175,7 @@ Module Program
                     Case "czt_spiral"
                         Dim x As Double() = Numbers(a(5))
                         Dim m As Integer = CInt(v(4))
-                        If single Then
+                        If isSingle Then
                             got = Flat(Spectrum.CztSpiral(Pairs32(x), New Complex32(CSng(v(0)), CSng(v(1))), New Complex32(CSng(v(2)), CSng(v(3))), m))
                         Else
                             got = Flat(Spectrum.CztSpiral(Pairs(x), New Complex64(v(0), v(1)), New Complex64(v(2), v(3)), m))
@@ -186,7 +186,7 @@ Module Program
                         Dim x As Double() = Enumerable.Range(0, flat2.Length \ 2).Select(Function(i) flat2(2 * i)).ToArray()
                         Dim m As Integer = CInt(v(3))
                         Dim include As Boolean = (v(4) = 1)
-                        If single Then
+                        If isSingle Then
                             got = Flat(Spectrum.ZoomFft(Narrow(x), CSng(v(0)), CSng(v(1)), CSng(v(2)), include, m))
                         Else
                             got = Flat(Spectrum.ZoomFft(x, v(0), v(1), v(2), include, m))
@@ -195,7 +195,7 @@ Module Program
                     Case "band_frequencies"
                         Dim m As Integer = CInt(v(2))
                         Dim include As Boolean = (Integer.Parse(a(3), CultureInfo.InvariantCulture) = 1)
-                        If single Then
+                        If isSingle Then
                             got = Widen(Spectrum.BandFrequencies(CSng(v(0)), CSng(v(1)), include, m))
                         Else
                             got = Spectrum.BandFrequencies(v(0), v(1), include, m)
