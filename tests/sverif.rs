@@ -70,6 +70,9 @@ fn count(n: usize) -> f64 {
 
 #[test]
 fn fresh_points_are_not_fixture_rows() {
+    for function in ["czt", "czt_spiral", "zoom_fft", "band_frequencies"] {
+        assert!(!common::rows(function).is_empty());
+    }
     let fixture = include_str!("fixtures/values.tsv");
     let mut seen = Vec::new();
     for line in FRESH.lines().skip(2) {
@@ -130,6 +133,7 @@ fn run<T: Float>(function: &str, p: &Point) -> (Vec<f64>, usize) {
             let m: usize = a[2].parse().unwrap();
             let (mut out, mut s) = (zeros(m), zeros(czt_scratch_len(x.len(), m).unwrap()));
             if function == "czt_batch" {
+                s.resize(s.len() + x.len() + m, Complex::ZERO);
                 czt_batch(&x, x.len(), num(a[0]), num(a[1]), &mut out, &mut s).unwrap();
             } else {
                 czt(&x, num(a[0]), num(a[1]), &mut out, &mut s).unwrap();
@@ -190,6 +194,14 @@ fn run<T: Float>(function: &str, p: &Point) -> (Vec<f64>, usize) {
             dtft_band(&x, num(a[0]), num(a[1]), &mut out, &mut s).unwrap();
             (flat(&out), x.len())
         }
+        _ => run_extra::<T>(function, p),
+    }
+}
+
+#[cfg(test)]
+fn run_extra<T: Float>(function: &str, p: &Point) -> (Vec<f64>, usize) {
+    let a = &p.args;
+    match function {
         "frft_inverse" => {
             let x = complex_list::<T>(a[0]);
             let mut out = zeros(x.len());
@@ -209,7 +221,7 @@ fn run<T: Float>(function: &str, p: &Point) -> (Vec<f64>, usize) {
             .unwrap();
             (vec![amp.to_f64(), phase.to_f64()], 1)
         }
-        _ => (Vec::new(), 0),
+        _ => unreachable!("unknown replay function"),
     }
 }
 
