@@ -84,6 +84,9 @@ jobs:
           mkdir -p "$package/include" "$package/lib" dist
           cp capi/include/"$LIB_HEADER" "$package/include/"
           cp LICENSE-MIT LICENSE-APACHE NOTICE "$package/"
+          cmp NOTICE "$package/NOTICE"
+          cmp LICENSE-MIT "$package/LICENSE-MIT"
+          cmp LICENSE-APACHE "$package/LICENSE-APACHE"
           cp "target/$TARGET/release/$SHARED" "$package/lib/"
           if [[ "$RUNNER_OS" != Windows || -f "target/$TARGET/release/$STATIC" ]]; then
             cp "target/$TARGET/release/$STATIC" "$package/lib/"
