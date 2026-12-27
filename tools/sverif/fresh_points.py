@@ -118,13 +118,44 @@ def arc_rows() -> None:
         (0.5, -0.9990234375, 9, 9),
         (-0.25, 0.0078125, 33, 32),
     )
-    for start, step, n, m in arcs:
+    for start, step, n, m in (
+        *arcs,
+        *(
+            (draw() / 64, draw() / 64, 3 + k % 9, 2 + k % 11)
+            for k in range(20 - len(arcs))
+        ),
+    ):
         x = signal(n)
         pts = [mp.expjpi(-2 * (mp.mpf(start) + k * mp.mpf(step))) for k in range(m)]
         out, size = total(x, pts)
         w, a = complex(mp.expjpi(-2 * step)), complex(mp.expjpi(2 * start))
         args = [start, step, m, oracle.pairs(x)]
         emit("czt", args, oracle.pairs(out), size, up_value(x, m, w, a))
+        emit("czt_batch", args, oracle.pairs(out), size)
+
+
+
+def large_phase_rows() -> None:
+    """Sparse inputs exercise large chirp phases without a quadratic oracle run."""
+    for n in (4096, 65536):
+        for step, start in (
+            (s, t)
+            for s in (1 - 2**-20, -1 + 2**-20)
+            for t in (0.3125, -0.6875, 0.125, 0.4375, -0.1875)
+        ):
+            m = 9
+            indices = [n // 2 - 1, n - 1]
+            x = signal(len(indices))
+            values = []
+            for k in range(m):
+                frequency = mp.mpf(start) + k * mp.mpf(step)
+                value = mp.fsum(
+                    mp.mpc(v) * mp.expjpi(-2 * j * frequency)
+                    for j, v in zip(indices, x, strict=True)
+                )
+                values.extend((value.real, value.imag))
+            size = float(mp.fsum(abs(mp.mpc(v)) for v in x))
+            emit("large_phase", [n, start, step, m, indices, oracle.pairs(x)], values, size)
 
 
 def spiral_rows() -> None:
@@ -137,7 +168,18 @@ def spiral_rows() -> None:
         (1 - 0.5j, 1.0625 + 0.0625j, 5, 6),
         (0.5 + 0.5j, 1.125 + 0j, 9, 3),
     )
-    for a, w, n, m in spirals:
+    for a, w, n, m in (
+        *spirals,
+        *(
+            (
+                1 + draw() / 256 + 0.25j,
+                1 + draw() / 1024 + 0.03125j,
+                3 + k % 5,
+                2 + k % 7,
+            )
+            for k in range(14)
+        ),
+    ):
         x = signal(n)
         pts = [mp.mpc(w) ** k / mp.mpc(a) for k in range(m)]
         out, size = total(x, pts)
@@ -155,7 +197,10 @@ def band_rows() -> None:
         (0.25, 0.5, 1.0, 5, 0, 7),
         (3.0, 4.0, 8.0, 1, 0, 6),
     )
-    for low, high, rate, m, last, n in bands:
+    for low, high, rate, m, last, n in (
+        *bands,
+        *((k / 32, 2 + k / 16, 8.0, 2 + k % 9, k % 2, 3 + k % 7) for k in range(14)),
+    ):
         step = (mp.mpf(high) - low) / (m - 1 if last and m > 1 else m)
         freqs = [float(low + k * step) for k in range(m)]
         emit("band_frequencies", [low, high, m, last], freqs, None)
@@ -169,13 +214,16 @@ def band_rows() -> None:
 def band_transform_rows() -> None:
     """Rows of frft and dtft_band."""
     alphas = ((0.0625, 7), (-0.9990234375, 5), (1.0, 6), (0.125, 8), (0.015625, 17))
-    for alpha, n in alphas:
+    for alpha, n in (*alphas, *((draw() / 64, 3 + k) for k in range(15))):
         x = signal(n)
         pts = [mp.expjpi(-2 * k * mp.mpf(alpha)) for k in range(n)]
         out, size = total(x, pts)
         emit("frft", [alpha, oracle.pairs(x)], oracle.pairs(out), size)
     bands = ((0.0625, 0.03125, 6, 5), (-1.0, 0.9990234375, 5, 7), (0.5, 0.0, 9, 3))
-    for start, step, n, m in bands:
+    for start, step, n, m in (
+        *bands,
+        *((draw() / 64, draw() / 64, 3 + k % 9, 2 + k % 11) for k in range(17)),
+    ):
         x = signal(n, real=True)
         pts = [mp.expjpi(-2 * (mp.mpf(start) + k * mp.mpf(step))) for k in range(m)]
         out, size = total(x, pts)
@@ -193,7 +241,13 @@ def direct_rows() -> None:
         (0.75, -0.015625, 1, 9),
         (0.3125, 0.1875, 9, 1),
     )
-    for start, step, n, m in arcs:
+    for start, step, n, m in (
+        *arcs,
+        *(
+            (draw() / 64, draw() / 64, 3 + k % 9, 2 + k % 11)
+            for k in range(20 - len(arcs))
+        ),
+    ):
         x = signal(n)
         pts = [mp.expjpi(-2 * (mp.mpf(start) + k * mp.mpf(step))) for k in range(m)]
         out, size = total(x, pts)
@@ -201,29 +255,51 @@ def direct_rows() -> None:
 
 
 def variance_rows() -> None:
-    """Rows of the variances of czt_u: sum of sigma^2 times the squared kernel."""
-    arcs = (
-        (0.0625, 0.03125, 5, 6),
-        (-0.5, 0.125, 7, 4),
-        (0.25, -0.0625, 9, 9),
-        (0.0, 0.25, 4, 8),
-    )
-    for start, step, n, m in arcs:
+    """Sum component variances with the squared real and imaginary kernels."""
+    for name in ("czt_u", "frft_u", "dtft_band_u", "zoom_fft_u"):
+        for k in range(20):
+            n, m = 3 + k % 9, 2 + k % 11
+            start, step = mp.mpf(k) / 64, mp.mpf(1 + k % 3) / 64
+            if name == "frft_u":
+                start, m = mp.mpf(0), n
+            real = name == "zoom_fft_u"
+            x = signal(n, real=real)
+            sig = [
+                complex(abs(draw()) / 32, 0 if real else abs(draw()) / 32)
+                for _ in range(n)
+            ]
+            values = []
+            for j in range(m):
+                vr = vi = cv = mp.mpf(0)
+                for i, sd in enumerate(sig):
+                    th = 2 * mp.pi * i * (start + j * step)
+                    c, sn = mp.cos(th), mp.sin(th)
+                    vr += sd.real**2 * c * c + sd.imag**2 * sn * sn
+                    vi += sd.real**2 * sn * sn + sd.imag**2 * c * c
+                    cv += (sd.imag**2 - sd.real**2) * sn * c
+                values += [vr, vi, cv]
+            size = float(mp.fsum(abs(sd) ** 2 for sd in sig)) or 1.0
+            args = [start, step, m, oracle.pairs(x), oracle.pairs(sig)]
+            pts = [mp.expjpi(-2 * (start + j * step)) for j in range(m)]
+            out, value_scale = total(x, pts)
+            emit(name, args, [*oracle.pairs(out), *values], max(size, value_scale))
+
+
+def additional_rows() -> None:
+    """Independent inverse sums and first order amplitude/phase derivatives."""
+    for k in range(20):
+        n = 2 + k
         x = signal(n)
-        sig = [complex(abs(draw()) / 32, abs(draw()) / 32) for _ in range(n)]
-        values = []
-        for k in range(m):
-            vr = vi = cv = mp.mpf(0)
-            for j, s in enumerate(sig):
-                th = 2 * mp.pi * j * (mp.mpf(start) + k * mp.mpf(step))
-                c, sn = mp.cos(th), mp.sin(th)
-                vr += s.real**2 * c * c + s.imag**2 * sn * sn
-                vi += s.real**2 * sn * sn + s.imag**2 * c * c
-                cv += (s.imag**2 - s.real**2) * sn * c
-            values += [vr, vi, cv]
-        size = float(mp.fsum(abs(s) ** 2 for s in sig)) or 1.0
-        args = [start, step, m, oracle.pairs(x), oracle.pairs(sig)]
-        emit("czt_u", args, values, size)
+        pts = [mp.expjpi(mp.mpf(2) * j / n) for j in range(n)]
+        out = [mp.fsum(mp.mpc(v) * z**i for i, v in enumerate(x)) / n for z in pts]
+        size = float(mp.fsum(abs(mp.mpc(v)) for v in x) / n)
+        emit("frft_inverse", [oracle.pairs(x)], oracle.pairs(out), size)
+        re, im = mp.mpf(2 + k) / 2, mp.mpf(k - 10) / 8
+        vr, vi, cov = mp.mpf(1) / 64, mp.mpf(1) / 32, mp.mpf(k - 10) / 2048
+        r2 = re * re + im * im
+        amplitude = mp.sqrt((re * re * vr + im * im * vi + 2 * re * im * cov) / r2)
+        phase = mp.sqrt((im * im * vr + re * re * vi - 2 * re * im * cov) / r2**2)
+        emit("amplitude_phase_u", [re, im, vr, vi, cov], [amplitude, phase], 1.0)
 
 
 def main() -> None:
@@ -239,12 +315,21 @@ def main() -> None:
             band_transform_rows,
             direct_rows,
             variance_rows,
+            additional_rows,
+            large_phase_rows,
         ):
             group()
+    # Every row has a distinct numeric input, including the band grids.
+    keys = [(r[0], flat_numbers(r[1])) for r in ROWS]
+    if len(keys) != len(set(keys)):
+        sys.exit("duplicate fresh input")
     taken = fixture_keys()
     kept = []
     for r in ROWS:
-        if (r[0], flat_numbers(r[1])) in taken:
+        if (r[0], flat_numbers(r[1])) in taken or (
+            r[0],
+            tuple(to_f32(v) for v in flat_numbers(r[1])),
+        ) in taken:
             print(f"SKIPPED row: {r[0]} equals a fixture row", file=sys.stderr)
         else:
             kept.append(r)
