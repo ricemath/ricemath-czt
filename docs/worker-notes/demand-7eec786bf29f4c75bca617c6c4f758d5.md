@@ -7,3 +7,4 @@ Run the focused verification suite and the declared gate.
 Confirmed the five numerical gaps in the current report; checked transform validation rules and found no API that returns Write.
 Added sparse large-phase oracle replay, a 15-entry empty-output table, bounded edge trials, formatter failure evidence, and both-type round trips for all lengths 1 through 64. The first oracle replay runs before generation to prove the missing-data failure.
 The missing-oracle test failed as expected; regeneration preserved upstream rows and all 61 focused tests passed in 2.36 seconds. Fixed new Rust and Python lint issues, strengthened valid fuzz trials, and documented the Write return-path limit.
+Final focused suite passed: 61 tests, no ignored tests, 3.17 seconds. Workspace clippy, lint standard v1, bibliography, and generator lint passed. The gate has passed its initial checks and is continuing through the language packages.

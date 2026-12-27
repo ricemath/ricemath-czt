@@ -249,4 +249,6 @@ It checks the scaled negative-step CZT and the forward/inverse round trip.
 It retains the existing fixture tolerance. No test is ignored.
 
 Validation: `cargo test --offline --test sverif` passed all 61 tests
-with no failure or ignore (2.36 s). Gate validation is pending.
+with no failure or ignore (3.17 s after the final test edit).
+Clippy, the lint register and the bibliography check passed.
+Gate validation is pending.
