@@ -9,3 +9,4 @@ The scope assertion prints PLAN scope PASS, and the exact missing-locator count 
 The gate passed R, Fortran, COBOL, and Java and reached C#. The source request is ready; I will finish with an explicit partial result because no paper has been read and no missing locator has been replaced.
 C# built with zero warnings and errors; the gate is still active. NEEDS_INPUT.json exists as the launcher request file and is excluded from normal git tracking. The document diff has no whitespace errors.
 C# direct tests and NuGet package replay both passed. The gate reached Rust workspace tests. No extra project files were edited to address environment setup.
+Rust workspace tests, doctests, and 72 unpacked-package tests passed. The gate reproduced the validation report, confirmed spec coverage, and began no_std tests. Citation gaps remain unchanged pending source retrieval.
