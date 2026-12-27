@@ -755,3 +755,11 @@ These results supersede the missing direct-run evidence in recheck 2.
 Both task criteria pass. The broader D6.10 and D6.12 statements remain
 SKIPPED for the explicit exclusions above. A passing subset does not close
 a broader statement.
+
+### Final gate result
+
+The unchanged project gate ran offline with isolated build caches:
+`TMPDIR=/tmp XDG_CACHE_HOME="$PWD/target/sverif-cache" npm_config_cache="$PWD/target/sverif-cache/npm" GOCACHE="$PWD/target/sverif-cache/go-build" bash tools/gate.sh`.
+It exited 0. Its last line was `GATE GREEN`.
+The packaged-crate check passed 106 tests. The final user-page check passed
+all 17 pages. No gate step was changed for this row.
