@@ -5,3 +5,4 @@ Run the declared gate and record measured results in the report.
 The base has 42 rows and accepts three per function; raised the assertion first to expose the coverage failure.
 Expanded generated inputs for 14 numeric functions and both precisions; fixed initial replay signature errors. Next verify lint, isolated mutations, and release timings.
 The new oracle has 280 rows. Stronger tests exposed missing batch scratch in the harness; corrected it without changing implementation. The first gate reached Clippy and caught helper size and unused fixture reader issues, now corrected.
+All 58 focused tests passed. Clippy rejected the unknown-function assertion; restored the prior empty-result fallback. Full gate, release binary timings, and three isolated formula mutations are running.

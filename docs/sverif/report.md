@@ -206,3 +206,41 @@ workspace, and Cargo rejects its manifest. No implementation fault was fixed.
 - No gate, manifest or implementation change was made to bypass this failure. The remaining gate steps did not run in that invocation.
 
 SVERIF: B 2026-12-26 60e0fc0801c34c582f103e17b408fa7eebcd610a
+
+## Release binary timings for the test audit
+
+Measured with `cargo test --offline --release --workspace --no-run --message-format=json`.
+Each emitted test executable then ran once with a 60 s timeout.
+Build time is excluded. Exit 0 means that all tests in the binary passed.
+
+| Binary | Seconds | Exit |
+|---|---:|---:|
+| `capi/contract` | 0.030 | 0 |
+| `capi/extensions` | 0.026 | 0 |
+| `capi/fixtures` | 0.029 | 0 |
+| `capi/package_workflow` | 0.009 | 0 |
+| `capi/ricemath_czt_capi` | 0.004 | 0 |
+| `wasm/fixture_results` | 0.090 | 0 |
+| `work/platform_alpine_emulator` | 0.014 | 0 |
+| `work/direct` | 0.010 | 0 |
+| `work/platform_binfmt_version` | 0.427 | 0 |
+| `work/nuget_workflow` | 0.007 | 0 |
+| `work/spiral` | 0.009 | 0 |
+| `work/extensions` | 0.028 | 0 |
+| `work/zoom` | 0.033 | 0 |
+| `work/missing_name` | 0.009 | 0 |
+| `work/wheel_package` | 0.006 | 0 |
+| `wasm/ricemath_czt_wasm` | 0.016 | 0 |
+| `work/fast` | 0.112 | 0 |
+| `work/language_functions` | 0.657 | 0 |
+| `work/c_release_workflow` | 0.014 | 0 |
+| `work/release_workflows` | 0.006 | 0 |
+| `work/validation_report_coverage` | 0.006 | 0 |
+| `work/coverage_excel_xll` | 0.006 | 0 |
+| `work/user_pages` | 0.148 | 0 |
+| `work/platform_workflows` | 0.111 | 0 |
+| `work/ricemath_czt` | 0.007 | 0 |
+| `work/sverif` | 0.101 | 0 |
+
+All 58 SVERIF tests also ran alone with `--exact` and a 5 s timeout.
+The slowest was `bluestein_size_boundaries_match_the_direct_sum` at 0.082 s.
