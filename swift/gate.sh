@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # Gate of the Swift package: build the C library, run the XCTest tests, then run the page example.
 set -euo pipefail
-cd "$(dirname "${BASH_SOURCE[0]}")/.."
+cd "${BASH_SOURCE[0]%/*}/.."
 
 command -v swift >/dev/null 2>&1 || { echo "SKIPPED: Swift: swift is not installed, nothing was tested"; exit 0; }
 command -v python3 >/dev/null 2>&1 || { echo "ERROR: Swift: required tool python3 is not installed"; exit 1; }

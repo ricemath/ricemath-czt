@@ -33,6 +33,17 @@ final class ErrorTests: XCTestCase {
         rejects(.length, "x") { _ = try czt(D([1, 0, 1]), step: 0.5, m: 1) }
     }
 
+    /// Given the error example of the page, then the reason is the text that the page shows.
+    func testPageErrorText() throws {
+        do {
+            _ = try czt([1, 0] as [Double], step: 2, m: 1)
+            XCTFail("no error")
+        } catch let error as CztError {
+            XCTAssertEqual("\(error.kind) \(error.argument) \(error.reason)", "invalidInput step must be from -1 to 1 cycles for each sample")
+            XCTAssertTrue(try readText("swift/README.md").contains("\(error.kind) \(error.argument) \(error.reason)"))
+        }
+    }
+
     /// Given a size that does not fit, then the scratch size is nil; a small size gives a count.
     func testScratchLen() {
         XCTAssertNil(cztScratchLen(n: Int.max, m: Int.max))
