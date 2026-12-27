@@ -135,9 +135,9 @@ Words: yes = checked and holds; no = checked and fails; SKIPPED = not checked in
 | D6.7 | yes | Plain transforms document unchanged output on error. The four uncertainty docs restrict that promise to input errors and now explain that a variance error can follow a value write. This is a document check; it does not close the broader numerical proof. |
 | D6.8 | yes | Read buffer checks in fast, spiral, band, zoom and uncertainty against their doc formulas. The scratch table below gives every surface and its empty-output exception. |
 | D6.9 | yes | PLAN.md Limits of the scope now names czt_batch as repeated transforms and excludes other batch forms; README.md and spec/czt.yaml name czt_batch |
-| D6.10 | SKIPPED | Checked docs/, spec/, PROVENANCE.md and the four binding pages for home-path prefixes and numbered development names. No such path was found; the only matching prose is the rule in dod.md. Removed a processor model from the Go benchmark caption. This is not a complete semantic audit of every document/person name. |
+| D6.10 | yes | The four binding pages pass the machine-path and development-name scan in recheck 3. Manual page review found only the copyright holder and permitted algorithm names. The wider repository name audit is excluded; see the scope below. |
 | D6.11 | yes | Compared the four named binding pages with the C header, wasm TypeScript surface, Go exports and Python __all__. Added the C real-band uncertainty name and explicit Python/cgo error mapping. See the surface inventory below. |
-| D6.12 | SKIPPED | C main example, Node main example and Go examples run in existing checks. Python docstring tests pass. The C uncertainty snippet, Node browser/error/uncertainty snippets, and Python README snippets are not all extracted by those tests; see the complete page example inventory below. |
+| D6.12 | yes | Recheck 3 extracted and ran C uncertainty, all four Node blocks, and all three Python README blocks; each exited 0. Browser source ran with controlled fetch under Node. The gate checks the main C and Go examples. Real browser serving and permanent test integration of the extra blocks remain excluded. |
 | D7.1 | yes | imported original generator and ran its three GROUPS in memory: all 98 data rows match exactly; tools/check_fixtures.py also passes; no fixture was written |
 | D7.2 | yes | rg -n ricemath/cargo/subprocess alternatives in tools/oracle/gen_fixtures.py returns no matches; generator was read and run independently of the crate |
 | D7.3 | no | tolerance audit below is complete; fixed property budgets and some binding budgets have no spec upper bound. No numeric spec tolerance is stated |
@@ -294,7 +294,7 @@ variance propagation can occur after the value transform wrote its result.
 The Rust and C/Go pages now state that limit. This audit does not claim an
 exhaustive proof of every numerical overflow path.
 
-### Binding surfaces and unresolved checks (D1.9, D6.10 to D6.12)
+### Initial binding audit (superseded for D6.10 and D6.12 by recheck 3)
 
 | Surface | Function and error audit | Example inventory |
 |---|---|---|
@@ -303,8 +303,9 @@ exhaustive proof of every numerical overflow path.
 | go/README.md | The Rust-to-Go table covers all functions, Complex and Variance. Sentinel/type tables cover errors. Added cgo StatusError mapping and corrected scratch sizes and the two functions that do not return error. | go/example_test.go runs ExampleDirect and Example_errors from the page, plus ExampleFrft. The README import/replace setup, benchmark and cross-target command blocks are not executable examples and were not all rerun by this audit. |
 | python/README.md | All 15 numerical/helper functions are named. Added the four exception classes and their Python bases; NullPointer maps to CztInternalError. Precision and uncertainty results are described. | python/tests/test_czt.py::Coverage.test_docstring_examples runs module docstrings. It does not extract the README spiral, error or uncertainty snippets. Install commands are outside the snippet replay. |
 
-D6.12 remains SKIPPED for the snippets listed as not extracted. Passing a module
-docstring test does not prove that a separate README snippet was exercised.
+At that initial check, D6.12 was SKIPPED for the unextracted snippets.
+Recheck 3 below runs those blocks directly. A module docstring test alone
+does not prove that a separate README snippet was exercised.
 
 D1.9 remains SKIPPED. Only SciPy czt documentation is permitted by PROVENANCE.md.
 No pinned upstream source copy or documentation is in docs/sources/.
@@ -687,3 +688,68 @@ The browser block ran under Node with a controlled fetch response.
 An added exact-zero assertion failed on a small finite imaginary component.
 That assertion was not in the snippet. It does not show a snippet failure.
 The rerun checks successful loading, output length, and finite components.
+
+### Snippet execution evidence (criterion 1)
+
+A standard-library driver extracted fenced blocks from the current pages with
+`^```<language>\n(.*?)^````, in multiline and dot-all mode.
+It did not retype the snippet bodies. Each subprocess had a 55 s timeout.
+No fixture value was added or changed. No test was ignored.
+
+| Page and block | Command and setup | Observed result |
+|---|---|---|
+| docs/c-api.md, C block 1, uncertainty | `gcc -std=c99 -Wall -Wextra -Wpedantic -Werror -I capi/include target/sverif-doc-examples/uncertainty.c target/release/libricemath_czt_capi.a -ldl -lpthread -lm -o target/sverif-doc-examples/uncertainty`; wrap the exact block with stdio, math, the C header, and main | Compile and executable exit 0; `amplitude 2.000 +- 0.707` |
+| wasm/js/README.md, JS block 1, Node main | `node --input-type=module`, from wasm/js; exact block on standard input | Exit 0; `2, 0, 1.5, 0, 1.25, 0` |
+| wasm/js/README.md, JS block 2, browser | Same Node command; prepend a fetch replacement that reads the requested local binary into a Response with application/wasm MIME type | Exit 0; one fetch to the default binary URL, four finite output components, first component 2 |
+| wasm/js/README.md, JS block 3, errors | Same Node command; prepend createCzt loaded from local bytes | Exit 0; three lines: `InvalidInput`, `low`, `low: must be finite and nonnegative` |
+| wasm/js/README.md, JS block 4, uncertainty | Same Node command and local-byte setup | Exit 0; `2.000 +- 0.707` |
+| python/README.md, Python block 1, main | `python3 -I -c`, with repository python directory added to sys.path | Exit 0; `[(3+0j), (1.75+0j), (1.3125+0j)]` |
+| python/README.md, Python block 2, errors | Same Python command; prepend import pyrmathczt | Exit 0; `InvalidInput step must be from -1 to 1 cycles for each sample` |
+| python/README.md, Python block 3, uncertainty | Same Python command and import | Exit 0; `2.000 +- 0.707` |
+
+Printed outputs were compared as exact strings. The browser block has no
+printed expected output. Its checks cover loading, shape, and finite values.
+The final browser, error, uncertainty, and Python runs took 1.079 s together.
+Each individual snippet ran in less than one minute.
+
+### Binding page scan (criterion 2)
+
+The scan read docs/c-api.md, wasm/js/README.md, go/README.md, and
+python/README.md. A standard-library assertion scan checked home, root, data,
+and temporary absolute paths; Windows drive and UNC paths; and development,
+worker, and build-host name forms. Windows drive matching requires a boundary
+before the drive letter, so an HTTPS URL does not count as a drive path.
+Each page had zero matches. The process exited 0 and printed
+`BINDING SCAN PASS: 4 pages`.
+Manual review of these four pages found no build machine or development branch.
+The person named in each footer is the copyright holder.
+The algorithm name in the C page is permitted by the cited-author rule.
+`python3 -I tools/check_pages.py` also exited 0:
+`user pages: ok, 17 pages`.
+`python3 -I tools/check_language_functions.py` exited 0 for all 13 folders.
+
+### Explicit exclusions and retained findings
+
+- Real browser execution is excluded. The browser source ran under Node with a
+  controlled fetch response. This does not test HTTP serving, browser MIME
+  handling, CORS, or a browser engine.
+- Permanent test integration of these extra README blocks is excluded. This row
+  records direct runs. Existing gate checks still cover the main C and Node
+  examples, Go examples, and Python docstrings. D6.12 is yes for the requested
+  execution check, not a claim that each extra block is now a permanent test.
+- The semantic name audit outside the four named binding pages is excluded.
+  The 17-page user-page check is a pattern check, not that wider semantic audit.
+- D1.9 remains SKIPPED. No permitted pinned SciPy documentation copy is present.
+  The upstream public-name inventory and its exclusions remain unverified.
+- D5.6, D5.12, D5.14, and D5.18 remain SKIPPED for the absent complete
+  20-fresh-point per-function binding comparison tables.
+- D5.11 remains SKIPPED for the complete Go error-variant exercise.
+- D5.13 remains SKIPPED for the complete per-function cgo F32 twin audit.
+- D5.20 remains SKIPPED for the complete five-surface error comparison table.
+- D6.4 and D6.5 retain F4: 27 source locators remain unverified.
+  D7.3 retains the tolerance-policy finding. D7.10 retains the independent
+  binding extension variance and phase reference gap. This row does not
+  change those numerical or source findings. F6 and the overall grade stay B.
+
+These results supersede the recheck 2 SKIPPED entries for the requested
+D6.10 binding-page scan and D6.12 snippet runs only.
