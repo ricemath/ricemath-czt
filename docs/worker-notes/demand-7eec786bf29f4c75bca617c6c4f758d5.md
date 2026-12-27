@@ -19,3 +19,4 @@ Go formatting, static analysis, race tests, and benchmark checks passed with zer
 Go cross builds passed. Ada tools and warning-clean build passed; Ada formatting and remaining gate checks are running.
 Ada formatting and static checks passed. SPARK proof generation is running in the unchanged gate; no further task edits are needed except final evidence.
 All six SPARK checks were proved and all 20 Ada tests passed. XLL build and analysis passed; Wine reported a long socket path while starting its harness. Waiting for the harness result.
+Final result: the unchanged full gate exited 0 with last line GATE GREEN using TMPDIR=/tmp and local caches. XLL and MATLAB checks passed. All requested numerical tests and generated rows are written; no implementation fault was found or fixed.

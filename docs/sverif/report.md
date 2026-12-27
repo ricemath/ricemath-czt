@@ -253,4 +253,8 @@ with no failure or ignore (3.17 s after the final test edit).
 Clippy, the lint register and the bibliography check passed.
 The first gate reached package replay after all workspace tests passed.
 It failed because TMPDIR put the unpacked crate inside the workspace.
-The unchanged gate is being retried with TMPDIR=/tmp.
+The unchanged gate then passed with TMPDIR=/tmp:
+`TMPDIR=/tmp XDG_CACHE_HOME="$PWD/target/sverif-cache" npm_config_cache="$PWD/target/sverif-cache/npm" GOCACHE="$PWD/target/sverif-cache/go-build" bash tools/gate.sh`
+exited 0. Its last line was `GATE GREEN`.
+The external temporary directory also let all 102 packaged-crate tests pass.
+No gate check was changed or skipped for this row.
