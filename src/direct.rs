@@ -23,7 +23,7 @@ fn unit<T: Float>(turns: T) -> Complex<T> {
 ///
 /// # Errors
 /// [`Error::Length`] when `x` is empty; [`Error::InvalidInput`] when `x`, `start` or `step` is not finite, or
-/// when `start` or `step` is outside `-1..=1`. `out` is then unchanged.
+/// when `start` or `step` is outside `-1..=1`; [`Error::Overflow`] when a sum is not finite. `out` is then unchanged.
 ///
 /// # References
 ///
@@ -69,8 +69,7 @@ pub fn czt_direct<T: Float>(
             });
         }
     }
-    let mut k = T::ZERO;
-    for slot in out.iter_mut() {
+    let sum_at = |k: T| {
         let frequency = start + k * step;
         let mut sum = Complex::ZERO;
         let mut n = T::ZERO;
@@ -78,7 +77,22 @@ pub fn czt_direct<T: Float>(
             sum = sum + value * unit(n * frequency);
             n = n + T::ONE;
         }
-        *slot = sum;
+        sum
+    };
+    // First pass: find a non-finite sum before `out` is written.
+    let mut k = T::ZERO;
+    for _ in 0..out.len() {
+        let sum = sum_at(k);
+        if !(sum.re.is_finite() && sum.im.is_finite()) {
+            return Err(Error::Overflow {
+                function: "czt_direct",
+            });
+        }
+        k = k + T::ONE;
+    }
+    let mut k = T::ZERO;
+    for slot in out.iter_mut() {
+        *slot = sum_at(k);
         k = k + T::ONE;
     }
     Ok(())

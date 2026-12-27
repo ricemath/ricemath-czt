@@ -511,7 +511,6 @@ fn large_sums_that_fit_are_right() {
 }
 
 #[test]
-#[ignore = "SVERIF F1: czt of f32 samples whose sum leaves the f32 range returns Ok with NaN, not Overflow"]
 fn f1_czt_f32_sum_out_of_range_is_overflow() {
     let x = vec![Complex::new(1.0e36_f32, 0.0); 1000];
     let (mut out, mut s) = (zeros::<f32>(4), zeros::<f32>(4096));
@@ -525,7 +524,6 @@ fn f1_czt_f32_sum_out_of_range_is_overflow() {
 }
 
 #[test]
-#[ignore = "SVERIF F2: czt of [MAX, MAX] returns Ok with a non-finite value, not Overflow"]
 fn f2_czt_max_samples_overflow() {
     let big = vec![Complex::new(f64::MAX, 0.0); 2];
     let (mut o, mut s) = (zeros::<f64>(2), zeros::<f64>(64));
@@ -539,7 +537,6 @@ fn f2_czt_max_samples_overflow() {
 }
 
 #[test]
-#[ignore = "SVERIF F3: czt_direct of [MAX, MAX] returns Ok with a non-finite value, not Overflow"]
 fn f3_czt_direct_max_samples_overflow() {
     let big = vec![Complex::new(f64::MAX, 0.0); 2];
     let mut o = zeros::<f64>(2);
