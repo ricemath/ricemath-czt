@@ -136,11 +136,11 @@ class Errors(unittest.TestCase):
 
     def test_null_pointer_and_internal_mapping(self) -> None:
         """Given status 4 or 5 from C, then the exception is CztInternalError with that kind."""
-        detail = pyrmathczt._Detail()  # noqa: SLF001
+        detail = pyrmathczt._Detail()
         for status, kind in ((1, "InvalidInput"), (2, "Length"), (3, "Overflow"),
                              (4, "NullPointer"), (5, "Internal"), (99, "Internal")):
             with self.assertRaises(pyrmathczt.CztError) as caught:
-                pyrmathczt._raise(status, detail)  # noqa: SLF001
+                pyrmathczt._raise(status, detail)
             self.assertEqual(caught.exception.kind, kind)
             if status >= 4:
                 self.assertIsInstance(caught.exception, pyrmathczt.CztInternalError)
