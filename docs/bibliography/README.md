@@ -38,3 +38,26 @@ Owner decision of 2026-12-25. Use only public academic papers, government public
 whose licence fits MIT OR Apache-2.0. Do not read or use a paid standard, a draft or a copy of one. A function
 whose only named source is a paid standard stays in the gap list with the reason
 "only a paid standard; closed by the owner's decision of 2026-12-25". No such function exists in this crate now.
+
+## Spec citation gaps
+
+The offline checkout has no copies of the three papers in `works.toml`.
+Keep `read: none` and `locator: "missing"` until a permitted source is read.
+A title, DOI, or page range alone does not prove that a formula was checked.
+
+The eight specs have 27 missing locators:
+
+| Spec | Entries that remain unread |
+|---|---|
+| `spec/band_frequencies.yaml` | The entry that names no source. |
+| `spec/complex.yaml` | The entry that names no source. |
+| `spec/czt.yaml` | Rabiner, Schafer and Rader 1969; Bluestein 1970; Bailey and Swarztrauber 1991; Wikipedia, Bluestein's FFT algorithm. |
+| `spec/czt_direct.yaml` | The same three papers; Wikipedia, Chirp Z-transform. |
+| `spec/czt_spiral.yaml` | The same three papers; Wikipedia, Z-transform. |
+| `spec/frft.yaml` | The same three papers; Wikipedia, Discrete Fourier transform; Wikipedia, Discrete-time Fourier transform. |
+| `spec/uncertainty.yaml` | The same three papers; Wikipedia, Propagation of uncertainty. |
+| `spec/zoom_fft.yaml` | The same three papers; Wikipedia, Bluestein's FFT algorithm. |
+
+The source rule does not permit the cited Wikipedia pages. Leave their entries
+unread. The two entries that name no source also stay unchanged. Do not invent
+an external citation for them.

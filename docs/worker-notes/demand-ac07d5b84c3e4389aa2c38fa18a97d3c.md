@@ -3,3 +3,4 @@ I will change only document content and keep source-read claims tied to evidence
 I will run the bibliography, specification, and project gate checks.
 If a free source is absent offline, I will report the gap without inventing a locator.
 The retained PLAN.md edit is correct; the declared base still has the old sentence. Bibliography, spec, and bibliography regression checks pass. The gate is running. No cited papers exist under docs/sources/; source-read claims remain unchanged.
+The exact count is 27 missing locators. I documented every remaining entry in the source-register README and requested two paper sources in one offline fetch record. Wikipedia sources are outside the permitted source classes. No locator was guessed.
