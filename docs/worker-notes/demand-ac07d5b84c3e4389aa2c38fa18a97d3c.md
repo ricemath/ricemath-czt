@@ -13,3 +13,4 @@ Rust workspace tests, doctests, and 72 unpacked-package tests passed. The gate r
 The gate passed no_std tests, warning-free Rust docs, the microcontroller build, and all 180 Perl tests. It reached Excel lint and type checks. The only planned follow-up is to read fetched source text and fill supported locators.
 All 28 Excel tests passed; its build and lint checks passed. Go lint reports zero issues, and the gate is running Go race tests. The document edits and source request are ready for the next run.
 Go race tests and benchmark smoke runs passed. Cross builds remain active without new output. No failing source or document check requires an implementation change.
+Go cross builds passed. Ada built with warnings treated as errors and passed its formatting check; gnatcheck is running. I am waiting for the gate result before ending the run.
