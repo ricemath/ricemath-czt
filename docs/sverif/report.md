@@ -337,7 +337,18 @@ The packaged crate passed 100 tests. Ada proved six checks and passed 20 tests.
 XLL replayed 98 rows with no differences and the harness reported zero failures.
 The gate passed the MATLAB/Octave checks too. No gate or manifest was changed.
 
-D6.4 and D6.5 remain open pending source text. The combined input request
-uses the two DOIs already in works.toml and the permitted pinned czt docs.
+D6.4 and D6.5 remain open pending source text. The missing inputs are the
+paper texts named in works.toml and the permitted pinned czt docs.
 A DOI landing page alone is not enough: the public paper text is required
 before any equation/page locator or read status can change.
+
+### Gate retry: C# compiler output
+
+The later gate failure reported a read-only filesystem when the C# compiler
+wrote the XML documentation file under target/csharp/obj/.
+A fresh rebuild did not reproduce that error.
+csharp/Directory.Build.props now sets UseSharedCompilation to false.
+Each build starts its compiler in the current process filesystem context.
+It does not use a shared compiler process to write the output files.
+XML documentation, warnings as errors and all gate checks remain enabled.
+The earlier statement that no manifest changed applies to the first recheck.
