@@ -675,3 +675,15 @@ The grade is the lowest grade of the open findings (F4 and F6, both B).
 Follow-up rows with KEY_TAIL `SVERIF-FIX-R3-<n>-...` are in docs/sverif/followups.md.
 
 SVERIF: B 2026-12-26 3b7e13d7941ac8312694defa2d3da40b27bac932
+
+## Recheck 3: binding examples and exclusions
+
+This check uses task base 0b42d1859456b46df974aa7a0b490604df538ffc.
+No binding example or implementation was changed.
+The C uncertainty block compiled with C99 and warnings as errors.
+It exited 0 and printed `amplitude 2.000 +- 0.707`.
+The Node main block exited 0 and matched its documented output.
+The browser block ran under Node with a controlled fetch response.
+An added exact-zero assertion failed on a small finite imaginary component.
+That assertion was not in the snippet. It does not show a snippet failure.
+The rerun checks successful loading, output length, and finite components.
