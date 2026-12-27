@@ -8,7 +8,8 @@ mod common;
 
 use ricemath_czt::{
     Complex, Error, Float, Variance, amplitude_phase_u, band_frequencies, czt, czt_batch,
-    czt_direct, czt_scratch_len, czt_spiral, czt_u, dtft_band, frft, frft_inverse, zoom_fft,
+    czt_direct, czt_scratch_len, czt_spiral, czt_u, dtft_band, dtft_band_u, frft, frft_inverse,
+    frft_u, zoom_fft, zoom_fft_u,
 };
 
 #[cfg(test)]
@@ -109,6 +110,13 @@ fn run<T: Float>(function: &str, p: &Point) -> (Vec<f64>, usize) {
             let m: usize = a[2].parse().unwrap();
             let (mut out, mut s) = (zeros(m), zeros(czt_scratch_len(x.len(), m).unwrap()));
             czt(&x, num(a[0]), num(a[1]), &mut out, &mut s).unwrap();
+            (flat(&out), x.len())
+        }
+        "czt_direct" => {
+            let x = complex_list::<T>(a[3]);
+            let m: usize = a[2].parse().unwrap();
+            let mut out = zeros(m);
+            czt_direct(&x, num(a[0]), num(a[1]), &mut out).unwrap();
             (flat(&out), x.len())
         }
         "czt_spiral" => {
@@ -511,7 +519,6 @@ fn large_sums_that_fit_are_right() {
 }
 
 #[test]
-#[ignore = "SVERIF F1: czt of f32 samples whose sum leaves the f32 range returns Ok with NaN, not Overflow"]
 fn f1_czt_f32_sum_out_of_range_is_overflow() {
     let x = vec![Complex::new(1.0e36_f32, 0.0); 1000];
     let (mut out, mut s) = (zeros::<f32>(4), zeros::<f32>(4096));
@@ -525,7 +532,6 @@ fn f1_czt_f32_sum_out_of_range_is_overflow() {
 }
 
 #[test]
-#[ignore = "SVERIF F2: czt of [MAX, MAX] returns Ok with a non-finite value, not Overflow"]
 fn f2_czt_max_samples_overflow() {
     let big = vec![Complex::new(f64::MAX, 0.0); 2];
     let (mut o, mut s) = (zeros::<f64>(2), zeros::<f64>(64));
@@ -539,7 +545,6 @@ fn f2_czt_max_samples_overflow() {
 }
 
 #[test]
-#[ignore = "SVERIF F3: czt_direct of [MAX, MAX] returns Ok with a non-finite value, not Overflow"]
 fn f3_czt_direct_max_samples_overflow() {
     let big = vec![Complex::new(f64::MAX, 0.0); 2];
     let mut o = zeros::<f64>(2);
@@ -818,4 +823,1035 @@ fn error_display_names_the_parts() {
             .unwrap()
             .contains("czt_spiral")
     );
+}
+
+// ---- Finding F6: the statements that the first check skipped ----
+
+#[test]
+fn fresh_points_czt_direct() {
+    replay::<f64>("czt_direct");
+    replay::<f32>("czt_direct");
+}
+
+/// D2.4: czt with n and m unequal (m < n, m > n, 1 and 9) on the rows of `czt_direct`.
+#[test]
+fn fresh_points_czt_direct_rows_through_czt() {
+    for p in points("czt_direct") {
+        let (got, n) = run::<f64>("czt", &p);
+        close::<f64>(&got, &p.oracle, n + 2, p.scale, "czt on a direct row");
+        let (got, n) = run::<f32>("czt", &p);
+        close::<f32>(&got, &p.oracle, n + 2, p.scale, "czt32 on a direct row");
+    }
+}
+
+/// The defining sum in f64 with exact reduction of the phase: flat re, im per output.
+#[cfg(test)]
+fn defining(x: &[Complex<f64>], start: f64, step: f64, m: usize) -> (Vec<f64>, f64) {
+    let scale: f64 = x.iter().map(|v| v.re.hypot(v.im)).sum();
+    let mut out = Vec::new();
+    for k in 0..m {
+        let f = start + count(k) * step;
+        let (mut re, mut im) = (0.0, 0.0);
+        for (n, v) in x.iter().enumerate() {
+            let phase = (count(n) * f).fract();
+            let (s, c) = (-2.0 * core::f64::consts::PI * phase).sin_cos();
+            re += v.re * c - v.im * s;
+            im += v.re * s + v.im * c;
+        }
+        out.extend([re, im]);
+    }
+    (out, scale.max(1.0))
+}
+
+#[test]
+fn direct_dft_case_n_1_to_40() {
+    for n in 1..=40_usize {
+        let x = ramp::<f64>(n);
+        let mut out = zeros::<f64>(n);
+        czt_direct(&x, 0.0, 1.0 / count(n), &mut out).unwrap();
+        let (want, scale) = defining(&x, 0.0, 1.0 / count(n), n);
+        close::<f64>(&flat(&out), &want, n, scale, "dft case");
+    }
+}
+
+#[test]
+fn czt_unequal_and_large_shapes_match_the_defining_sum() {
+    for (n, m) in [(5, 17), (17, 5), (64, 64), (65, 64), (1, 1), (1, 9), (9, 1)] {
+        let x = ramp::<f64>(n);
+        let got = run_czt(&x, -0.3, 0.0171, m).unwrap();
+        let (want, scale) = defining(&x, -0.3, 0.0171, m);
+        close::<f64>(&flat(&got), &want, n + m, scale, "czt shape");
+    }
+}
+
+#[cfg(test)]
+fn batch_bits<T: Float>() {
+    let x = ramp::<T>(12);
+    let (mut out, mut s) = (zeros::<T>(15), zeros::<T>(512));
+    let (start, step) = (T::from_f64(0.125), T::from_f64(0.0625));
+    czt_batch(&x, 4, start, step, &mut out, &mut s).unwrap();
+    for r in 0..3 {
+        let row = run_czt(&x[4 * r..4 * r + 4], start, step, 5).unwrap();
+        assert_eq!(flat(&row), flat(&out[5 * r..5 * r + 5]), "row {r}");
+        let same = row.iter().zip(&out[5 * r..]).all(|(a, b)| {
+            a.re.to_f64().to_bits() == b.re.to_f64().to_bits()
+                && a.im.to_f64().to_bits() == b.im.to_f64().to_bits()
+        });
+        assert!(same, "row {r}");
+    }
+}
+
+#[test]
+fn batch_rows_have_the_bits_of_czt_f64_and_f32() {
+    batch_bits::<f64>();
+    batch_bits::<f32>();
+}
+
+#[cfg(test)]
+fn frft_inverse_checks<T: Float>() {
+    for n in [4_usize, 7, 16, 33] {
+        let x = ramp::<T>(n);
+        let len = czt_scratch_len(n, n).unwrap();
+        let mut inv = zeros::<T>(n);
+        frft_inverse(&x, &mut inv, &mut zeros(4 * len)).unwrap();
+        let by_czt = {
+            let mut o = zeros::<T>(n);
+            czt(
+                &x,
+                T::ZERO,
+                T::from_f64(-1.0 / count(n)),
+                &mut o,
+                &mut zeros(len),
+            )
+            .unwrap();
+            flat(&o).iter().map(|v| v / count(n)).collect::<Vec<f64>>()
+        };
+        close::<T>(&flat(&inv), &by_czt, n + 2, 2.0, "frft_inverse vs czt");
+        let mut fwd = zeros::<T>(n);
+        frft(&x, T::from_f64(1.0 / count(n)), &mut fwd, &mut zeros(len)).unwrap();
+        let mut back = zeros::<T>(n);
+        frft_inverse(&fwd, &mut back, &mut zeros(4 * len)).unwrap();
+        close::<T>(&flat(&back), &flat(&x), n + 2, 2.0, "round trip");
+    }
+}
+
+#[test]
+fn frft_inverse_equals_czt_and_round_trips() {
+    frft_inverse_checks::<f64>();
+    frft_inverse_checks::<f32>();
+}
+
+#[test]
+fn dtft_band_complex_samples_match_the_defining_sum() {
+    for n in [3_usize, 9, 20] {
+        let x = ramp::<f64>(n);
+        let mut out = zeros::<f64>(6);
+        let mut s = zeros::<f64>(n + czt_scratch_len(n, 6).unwrap());
+        dtft_band(&x, 0.0625, -0.03125, &mut out, &mut s).unwrap();
+        let (want, scale) = defining(&x, 0.0625, -0.03125, 6);
+        close::<f64>(&flat(&out), &want, n, scale, "dtft_band complex");
+    }
+}
+
+/// The result of one call of a function with its output buffers.
+#[cfg(test)]
+struct Call<T: Float> {
+    result: Result<(), Error>,
+    unchanged: bool,
+    out: Vec<Complex<T>>,
+    var: Vec<Variance<T>>,
+}
+
+#[cfg(test)]
+fn sentinel<T: Float>() -> (Complex<T>, Variance<T>) {
+    let v = T::from_f64(7.5);
+    (
+        Complex::new(v, v),
+        Variance {
+            re: v,
+            im: v,
+            cov: v,
+        },
+    )
+}
+
+#[cfg(test)]
+fn finish<T: Float>(
+    result: Result<(), Error>,
+    out: Vec<Complex<T>>,
+    var: Vec<Variance<T>>,
+) -> Call<T> {
+    let (so, sv) = sentinel::<T>();
+    let unchanged = out.iter().all(|v| *v == so) && var.iter().all(|v| *v == sv);
+    Call {
+        result,
+        unchanged,
+        out,
+        var,
+    }
+}
+
+#[cfg(test)]
+type Buffers<T> = (Vec<Complex<T>>, Vec<Variance<T>>, Vec<Complex<T>>);
+
+#[cfg(test)]
+fn buffers<T: Float>(m: usize) -> Buffers<T> {
+    let (so, sv) = sentinel::<T>();
+    (vec![so; m], vec![sv; m], zeros(512))
+}
+
+type CallFn<T> = fn(&[Complex<T>], &[Complex<T>], [T; 3], usize) -> Call<T>;
+
+#[cfg(test)]
+fn call_direct<T: Float>(x: &[Complex<T>], _sd: &[Complex<T>], p: [T; 3], m: usize) -> Call<T> {
+    let (mut out, var, _) = buffers::<T>(m);
+    let r = czt_direct(x, p[0], p[1], &mut out);
+    finish(r, out, var[..0].to_vec())
+}
+
+#[cfg(test)]
+fn call_batch<T: Float>(x: &[Complex<T>], _sd: &[Complex<T>], p: [T; 3], m: usize) -> Call<T> {
+    let (mut out, var, mut s) = buffers::<T>(m * (x.len() / 2));
+    let r = czt_batch(x, 2, p[0], p[1], &mut out, &mut s);
+    finish(r, out, var[..0].to_vec())
+}
+
+#[cfg(test)]
+fn call_czt_u<T: Float>(x: &[Complex<T>], sd: &[Complex<T>], p: [T; 3], m: usize) -> Call<T> {
+    let (mut out, mut var, mut s) = buffers::<T>(m);
+    let r = czt_u(x, sd, p[0], p[1], &mut out, &mut var, &mut s);
+    finish(r, out, var)
+}
+
+#[cfg(test)]
+fn call_frft_u<T: Float>(x: &[Complex<T>], sd: &[Complex<T>], p: [T; 3], _m: usize) -> Call<T> {
+    let (mut out, mut var, mut s) = buffers::<T>(x.len());
+    let r = frft_u(x, sd, p[0], &mut out, &mut var, &mut s);
+    finish(r, out, var)
+}
+
+#[cfg(test)]
+fn call_dtft_u<T: Float>(x: &[Complex<T>], sd: &[Complex<T>], p: [T; 3], m: usize) -> Call<T> {
+    let (mut out, mut var, mut s) = buffers::<T>(m);
+    let xr: Vec<T> = x.iter().map(|v| v.re).collect();
+    let sr: Vec<T> = sd.iter().map(|v| v.re).collect();
+    let r = dtft_band_u(&xr, &sr, p[0], p[1], &mut out, &mut var, &mut s);
+    finish(r, out, var)
+}
+
+#[cfg(test)]
+fn call_zoom_u<T: Float>(x: &[Complex<T>], sd: &[Complex<T>], p: [T; 3], m: usize) -> Call<T> {
+    let (mut out, mut var, mut s) = buffers::<T>(m);
+    let xr: Vec<T> = x.iter().map(|v| v.re).collect();
+    let sr: Vec<T> = sd.iter().map(|v| v.re).collect();
+    let r = zoom_fft_u(
+        &xr,
+        &sr,
+        p[0],
+        p[1],
+        p[2],
+        true,
+        (&mut out, &mut var),
+        &mut s,
+    );
+    finish(r, out, var)
+}
+
+/// Name, function, its float parameters, uses `std_dev`, real samples only.
+#[cfg(test)]
+type Entry<T> = (&'static str, CallFn<T>, [T; 3], usize, bool, bool);
+
+#[cfg(test)]
+fn table<T: Float>() -> Vec<Entry<T>> {
+    let z = T::ZERO;
+    let h = T::from_f64;
+    vec![
+        (
+            "czt_direct",
+            call_direct::<T>,
+            [h(0.1), h(0.05), z],
+            2,
+            false,
+            false,
+        ),
+        (
+            "czt_batch",
+            call_batch::<T>,
+            [h(0.1), h(0.05), z],
+            2,
+            false,
+            false,
+        ),
+        (
+            "czt_u",
+            call_czt_u::<T>,
+            [h(0.1), h(0.05), z],
+            2,
+            true,
+            false,
+        ),
+        ("frft_u", call_frft_u::<T>, [h(0.1), z, z], 1, true, false),
+        (
+            "dtft_band_u",
+            call_dtft_u::<T>,
+            [h(0.1), h(0.05), z],
+            2,
+            true,
+            true,
+        ),
+        (
+            "zoom_fft_u",
+            call_zoom_u::<T>,
+            [h(1.0), h(4.0), h(16.0)],
+            3,
+            true,
+            true,
+        ),
+    ]
+}
+
+type Case<T> = (String, Vec<Complex<T>>, Vec<Complex<T>>, [T; 3]);
+
+#[cfg(test)]
+fn non_finite_new_functions<T: Float>() {
+    let x = ramp::<T>(4);
+    let sd = vec![Complex::new(T::from_f64(0.25), T::from_f64(0.25)); 4];
+    for bad in [f64::NAN, f64::INFINITY, f64::NEG_INFINITY] {
+        let bad = T::from_f64(bad);
+        for (name, f, params, used, uses_sd, real) in table::<T>() {
+            let good = f(&x, &sd, params, 3);
+            assert!(good.result.is_ok(), "{name} good {:?}", good.result);
+            let mut cases: Vec<Case<T>> = Vec::new();
+            for j in 0..4 {
+                let mut bx = x.clone();
+                bx[j].re = bad;
+                cases.push((format!("x[{j}].re"), bx, sd.clone(), params));
+                if !real {
+                    let mut bx = x.clone();
+                    bx[j].im = bad;
+                    cases.push((format!("x[{j}].im"), bx, sd.clone(), params));
+                }
+            }
+            if uses_sd {
+                let mut b = sd.clone();
+                b[1].re = bad;
+                cases.push(("std_dev.re".into(), x.clone(), b, params));
+                if !real {
+                    let mut b = sd.clone();
+                    b[2].im = bad;
+                    cases.push(("std_dev.im".into(), x.clone(), b, params));
+                }
+            }
+            for i in 0..used {
+                let mut q = params;
+                q[i] = bad;
+                cases.push((format!("param {i}"), x.clone(), sd.clone(), q));
+            }
+            for (what, bx, bsd, q) in cases {
+                let c = f(&bx, &bsd, q, 3);
+                assert!(
+                    matches!(c.result, Err(Error::InvalidInput { .. })),
+                    "{name} {what} {:?}",
+                    c.result
+                );
+                assert!(c.unchanged, "{name} {what}: out changed");
+            }
+        }
+    }
+}
+
+#[test]
+fn non_finite_inputs_of_direct_batch_and_u_functions() {
+    non_finite_new_functions::<f64>();
+    non_finite_new_functions::<f32>();
+}
+
+#[cfg(test)]
+fn short_scratch_new_functions<T: Float>() {
+    let n = 5;
+    let m = 4;
+    let need = czt_scratch_len(n, m).unwrap() + n + m;
+    let x = ramp::<T>(n);
+    let sd = [Complex::new(T::from_f64(0.25), T::from_f64(0.25))];
+    let xr: Vec<T> = x.iter().map(|v| v.re).collect();
+    let sr = [T::from_f64(0.25)];
+    let (h, tenth) = (T::from_f64(0.125), T::from_f64(0.0625));
+    let (mut out, mut var) = (zeros::<T>(m), vec![sentinel::<T>().1; m]);
+    let need_n = czt_scratch_len(n, n).unwrap() + 2 * n;
+    for short in [true, false] {
+        let take = |need: usize| if short { need - 1 } else { need };
+        let mut s = zeros::<T>(take(need));
+        let rows = czt_batch(&x, n, h, tenth, &mut out, &mut s);
+        let mut s = zeros::<T>(take(need));
+        let a = czt_u(&x, &sd, h, tenth, &mut out, &mut var, &mut s);
+        let mut s = zeros::<T>(take(need));
+        let c = dtft_band_u(&xr, &sr, h, tenth, &mut out, &mut var, &mut s);
+        let mut s = zeros::<T>(take(need));
+        let sixteen = T::from_f64(16.0);
+        let d = zoom_fft_u(
+            &xr,
+            &sr,
+            T::ONE,
+            T::from_f64(4.0),
+            sixteen,
+            true,
+            (&mut out, &mut var),
+            &mut s,
+        );
+        let (mut o5, mut v5) = (zeros::<T>(n), vec![sentinel::<T>().1; n]);
+        let mut s = zeros::<T>(take(need_n));
+        let b = frft_u(&x, &sd, h, &mut o5, &mut v5, &mut s);
+        let want = [(rows, need), (a, need), (c, need), (d, need), (b, need_n)];
+        for (i, (r, expected)) in want.into_iter().enumerate() {
+            if short {
+                match r {
+                    Err(Error::Length {
+                        name: "scratch",
+                        expected: e,
+                        found,
+                    }) => {
+                        assert_eq!((e, found), (expected, expected - 1), "function {i}");
+                    }
+                    other => panic!("function {i}: {other:?}"),
+                }
+            } else {
+                assert!(r.is_ok(), "function {i}: {r:?}");
+            }
+        }
+    }
+}
+
+#[test]
+fn short_scratch_of_batch_and_u_functions() {
+    short_scratch_new_functions::<f64>();
+    short_scratch_new_functions::<f32>();
+}
+
+#[test]
+fn batch_shape_errors_name_the_argument() {
+    let x = ramp::<f64>(12);
+    let mut s = zeros::<f64>(256);
+    let name = |r: Result<(), Error>| match r {
+        Err(Error::InvalidInput { name, .. } | Error::Length { name, .. }) => name,
+        other => panic!("{other:?}"),
+    };
+    assert_eq!(
+        name(czt_batch(&x, 5, 0.0, 0.1, &mut zeros(12), &mut s)),
+        "x"
+    );
+    assert_eq!(
+        name(czt_batch(&x, 0, 0.0, 0.1, &mut zeros(12), &mut s)),
+        "n"
+    );
+    assert_eq!(
+        name(czt_batch(&x, 4, 0.0, 0.1, &mut zeros(10), &mut s)),
+        "out"
+    );
+}
+
+#[test]
+fn std_dev_rules_of_the_four_u_functions() {
+    let x = ramp::<f64>(4);
+    let c = |a: f64, b: f64| Complex::new(a, b);
+    let bad_lists = [
+        vec![c(-1.0, 0.1)],
+        vec![c(0.1, f64::NAN)],
+        vec![c(f64::INFINITY, 0.1)],
+        vec![c(0.1, 0.1); 2],
+    ];
+    for (name, f, params, _, uses_sd, real) in table::<f64>() {
+        if !uses_sd {
+            continue;
+        }
+        for (i, sd) in bad_lists.iter().enumerate() {
+            if real && i == 1 {
+                continue; // real samples read the real part only
+            }
+            let r = f(&x, sd, params, 3);
+            match r.result {
+                Err(
+                    Error::InvalidInput {
+                        name: "std_dev", ..
+                    }
+                    | Error::Length {
+                        name: "std_dev", ..
+                    },
+                ) => {}
+                other => panic!("{name}: {other:?}"),
+            }
+            assert!(r.unchanged, "{name}");
+        }
+        let neg_zero = f(&x, &[c(-0.0, -0.0)], params, 3);
+        assert!(neg_zero.result.is_ok(), "{name} -0.0");
+        let zero = f(&x, &[c(0.0, 0.0)], params, 3);
+        assert!(zero.result.is_ok());
+        assert!(
+            zero.var
+                .iter()
+                .all(|v| v.re == 0.0 && v.im == 0.0 && v.cov == 0.0),
+            "{name}: zero std_dev must give zero variances"
+        );
+    }
+}
+
+#[test]
+fn zero_input_gives_exact_zero_for_every_function() {
+    let x = zeros::<f64>(6);
+    let sd = [Complex::new(0.5, 0.25)];
+    for (name, f, params, _, _, _) in table::<f64>() {
+        let r = f(&x, &sd, params, 3);
+        assert!(r.result.is_ok(), "{name}");
+        assert!(r.out.iter().all(|v| v.re == 0.0 && v.im == 0.0), "{name}");
+    }
+    let one = Complex::new(1.0, 0.0);
+    let (mut out, mut s) = (zeros::<f64>(4), zeros::<f64>(64));
+    czt_spiral(&x, one, one, &mut out, &mut s).unwrap();
+    assert!(out.iter().all(|v| v.re == 0.0 && v.im == 0.0));
+    let (mut z, mut s) = (zeros::<f64>(4), zeros::<f64>(64));
+    zoom_fft(&[0.0; 5], 1.0, 4.0, 16.0, true, &mut z, &mut s).unwrap();
+    assert!(z.iter().all(|v| v.re == 0.0 && v.im == 0.0));
+    let (mut f, mut s) = (zeros::<f64>(5), zeros::<f64>(64));
+    frft(&x, 0.25, &mut f, &mut s).unwrap();
+    assert!(f.iter().all(|v| v.re == 0.0 && v.im == 0.0));
+    dtft_band(&[0.0; 5], 0.1, 0.2, &mut z, &mut s).unwrap();
+    assert!(z.iter().all(|v| v.re == 0.0 && v.im == 0.0));
+}
+
+#[test]
+fn display_of_invalid_input_names_the_argument_and_the_rule() {
+    use core::fmt::Write;
+    struct Buf([u8; 128], usize);
+    impl Write for Buf {
+        fn write_str(&mut self, s: &str) -> core::fmt::Result {
+            let end = self.1 + s.len();
+            self.0[self.1..end].copy_from_slice(s.as_bytes());
+            self.1 = end;
+            Ok(())
+        }
+    }
+    let e = run_czt(&ramp::<f64>(3), f64::NAN, 0.0, 2).unwrap_err();
+    let mut b = Buf([0; 128], 0);
+    write!(b, "{e}").unwrap();
+    let text = core::str::from_utf8(&b.0[..b.1]).unwrap();
+    assert!(text.contains("start") && text.contains("cycles"), "{text}");
+}
+
+#[test]
+fn subnormal_inputs_give_a_finite_result_that_matches_the_sum() {
+    let tiny = f64::from_bits(1);
+    let x: Vec<Complex<f64>> = (1..=4)
+        .map(|k| Complex::new(tiny * count(k), 0.0))
+        .collect();
+    let mut out = zeros::<f64>(3);
+    czt_direct(&x, tiny, tiny, &mut out).unwrap();
+    for v in &out {
+        assert!(
+            v.re.to_bits() == (tiny * 10.0).to_bits() && v.im.to_bits() == 0,
+            "{v:?}"
+        );
+    }
+    let got = run_czt(&x, tiny, tiny, 3).unwrap();
+    for v in &got {
+        assert!(v.re.is_finite() && v.im.is_finite());
+        assert!((v.re - tiny * 10.0).abs() <= tiny * 4.0, "{v:?}");
+    }
+    let tiny32 = f32::from_bits(1);
+    let x32: Vec<Complex<f32>> = (1..=4_u8)
+        .map(|k| Complex::new(tiny32 * 2.0 * f32::from(k), 0.0))
+        .collect();
+    let got = run_czt(&x32, tiny32, tiny32, 3).unwrap();
+    for v in &got {
+        assert!(
+            v.re.is_finite() && (v.re - tiny32 * 20.0).abs() <= tiny32 * 4.0,
+            "{v:?}"
+        );
+    }
+}
+
+#[cfg(test)]
+fn random_signal(seed: &mut u64, n: usize) -> Vec<Complex<f64>> {
+    let mut next = || {
+        *seed = seed
+            .wrapping_mul(6_364_136_223_846_793_005)
+            .wrapping_add(1_442_695_040_888_963_407);
+        f64::from(u32::try_from(*seed >> 40).unwrap()) / 8_388_608.0 - 1.0
+    };
+    (0..n).map(|_| Complex::new(next(), next())).collect()
+}
+
+#[cfg(test)]
+fn abs_sum(x: &[Complex<f64>]) -> f64 {
+    x.iter().map(|v| v.re.hypot(v.im)).sum::<f64>().max(1.0)
+}
+
+#[cfg(test)]
+fn direct_out(x: &[Complex<f64>], start: f64, step: f64, m: usize) -> Vec<Complex<f64>> {
+    let mut out = zeros(m);
+    czt_direct(x, start, step, &mut out).unwrap();
+    out
+}
+
+#[test]
+fn linearity_of_czt_direct_spiral_frft_and_dtft_band() {
+    let mut seed = 20_261_226_u64;
+    let (n, m) = (12_usize, 7_usize);
+    let (start, step) = (0.0625, 0.023_437_5);
+    let x = random_signal(&mut seed, n);
+    let y = random_signal(&mut seed, n);
+    let (a, b) = (Complex::new(0.5, 0.25), Complex::new(-1.25, 0.75));
+    let mix: Vec<Complex<f64>> = x.iter().zip(&y).map(|(p, q)| a * *p + b * *q).collect();
+    let tol = 64.0 * count(n + 1) * f64::EPSILON * (abs_sum(&x) + abs_sum(&y)) * 2.0;
+    let near = |p: &[Complex<f64>], q: &[Complex<f64>], what: &str| {
+        for (u, v) in p.iter().zip(q) {
+            assert!(
+                (u.re - v.re).abs() <= tol && (u.im - v.im).abs() <= tol,
+                "{what}: {u:?} {v:?}"
+            );
+        }
+    };
+    let combine = |p: &[Complex<f64>], q: &[Complex<f64>]| -> Vec<Complex<f64>> {
+        p.iter().zip(q).map(|(u, v)| a * *u + b * *v).collect()
+    };
+    near(
+        &run_czt(&mix, start, step, m).unwrap(),
+        &combine(
+            &run_czt(&x, start, step, m).unwrap(),
+            &run_czt(&y, start, step, m).unwrap(),
+        ),
+        "czt",
+    );
+    near(
+        &direct_out(&mix, start, step, m),
+        &combine(
+            &direct_out(&x, start, step, m),
+            &direct_out(&y, start, step, m),
+        ),
+        "direct",
+    );
+    let mut s = zeros::<f64>(256);
+    let mut run_frft = |v: &[Complex<f64>]| {
+        let mut o = zeros::<f64>(n);
+        frft(v, 0.125, &mut o, &mut s).unwrap();
+        o
+    };
+    near(
+        &run_frft(&mix),
+        &combine(&run_frft(&x), &run_frft(&y)),
+        "frft",
+    );
+    let sp = |v: &[Complex<f64>]| {
+        let mut o = zeros::<f64>(m);
+        let (ca, cw) = (Complex::new(0.8, 0.6), Complex::new(0.6, -0.8));
+        czt_spiral(v, ca, cw, &mut o, &mut zeros(256)).unwrap();
+        o
+    };
+    near(&sp(&mix), &combine(&sp(&x), &sp(&y)), "spiral");
+    let dt = |v: &[Complex<f64>]| {
+        let mut o = zeros::<f64>(m);
+        dtft_band(v, start, step, &mut o, &mut zeros(256)).unwrap();
+        o
+    };
+    near(&dt(&mix), &combine(&dt(&x), &dt(&y)), "dtft_band");
+}
+
+#[test]
+fn zoom_fft_is_linear() {
+    let mut seed = 20_261_226_u64;
+    let m = 7_usize;
+    let x = random_signal(&mut seed, 12);
+    let y = random_signal(&mut seed, 12);
+    let (a, b) = (Complex::new(0.5, 0.25), Complex::new(-1.25, 0.75));
+    let tol = 64.0 * 13.0 * f64::EPSILON * (abs_sum(&x) + abs_sum(&y)) * 2.0;
+    let near = |p: &[Complex<f64>], q: &[Complex<f64>]| {
+        for (u, v) in p.iter().zip(q) {
+            assert!(
+                (u.re - v.re).abs() <= tol && (u.im - v.im).abs() <= tol,
+                "{u:?} {v:?}"
+            );
+        }
+    };
+    let band = |v: &[Complex<f64>]| {
+        let (re, mut o) = (
+            v.iter().map(|c| c.re).collect::<Vec<f64>>(),
+            zeros::<f64>(m),
+        );
+        zoom_fft(&re, 1.0, 5.0, 16.0, false, &mut o, &mut zeros(256)).unwrap();
+        o
+    };
+    let (xr, yr): (Vec<_>, Vec<_>) = (
+        x.iter().map(|c| Complex::new(c.re, 0.0)).collect(),
+        y.iter().map(|c| Complex::new(c.re, 0.0)).collect(),
+    );
+    let (ar, br) = (a.re, b.re);
+    let mixr: Vec<Complex<f64>> = xr
+        .iter()
+        .zip(&yr)
+        .map(|(p, q)| Complex::new(ar * p.re + br * q.re, 0.0))
+        .collect();
+    let (bx, by) = (band(&xr), band(&yr));
+    let want: Vec<Complex<f64>> = bx
+        .iter()
+        .zip(&by)
+        .map(|(p, q)| Complex::new(ar * p.re + br * q.re, ar * p.im + br * q.im))
+        .collect();
+    near(&band(&mixr), &want);
+}
+
+#[test]
+fn parseval_impulse_shift_and_round_trip() {
+    let mut seed = 20_261_226_u64;
+    let (n, m) = (12_usize, 7_usize);
+    let (start, step) = (0.0625, 0.023_437_5);
+    let x = random_signal(&mut seed, n);
+    let tol = 64.0 * count(n + 1) * f64::EPSILON * abs_sum(&x) * 4.0;
+    // D4.2 Parseval for the DFT case
+    let out = run_czt(&x, 0.0, 1.0 / count(n), n).unwrap();
+    let lhs: f64 = out.iter().map(|v| v.re * v.re + v.im * v.im).sum();
+    let rhs: f64 = count(n) * x.iter().map(|v| v.re * v.re + v.im * v.im).sum::<f64>();
+    assert!((lhs - rhs).abs() <= 1e-12 * rhs, "parseval {lhs} {rhs}");
+
+    // D4.3 impulse and D4.4 shift
+    let tau = 2.0 * core::f64::consts::PI;
+    for j in [0, 1, n - 1] {
+        let mut d = zeros::<f64>(n);
+        d[j] = Complex::new(1.0, 0.0);
+        let out = run_czt(&d, start, step, m).unwrap();
+        for (k, v) in out.iter().enumerate() {
+            let (s, c) = (-tau * (count(j) * (start + count(k) * step)).fract()).sin_cos();
+            assert!(
+                (v.re - c).abs() < 1e-13 && (v.im - s).abs() < 1e-13,
+                "impulse {j} {k}"
+            );
+            assert!((v.re.hypot(v.im) - 1.0).abs() < 1e-13);
+        }
+    }
+    let mut shifted = vec![Complex::ZERO];
+    shifted.extend_from_slice(&x);
+    let (base, moved) = (
+        run_czt(&x, start, step, m).unwrap(),
+        run_czt(&shifted, start, step, m).unwrap(),
+    );
+    for (k, (p, q)) in base.iter().zip(&moved).enumerate() {
+        let (s, c) = (-tau * (start + count(k) * step)).sin_cos();
+        let want = *p * Complex::new(c, s);
+        assert!(
+            (q.re - want.re).abs() <= tol && (q.im - want.im).abs() <= tol,
+            "shift {k}"
+        );
+    }
+
+    // D4.12 round trip
+    let fwd = run_czt(&x, 0.0, 1.0 / count(n), n).unwrap();
+    let back = run_czt(&fwd, 0.0, -1.0 / count(n), n).unwrap();
+    for (p, q) in x.iter().zip(&back) {
+        assert!((p.re - q.re / count(n)).abs() < 1e-13 && (p.im - q.im / count(n)).abs() < 1e-13);
+    }
+}
+
+#[test]
+fn adjacent_zoom_bands_equal_the_union() {
+    let xr: Vec<f64> = ramp::<f64>(9).iter().map(|v| v.re).collect();
+    let (mut whole, mut s) = (zeros::<f64>(8), zeros::<f64>(256));
+    zoom_fft(&xr, 0.0, 8.0, 16.0, false, &mut whole, &mut s).unwrap();
+    let (mut lo, mut hi) = (zeros::<f64>(4), zeros::<f64>(4));
+    zoom_fft(&xr, 0.0, 4.0, 16.0, false, &mut lo, &mut s).unwrap();
+    zoom_fft(&xr, 4.0, 8.0, 16.0, false, &mut hi, &mut s).unwrap();
+    let joined: Vec<Complex<f64>> = lo.iter().chain(&hi).copied().collect();
+    close::<f64>(&flat(&joined), &flat(&whole), 9, 9.0, "zoom union");
+}
+
+#[test]
+fn unit_circle_spiral_equals_czt() {
+    let tau = 2.0 * core::f64::consts::PI;
+    for (start, step, n, m) in [(0.125, 0.0625, 7_usize, 6_usize), (-0.25, 0.1875, 9, 5)] {
+        let x = ramp::<f64>(n);
+        let (sa, ca) = (tau * start).sin_cos();
+        let (sw, cw) = (-tau * step).sin_cos();
+        let mut out = zeros::<f64>(m);
+        let mut s = zeros::<f64>(256);
+        czt_spiral(
+            &x,
+            Complex::new(ca, sa),
+            Complex::new(cw, sw),
+            &mut out,
+            &mut s,
+        )
+        .unwrap();
+        let by_czt = run_czt(&x, start, step, m).unwrap();
+        close::<f64>(
+            &flat(&out),
+            &flat(&by_czt),
+            4 * (n + m),
+            abs_sum(&x),
+            "spiral vs czt",
+        );
+    }
+}
+
+/// Oracle variances of the sum with kernel angle 2 pi j (start + k step): flat re, im, cov.
+#[cfg(test)]
+fn variance_sum(sd: &[Complex<f64>], n: usize, start: f64, step: f64, m: usize) -> Vec<f64> {
+    let mut out = Vec::new();
+    for k in 0..m {
+        let f = start + count(k) * step;
+        let (mut vr, mut vi, mut cv) = (0.0, 0.0, 0.0);
+        for j in 0..n {
+            let s = if sd.len() == 1 { sd[0] } else { sd[j] };
+            let (sn, c) = (2.0 * core::f64::consts::PI * (count(j) * f).fract()).sin_cos();
+            vr += s.re * s.re * c * c + s.im * s.im * sn * sn;
+            vi += s.re * s.re * sn * sn + s.im * s.im * c * c;
+            cv += (s.im * s.im - s.re * s.re) * sn * c;
+        }
+        out.extend([vr, vi, cv]);
+    }
+    out
+}
+
+#[cfg(test)]
+fn flat_var<T: Float>(v: &[Variance<T>]) -> Vec<f64> {
+    v.iter()
+        .flat_map(|q| [q.re.to_f64(), q.im.to_f64(), q.cov.to_f64()])
+        .collect()
+}
+
+#[cfg(test)]
+fn fresh_variances<T: Float>() {
+    for p in points("czt_u") {
+        let a = &p.args;
+        let x = complex_list::<T>(a[3]);
+        let sd = complex_list::<T>(a[4]);
+        let m: usize = a[2].parse().unwrap();
+        let (mut out, mut s) = (
+            zeros(m),
+            zeros(czt_scratch_len(x.len(), m).unwrap() + x.len() + m),
+        );
+        let mut var = vec![sentinel::<T>().1; m];
+        czt_u(&x, &sd, num(a[0]), num(a[1]), &mut out, &mut var, &mut s).unwrap();
+        close::<T>(
+            &flat_var(&var),
+            &p.oracle,
+            x.len() + 2,
+            p.scale,
+            "czt_u variance",
+        );
+    }
+}
+
+#[test]
+fn fresh_points_czt_u_variances() {
+    fresh_variances::<f64>();
+    fresh_variances::<f32>();
+}
+
+#[test]
+fn u_functions_have_the_bits_of_the_plain_ones_and_the_oracle_variances() {
+    let n = 6;
+    let x = ramp::<f64>(n);
+    let sd: Vec<Complex<f64>> = (0..n)
+        .map(|j| Complex::new(0.125 * count(j + 1), 0.0625))
+        .collect();
+    let xr: Vec<f64> = x.iter().map(|v| v.re).collect();
+    let sr: Vec<f64> = sd.iter().map(|v| v.re).collect();
+    let sr_c: Vec<Complex<f64>> = sr.iter().map(|v| Complex::new(*v, 0.0)).collect();
+    let same = |a: &[Complex<f64>], b: &[Complex<f64>], what: &str| {
+        let ok = a
+            .iter()
+            .zip(b)
+            .all(|(p, q)| p.re.to_bits() == q.re.to_bits() && p.im.to_bits() == q.im.to_bits());
+        assert!(ok && a.len() == b.len(), "{what}");
+    };
+    let sentinel_var = |m: usize| vec![sentinel::<f64>().1; m];
+    let near = |got: &[Variance<f64>], want: Vec<f64>, what: &str| {
+        let scale: f64 = sd.iter().map(|s| s.re * s.re + s.im * s.im).sum();
+        for (g, w) in flat_var(got).iter().zip(&want) {
+            assert!((g - w).abs() <= 1e-12 * scale, "{what}: {g} {w}");
+        }
+    };
+    // czt_u
+    let (mut o, mut v, mut s) = (zeros::<f64>(5), sentinel_var(5), zeros::<f64>(256));
+    czt_u(&x, &sd, 0.125, 0.0625, &mut o, &mut v, &mut s).unwrap();
+    same(&o, &run_czt(&x, 0.125, 0.0625, 5).unwrap(), "czt_u");
+    near(&v, variance_sum(&sd, n, 0.125, 0.0625, 5), "czt_u");
+    // frft_u
+    let (mut o, mut v) = (zeros::<f64>(n), sentinel_var(n));
+    frft_u(&x, &sd, 0.125, &mut o, &mut v, &mut s).unwrap();
+    let mut plain = zeros::<f64>(n);
+    frft(&x, 0.125, &mut plain, &mut s).unwrap();
+    same(&o, &plain, "frft_u");
+    near(&v, variance_sum(&sd, n, 0.0, 0.125, n), "frft_u");
+    // dtft_band_u, real samples
+    let (mut o, mut v) = (zeros::<f64>(5), sentinel_var(5));
+    dtft_band_u(&xr, &sr, 0.125, 0.0625, &mut o, &mut v, &mut s).unwrap();
+    let mut plain = zeros::<f64>(5);
+    dtft_band(&xr, 0.125, 0.0625, &mut plain, &mut s).unwrap();
+    same(&o, &plain, "dtft_band_u");
+    near(&v, variance_sum(&sr_c, n, 0.125, 0.0625, 5), "dtft_band_u");
+    // zoom_fft_u, one std_dev for all samples
+    let one = [0.25];
+    let one_c = [Complex::new(0.25, 0.0)];
+    let (mut o, mut v) = (zeros::<f64>(5), sentinel_var(5));
+    zoom_fft_u(&xr, &one, 1.0, 5.0, 16.0, true, (&mut o, &mut v), &mut s).unwrap();
+    let mut plain = zeros::<f64>(5);
+    zoom_fft(&xr, 1.0, 5.0, 16.0, true, &mut plain, &mut s).unwrap();
+    same(&o, &plain, "zoom_fft_u");
+    let scale: f64 = 0.0625 * count(n);
+    let want = variance_sum(&one_c, n, 1.0 / 16.0, 4.0 / 16.0 / 4.0, 5);
+    for (g, w) in flat_var(&v).iter().zip(&want) {
+        assert!((g - w).abs() <= 1e-12 * scale, "zoom_fft_u: {g} {w}");
+    }
+}
+
+#[test]
+fn variances_scale_with_the_square_and_add_over_samples() {
+    let n = 6;
+    let x = ramp::<f64>(n);
+    let sd: Vec<Complex<f64>> = (0..n)
+        .map(|j| Complex::new(0.125 * count(j + 1), 0.0625))
+        .collect();
+    let mut s = zeros::<f64>(256);
+    let run_u = |sd: &[Complex<f64>], s: &mut [Complex<f64>]| {
+        let (mut o, mut v) = (zeros::<f64>(5), vec![sentinel::<f64>().1; 5]);
+        czt_u(&x, sd, 0.125, 0.0625, &mut o, &mut v, s).unwrap();
+        v
+    };
+    let base = run_u(&sd, &mut s);
+    for c in [2.0, 0.5, 0.3, 7.0] {
+        let scaled: Vec<Complex<f64>> = sd
+            .iter()
+            .map(|v| Complex::new(v.re * c, v.im * c))
+            .collect();
+        let got = run_u(&scaled, &mut s);
+        for (g, b) in got.iter().zip(&base) {
+            for (p, q) in [(g.re, b.re), (g.im, b.im), (g.cov, b.cov)] {
+                assert!(
+                    (p - c * c * q).abs() <= 1e-12 * c * c * (b.re + b.im),
+                    "c {c}"
+                );
+            }
+        }
+    }
+    // additive over samples: impulses of one sample each
+    let mut sum = [Variance {
+        re: 0.0,
+        im: 0.0,
+        cov: 0.0,
+    }; 5];
+    for j in 0..n {
+        let mut one = vec![Complex::new(0.0, 0.0); n];
+        one[j] = sd[j];
+        for (t, v) in sum.iter_mut().zip(run_u(&one, &mut s)) {
+            t.re += v.re;
+            t.im += v.im;
+            t.cov += v.cov;
+        }
+    }
+    for (t, b) in sum.iter().zip(&base) {
+        let tol = 1e-12 * (b.re + b.im);
+        assert!(
+            (t.re - b.re).abs() <= tol
+                && (t.im - b.im).abs() <= tol
+                && (t.cov - b.cov).abs() <= tol
+        );
+    }
+}
+
+#[cfg(test)]
+fn monte_carlo(v: Complex<f64>, q: Variance<f64>) -> (f64, f64) {
+    let mut seed = 99_u64;
+    let mut uniform = || {
+        seed = seed
+            .wrapping_mul(6_364_136_223_846_793_005)
+            .wrapping_add(1_442_695_040_888_963_407);
+        (f64::from(u32::try_from(seed >> 40).unwrap()) + 0.5) / 16_777_216.0
+    };
+    let draws = 40_000_u32;
+    let rho = q.cov / (q.re * q.im).sqrt();
+    let (mut sa, mut sa2, mut sp, mut sp2) = (0.0, 0.0, 0.0, 0.0);
+    let phase0 = v.im.atan2(v.re);
+    for _ in 0..draws {
+        let (u1, u2) = (uniform(), uniform());
+        let rad = (-2.0 * u1.ln()).sqrt();
+        let (e2, e1) = (2.0 * core::f64::consts::PI * u2).sin_cos();
+        let (g1, g2) = (rad * e1, rad * e2);
+        let dr = q.re.sqrt() * g1;
+        let di = q.im.sqrt() * (rho * g1 + (1.0 - rho * rho).sqrt() * g2);
+        let amp = (v.re + dr).hypot(v.im + di);
+        let mut ph = (v.im + di).atan2(v.re + dr) - phase0;
+        ph -= (ph / (2.0 * core::f64::consts::PI)).round() * 2.0 * core::f64::consts::PI;
+        sa += amp;
+        sa2 += amp * amp;
+        sp += ph;
+        sp2 += ph * ph;
+    }
+    let nn = f64::from(draws);
+    let sd_a = ((sa2 - sa * sa / nn) / (nn - 1.0)).sqrt();
+    let sd_p = ((sp2 - sp * sp / nn) / (nn - 1.0)).sqrt();
+    (sd_a, sd_p)
+}
+
+#[test]
+fn amplitude_phase_first_order_and_limit() {
+    let cases = [
+        (
+            Complex::new(10.0_f64, 0.0),
+            Variance {
+                re: 0.01,
+                im: 0.04,
+                cov: 0.0,
+            },
+        ),
+        (
+            Complex::new(3.0, 4.0),
+            Variance {
+                re: 0.04,
+                im: 0.09,
+                cov: 0.03,
+            },
+        ),
+        (
+            Complex::new(-2.0, 5.0),
+            Variance {
+                re: 0.02,
+                im: 0.01,
+                cov: -0.01,
+            },
+        ),
+    ];
+    for (v, q) in cases {
+        let (a, p) = amplitude_phase_u(v, q).unwrap();
+        let r2 = v.re * v.re + v.im * v.im;
+        let var_a = (v.re * v.re * q.re + v.im * v.im * q.im + 2.0 * v.re * v.im * q.cov) / r2;
+        let var_p =
+            (v.im * v.im * q.re + v.re * v.re * q.im - 2.0 * v.re * v.im * q.cov) / (r2 * r2);
+        assert!(
+            (a - var_a.sqrt()).abs() < 1e-14 && (p - var_p.sqrt()).abs() < 1e-14,
+            "{v:?}"
+        );
+        // Monte Carlo with a fixed seed: the spread is within 3 sigma of its own error
+        let (sd_a, sd_p) = monte_carlo(v, q);
+        assert!(
+            (sd_a - a).abs() <= 3.0 * a / (2.0 * 40_000.0_f64).sqrt() + 0.01 * a,
+            "amp {sd_a} {a}"
+        );
+        assert!(
+            (sd_p - p).abs() <= 3.0 * p / (2.0 * 40_000.0_f64).sqrt() + 0.01 * p,
+            "phase {sd_p} {p}"
+        );
+    }
+    // D4.17: nonnegative, and both go to 0 with the variance
+    let mut last = (f64::INFINITY, f64::INFINITY);
+    for e in [1.0e-6, 1.0e-12, 1.0e-20, 1.0e-30, 0.0] {
+        let (a, p) = amplitude_phase_u(
+            Complex::new(3.0, 4.0),
+            Variance {
+                re: e,
+                im: e,
+                cov: 0.0,
+            },
+        )
+        .unwrap();
+        assert!(a >= 0.0 && p >= 0.0 && a <= last.0 && p <= last.1, "{e}");
+        last = (a, p);
+    }
+    assert_eq!(last, (0.0, 0.0));
 }

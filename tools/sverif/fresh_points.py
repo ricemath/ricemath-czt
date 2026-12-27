@@ -183,13 +183,63 @@ def band_transform_rows() -> None:
         emit("dtft_band", args, oracle.pairs(out), size)
 
 
+def direct_rows() -> None:
+    """Rows of czt_direct: the same sum as czt, at other shapes, and the DFT case."""
+    arcs = (
+        (0.125, 0.0625, 17, 5),
+        (-0.5, 0.25, 5, 17),
+        (0.0, 0.125, 8, 8),
+        (0.0, 0.0625, 16, 16),
+        (0.75, -0.015625, 1, 9),
+        (0.3125, 0.1875, 9, 1),
+    )
+    for start, step, n, m in arcs:
+        x = signal(n)
+        pts = [mp.expjpi(-2 * (mp.mpf(start) + k * mp.mpf(step))) for k in range(m)]
+        out, size = total(x, pts)
+        emit("czt_direct", [start, step, m, oracle.pairs(x)], oracle.pairs(out), size)
+
+
+def variance_rows() -> None:
+    """Rows of the variances of czt_u: sum of sigma^2 times the squared kernel."""
+    arcs = (
+        (0.0625, 0.03125, 5, 6),
+        (-0.5, 0.125, 7, 4),
+        (0.25, -0.0625, 9, 9),
+        (0.0, 0.25, 4, 8),
+    )
+    for start, step, n, m in arcs:
+        x = signal(n)
+        sig = [complex(abs(draw()) / 32, abs(draw()) / 32) for _ in range(n)]
+        values = []
+        for k in range(m):
+            vr = vi = cv = mp.mpf(0)
+            for j, s in enumerate(sig):
+                th = 2 * mp.pi * j * (mp.mpf(start) + k * mp.mpf(step))
+                c, sn = mp.cos(th), mp.sin(th)
+                vr += s.real**2 * c * c + s.imag**2 * sn * sn
+                vi += s.real**2 * sn * sn + s.imag**2 * c * c
+                cv += (s.imag**2 - s.real**2) * sn * c
+            values += [vr, vi, cv]
+        size = float(mp.fsum(abs(s) ** 2 for s in sig)) or 1.0
+        args = [start, step, m, oracle.pairs(x), oracle.pairs(sig)]
+        emit("czt_u", args, values, size)
+
+
 def main() -> None:
     """Make the file."""
     cli = argparse.ArgumentParser()
     cli.add_argument("--upstream-src", default=None)
     STATE["upstream"], up_version = find_upstream(cli.parse_args().upstream_src)
     with mp.workdps(50):
-        for group in (arc_rows, spiral_rows, band_rows, band_transform_rows):
+        for group in (
+            arc_rows,
+            spiral_rows,
+            band_rows,
+            band_transform_rows,
+            direct_rows,
+            variance_rows,
+        ):
             group()
     taken = fixture_keys()
     kept = []
