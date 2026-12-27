@@ -8,8 +8,8 @@ The checks ran on the code of the base. No line of src/, capi/, wasm/, go/, pyth
 
 - `tools/sverif/fresh_points.py` made `tests/sverif/generated/fresh_points.tsv` (34 rows) with mpmath 1.3.0 at 50 digits. It reads `tools/oracle/gen_fixtures.py` and does not change it. With `--upstream-src` it also writes the value of `scipy.signal.czt` (route X, scipy 1.18.1 from a local copy) for the `czt` and `czt_spiral` rows; the replay test checks that these agree with the oracle.
 - Each input is a dyadic number, exact in f32 and f64, and no input row equals a fixture row after rounding to f32 or f64 (the script checks this and drops equal rows).
-- `tests/sverif.rs` replays the file for f64 and f32 with the tolerance `32 (n + 1) eps scale` of the fixture tests (tests/zoom.rs). It has 52 tests that pass and 3 ignored tests, one per finding of grade C.
-- Command: `cargo test --offline --test sverif` -> `test result: ok. 52 passed; 0 failed; 3 ignored`.
+- `tests/sverif.rs` replays the file for f64 and f32 with the tolerance `32 (n + 1) eps scale` of the fixture tests (tests/zoom.rs). It has 54 tests that pass and 3 ignored tests, one per finding of grade C.
+- Command: `cargo test --offline --test sverif` -> `test result: ok. 54 passed; 0 failed; 3 ignored`.
 - Command: `cargo test --offline --test sverif -- --ignored` -> `test result: FAILED. 0 passed; 3 failed`:
   - `f1_czt_f32_sum_out_of_range_is_overflow`: `Ok(()) Complex { re: NaN, im: NaN }`
   - `f2_czt_max_samples_overflow`: `Ok(()) Complex { re: NaN, im: NaN }`
@@ -82,8 +82,8 @@ Words: yes = checked and holds; no = checked and fails; SKIPPED = not checked in
 | D3.22 | yes | bluestein_size_boundaries_match_the_direct_sum: n + m - 1 = 15, 16, 17, 1024, 1025 against the direct sum within 16 (n + 1) eps scale |
 | D3.23 | yes | n_and_m_of_one_give_the_sample |
 | D3.24 | SKIPPED | no fuzz loop |
-| D4.1 | yes | linearity_parseval_impulse_shift_and_round_trip: czt, czt_direct, czt_spiral, zoom_fft, frft, dtft_band |
-| D4.2 | yes | linearity_parseval_impulse_shift_and_round_trip (relative error under 1e-12) |
+| D4.1 | yes | linearity_of_czt_direct_spiral_frft_and_dtft_band and zoom_fft_is_linear: czt, czt_direct, czt_spiral, zoom_fft, frft, dtft_band |
+| D4.2 | yes | parseval_impulse_shift_and_round_trip (relative error under 1e-12) |
 | D4.3 | yes | same test, j = 0, 1, n-1 |
 | D4.4 | yes | same test |
 | D4.5 | yes | czt_properties (conjugate symmetry) |
@@ -93,7 +93,7 @@ Words: yes = checked and holds; no = checked and fails; SKIPPED = not checked in
 | D4.9 | yes | band_frequencies_single_point_and_grid (strictly increasing, within [low, high]) |
 | D4.10 | yes | same test (include_high false: last value below high) |
 | D4.11 | SKIPPED | f64 only, n = 1..64 (frft_is_czt_and_round_trips) |
-| D4.12 | yes | linearity_parseval_impulse_shift_and_round_trip (round trip under 1e-13) |
+| D4.12 | yes | parseval_impulse_shift_and_round_trip (round trip under 1e-13) |
 | D4.13 | yes | unit_circle_spiral_equals_czt |
 | D4.14 | yes | variances_scale_with_the_square_and_add_over_samples (c = 2, 0.5, 0.3, 7) |
 | D4.15 | yes | same test (per-sample impulses add up to the total) |
