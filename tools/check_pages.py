@@ -76,7 +76,13 @@ def main() -> None:
     print(f"user pages: ok, {len(pages)} pages")
 
 
-if "--self-test" in sys.argv:
-    self_test()
-else:
-    main()
+def run() -> None:
+    """Run the self test or the check."""
+    if "--self-test" in sys.argv:
+        self_test()
+    else:
+        main()
+
+
+if __name__ == "__main__":
+    run()
