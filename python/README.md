@@ -5,11 +5,18 @@
 Compute a chirp z-transform or zoom into a frequency band.
 The package calls the ricemath-czt C library with `ctypes`.
 It needs Python 3.10 or later and has no dependency.
-Nothing is published in this release.
 
 ## Install
 
-From the repository root, build the library and install the package from the local folder:
+Install the release from PyPI:
+
+```sh
+pip install pyrmathczt
+```
+
+The release on PyPI can have fewer functions than this page.
+
+To build from the source, run these steps in order from the repository root:
 
 ```sh
 cargo build --offline --locked --release --manifest-path capi/Cargo.toml
