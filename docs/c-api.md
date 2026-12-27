@@ -92,11 +92,12 @@ All functions return the status. `n` is `x_len`, `m` is `out_len`.
 | `rm_czt_frft_inverse(x, x_len, out, out_len, scratch, scratch_len, detail)` | spectrum `x` | the inverse of `rm_czt_frft` at `alpha = 1/n` |
 | `rm_czt_dtft_band(x, x_len, start, step, out, out_len, scratch, scratch_len, detail)` | complex `x`; `start`, `step` in cycles per sample | the spectrum at `start + k step`; `rm_czt_dtft_band_real` takes real `x` |
 | `rm_czt_czt_batch(x, x_len, n, start, step, out, out_len, scratch, scratch_len, detail)` | `x` holds rows of `n` samples | one `czt` for each row, rows one after another |
-| `rm_czt_czt_u`, `rm_czt_frft_u`, `rm_czt_dtft_band_u`, `rm_czt_zoom_fft_u` | the inputs of the function without `_u`, and `std_dev` with `std_dev_len` after `x_len`; one value for all samples or one for each sample, in the unit of the sample; a complex sample has a real part and an imaginary part; finite and not negative | the values (same bits as the function without `_u`) and `variance[k] = {re, im, cov}`, in squared units; the sample errors are independent |
+| `rm_czt_czt_u`, `rm_czt_frft_u`, `rm_czt_dtft_band_u`, `rm_czt_dtft_band_real_u`, `rm_czt_zoom_fft_u` | the inputs of the function without `_u`, and `std_dev` with `std_dev_len` after `x_len`; one value for all samples or one for each sample, in the unit of the sample; a complex sample has a real part and an imaginary part; finite and not negative | the values (same bits as the function without `_u`) and `variance[k] = {re, im, cov}`, in squared units; the sample errors are independent |
 | `rm_czt_amplitude_phase_u(value, variance, amplitude, phase, detail)` | one complex value and its variance | the standard uncertainty of the amplitude and of the phase (radians); an output that is zero within its uncertainty gives an error that names `value` |
 | `rm_czt_status_message(status, buffer, size)` | a status; a text buffer with its size in bytes | the size that the text needs |
 
-Each function except the last two has an `_f32` export (for example `rm_czt_czt_f32`).
+Each numerical function has an `_f32` export (for example `rm_czt_czt_f32`).
+The two exceptions are `rm_czt_czt_scratch_len` and `rm_czt_status_message`.
 The results have the same bits as the Rust functions. The documents of the Rust crate give the exact rules
 and the errors of each function.
 

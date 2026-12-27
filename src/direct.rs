@@ -18,7 +18,8 @@ fn unit<T: Float>(turns: T) -> Complex<T> {
 ///
 /// For f32, products, sums and trigonometric functions use f32.
 /// For f64, they use f64. No published fitted coefficients are used.
-/// An empty output is valid after input checks. No scratch is needed.
+/// Output has the sample unit. An empty output is valid after input checks.
+/// No scratch is needed.
 ///
 /// # How it fits
 /// This is the plain, slow form of the [chirp z-transform](https://en.wikipedia.org/wiki/Chirp_Z-transform).

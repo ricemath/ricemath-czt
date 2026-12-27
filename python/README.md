@@ -36,12 +36,18 @@ Output:
 
 ## Read an error
 
-A rejected call raises a subclass of `CztError`. It is also a `ValueError`;
-an overflow is also an `OverflowError`. It has three fields:
+A rejected call raises a subclass of `CztError`. The table below gives its Python base class. It has three fields:
 
 - `kind`: `InvalidInput`, `Length`, `Overflow`, `NullPointer` or `Internal`.
 - `name`: the argument that broke the rule.
 - `reason`: the rule.
+
+| Kind | Exception class | Python base |
+|---|---|---|
+| `InvalidInput` | `CztInvalidInputError` | `ValueError` |
+| `Length` | `CztLengthError` | `ValueError` |
+| `Overflow` | `CztOverflowError` | `OverflowError` |
+| `NullPointer`, `Internal` | `CztInternalError` | `ValueError` |
 
 ```python
 try:

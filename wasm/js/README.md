@@ -82,6 +82,9 @@ It has `kind`, `argument`, and `reason` string fields.
 The message includes all three. Rust validation rules pass through this boundary.
 A length error includes the found and expected lengths in its reason.
 A Rust overflow names the function in the argument field.
+`InvalidInput` means a rejected value, `Length` means a bad buffer shape,
+and `Overflow` means that a count or numerical result does not fit.
+The loader errors described above are platform errors.
 
 ```js
 try {

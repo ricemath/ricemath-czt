@@ -150,6 +150,9 @@ The optional package `cztcgo` (directory `go/cgo/`) gives the Rust results thems
 - Import path: `ricemath.com/czt/cgo`.
 - It needs cgo and a C compiler. Build the static library first: `cargo build --release -p ricemath-czt-capi`.
 - It has the names and signatures of package `czt`; the `float32` forms have the suffix `F32`.
+- C statuses for invalid input, length and overflow map to the types in the Errors table.
+  A C null-pointer or internal status gives `*cztcgo.StatusError` with `Status`, `Name` and `Reason`.
+  C length details do not carry counts, so `Expected` and `Found` are zero.
 - With `CGO_ENABLED=0` only the package comment is built.
 - A test checks that cgo and pure Go agree on every row of `tests/fixtures/values.tsv`.
 
