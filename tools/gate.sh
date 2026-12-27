@@ -177,15 +177,9 @@ cargo package --no-verify --allow-dirty --offline $J
 PKG_CRATES=(target/package/ricemath-czt-*.crate)
 if [ "${#PKG_CRATES[@]}" -ne 1 ] || [ ! -f "${PKG_CRATES[0]}" ]; then echo "FAILED: expected exactly one .crate file"; exit 1; fi
 python3 -I -c 'import sys, tarfile; tarfile.open(sys.argv[1]).extractall(sys.argv[2], filter="data")' "${PKG_CRATES[0]}" "$PKG_TMP/unpacked"
-# A run-local TMPDIR can be inside this workspace. Keep the extracted package independent.
-python3 -I - "$PKG_TMP/unpacked" <<'PY_PACKAGE'
-import pathlib
-import sys
-
-for manifest in pathlib.Path(sys.argv[1]).glob("ricemath-czt-*/Cargo.toml"):
-    with manifest.open("a", encoding="utf-8") as output:
-        output.write("\n[workspace]\n")
-PY_PACKAGE
+# TMPDIR is under target/, so the unpacked crate sits inside the checkout workspace. The unpacked
+# manifest becomes its own workspace root; the .crate payload is not changed.
+printf '\n[workspace]\n' >> "$PKG_TMP"/unpacked/ricemath-czt-*/Cargo.toml
 for tool in cargo rustc cc gcc ld as ar; do
   tool_path=$(command -v "$tool" 2>/dev/null || true)
   if [ -n "$tool_path" ]; then ln -s "$tool_path" "$PKG_BIN/$tool"; fi

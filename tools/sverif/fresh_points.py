@@ -138,8 +138,12 @@ def arc_rows() -> None:
 def large_phase_rows() -> None:
     """Sparse inputs exercise large chirp phases without a quadratic oracle run."""
     for n in (4096, 65536):
-        for step in (1 - 2**-20, -1 + 2**-20):
-            start, m = 0.3125, 9
+        for step, start in (
+            (s, t)
+            for s in (1 - 2**-20, -1 + 2**-20)
+            for t in (0.3125, -0.6875, 0.125, 0.4375, -0.1875)
+        ):
+            m = 9
             indices = [n // 2 - 1, n - 1]
             x = signal(len(indices))
             values = []
