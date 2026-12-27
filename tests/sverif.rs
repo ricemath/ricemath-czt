@@ -2305,7 +2305,7 @@ fn binding_value<T: Float>(function: &str, p: &Point) -> (Vec<f64>, usize) {
         "czt_u" => czt_u(&x, &sd, start, step, &mut out, &mut variance, &mut scratch).unwrap(),
         "frft_u" => frft_u(&x, &sd, step, &mut out, &mut variance, &mut scratch).unwrap(),
         "dtft_band_u" => {
-            dtft_band_u(&x, &sd, start, step, &mut out, &mut variance, &mut scratch).unwrap()
+            dtft_band_u(&x, &sd, start, step, &mut out, &mut variance, &mut scratch).unwrap();
         }
         _ => {
             let real: Vec<T> = x.iter().map(|v| v.re).collect();
@@ -2343,7 +2343,7 @@ fn binding_value<T: Float>(function: &str, p: &Point) -> (Vec<f64>, usize) {
 }
 
 #[cfg(test)]
-const BINDING_REPLAY: &str = r#"
+const BINDING_REPLAY: &str = r"
 import ctypes as C
 import json
 import os
@@ -2493,7 +2493,7 @@ with tempfile.TemporaryDirectory(prefix='czt-binding-') as temp:
         check(json.loads(output[2*i]),row,'Go pure',False)
         check(json.loads(output[2*i+1]),row,'Go cgo',True)
 print(f'{len(rows)} binding rows; Go error variants passed')
-"#;
+";
 
 #[cfg(test)]
 const GO_REPLAY: &str = r#"
