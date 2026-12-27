@@ -352,3 +352,15 @@ Each build starts its compiler in the current process filesystem context.
 It does not use a shared compiler process to write the output files.
 XML documentation, warnings as errors and all gate checks remain enabled.
 The earlier statement that no manifest changed applies to the first recheck.
+
+Retry verification:
+
+- `dotnet msbuild csharp/src/RiceMath.Czt.csproj -getProperty:UseSharedCompilation -nologo` -> false.
+- `dotnet build csharp/tests/RiceMath.Czt.Tests.csproj -c Release --nologo -warnaserror -t:Rebuild` -> build succeeded, zero warnings and errors.
+- The gate command above exits 0 with last line `GATE GREEN`.
+- Both C# test runs report `ALL TESTS PASSED`, including the local NuGet replay.
+- The documentation contract test passes and all 16 Rust examples pass.
+- `python3 -I tools/bibliography.py --check` -> bibliography register ok.
+- The spec count check still finds 27 missing locators and 27 unread entries.
+
+This retry changes no formula, fixture, source locator or source read status.
