@@ -10,3 +10,4 @@ The gate passed R, Fortran, COBOL, and Java and reached C#. The source request i
 C# built with zero warnings and errors; the gate is still active. NEEDS_INPUT.json exists as the launcher request file and is excluded from normal git tracking. The document diff has no whitespace errors.
 C# direct tests and NuGet package replay both passed. The gate reached Rust workspace tests. No extra project files were edited to address environment setup.
 Rust workspace tests, doctests, and 72 unpacked-package tests passed. The gate reproduced the validation report, confirmed spec coverage, and began no_std tests. Citation gaps remain unchanged pending source retrieval.
+The gate passed no_std tests, warning-free Rust docs, the microcontroller build, and all 180 Perl tests. It reached Excel lint and type checks. The only planned follow-up is to read fetched source text and fill supported locators.
