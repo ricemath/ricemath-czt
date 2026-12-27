@@ -315,7 +315,7 @@ No paper was read to justify a multiplier. No such claim is made.
 | SVERIF close helper | 32(q+1)eS; q is the caller argument, not always n. Fresh value and variance replays pass n+2, so their effective rule is 32(n+3)eS. This padding predates this audit |
 | SVERIF grid and upstream | grid passes q=3, S=max(high,1)/32, hence 4e max(high,1); endpoint is exact. SciPy comparison uses 1e-12 S as a local comparison budget |
 | SVERIF defining-sum checks | direct DFT q=n; unequal shapes q=n+m; inverse q=n+2 with S=2; complex dtft q=n; see close helper above |
-| SVERIF other close calls | adjacent zoom uses q=9,S=9; unit-circle spiral uses q=n+m and the signal scale; direct rows through czt use q=n+2 |
+| SVERIF other close calls | adjacent zoom uses q=9,S=9; unit-circle spiral uses q=4(n+m) and the signal scale; direct rows through czt use q=n+2 |
 | SVERIF size boundary and single sample | 16(n+1)eS for Bluestein boundaries; 1e-15 for n=m=1; local phase and single-term regression rules |
 | SVERIF fractional round trip and properties | 1e-11 round trip; 1e-10 periodicity, conjugacy, zero padding and single-bin closure; local two-call budgets |
 | SVERIF linearity and shift | 64(n+1)e times combined absolute sample sums times 2 for linearity; times 4 for shift; zoom linearity uses n=12. The factors budget multiple calls and arithmetic |
@@ -396,7 +396,7 @@ These findings do not indicate an observed numeric mismatch.
 
 A standalone copy under target/sverif-mutation held src, tests, manifests,
 workspace wrappers and lint configuration. Cargo output went to
- target/sverif-mutation-build. The tracked implementation was never edited.
+target/sverif-mutation-build. The tracked implementation was never edited.
 The unmodified copy passed all 58 SVERIF tests in release mode first.
 Each mutation then ran one exact test with a 60 s timeout, including rebuild.
 Each was restored before the next mutation. Source bytes were compared with
