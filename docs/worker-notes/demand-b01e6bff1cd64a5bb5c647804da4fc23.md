@@ -4,3 +4,4 @@ I will wire the check into the gate and package NOTICE where wheel, npm, and C a
 I will run focused checks and the project gate if the available offline environment supports them.
 The notice generator found only libm 0.2.16 and rendered its MIT text; the NOTICE header now points readers to that section.
 I added wheel staging and byte checks, npm package inclusion checks, C archive comparisons, and the gate freshness check; next I will run focused checks.
+The actual wheel contract passes, including byte equality for all three notices. The npm build reached its dry-pack check but npm's default cache is read-only; I will rerun with a cache under /tmp, then run the gate.
