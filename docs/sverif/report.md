@@ -111,19 +111,19 @@ Words: yes = checked and holds; no = checked and fails; SKIPPED = not checked in
 | D5.3 | yes | read capi/src/lib.rs: status constants 0..5 and From<Error> map InvalidInput, Length, Overflow and fallback Write to the stated statuses; C contract tests pass |
 | D5.4 | yes | cargo test --offline -p ricemath-czt-capi --test contract: every_export_gives_null_pointer_for_each_null_buffer_and_writes_nothing passes (32 exports, each required pointer null, output marks unchanged) |
 | D5.5 | yes | cargo test --offline -p ricemath-czt-capi: all eight f32/f64 fixture replay tests pass; nine extension tests pass too |
-| D5.6 | SKIPPED | C fixture tests assert Rust bit equality and pass; no 20-fresh-points-per-function comparison was run |
+| D5.6 | yes | tests/sverif.rs::fresh_points_bindings_match_rust_and_oracle: direct C ABI calls equal Rust bits for 20 fresh points for each of 16 numeric entry points, f64 and f32 |
 | D5.7 | yes | gate Node package run -> WASM public function coverage PASS (15 Rust functions and Complex) |
 | D5.8 | yes | gate Node package run -> WASM errors, bigint counts, instance isolation and memory release PASS; package error assertions check kind, argument and reason |
 | D5.9 | yes | gate Node package run -> WASM fixtures PASS (260 native comparisons, f32 and f64) |
 | D5.10 | yes | GOTOOLCHAIN=local GOPROXY=off GOWORK=off CGO_ENABLED=1 go test -count=1 ./... -> pure Go ok (0.099 s); tests include EveryRustFunctionHasAGoFunction and both-type replay |
-| D5.11 | SKIPPED | read go/errors.go: errors.Is sentinels and typed InvalidInput, Length and Overflow errors exist; complete variant exercise is not established |
-| D5.12 | SKIPPED | offline go test -count=1 ./... passes pure Go and cgo; fixture replay passes, but no 20-point per-function Rust/Go bit comparison was supplied |
-| D5.13 | SKIPPED | offline go test -count=1 ./... passes cgo (0.146 s), including layout and error-type tests; coverage check finds Go exports, but the full per-function F32 twin audit was not established |
-| D5.14 | SKIPPED | offline go test -count=1 ./... passes pure Go and cgo comparisons on fixture inputs; no complete 20-fresh-points-per-function bit table was supplied |
+| D5.11 | yes | fresh_points_bindings_match_rust_and_oracle triggers invalid start, short scratch and spiral overflow in pure Go and cgo; errors.Is and errors.As check each kind and name. WriteError is checked as a wrapped value because no transform takes a writer |
+| D5.12 | SKIPPED | fresh_points_bindings_match_rust_and_oracle compares pure Go with Rust and the oracle at 20 points per entry point and precision within the fresh-point tolerance. Pure Go bit equality is not asserted |
+| D5.13 | yes | fresh_points_bindings_match_rust_and_oracle calls each of the 16 numeric cgo functions and each F32 twin on 20 fresh points; all components equal Rust bits. Existing cgo tests cover ScratchLen and StatusError |
+| D5.14 | SKIPPED | fresh_points_bindings_match_rust_and_oracle checks cgo bit equality with Rust and pure Go tolerance agreement on all 20 points per entry point and precision. Pure Go/cgo bit equality is not asserted |
 | D5.15 | yes | python/pyrmathczt/__init__.py lists 15 names in `__all__` (the 15 of the statement) |
 | D5.16 | yes | python3 -I -m unittest discover -s python/tests -p test_czt.py: 16 tests pass, including Errors.test_null_pointer_and_internal_mapping (status 4 NullPointer and 5 or unknown Internal raise CztInternalError, a ValueError) |
 | D5.17 | yes | direct Python calls for (0,5), (5,0) and (2^64-1,2) returned None; Fixtures.test_scratch_len also passes |
-| D5.18 | SKIPPED | python/tests/test_czt.py contains fixture replay in both precisions; this does not prove f64 bit equality at 20 fresh points per function |
+| D5.18 | yes | fresh_points_bindings_match_rust_and_oracle checks the public Python API against Rust bits and the independent oracle on 20 points per numeric entry point in both precisions |
 | D5.19 | yes | python3 -I tools/check_language_functions.py exits 0; docs/language-coverage.md explains each exception |
 | D5.20 | SKIPPED | C contract and extension error tests pass; the full five-surface by three-input comparison table is absent |
 | D6.1 | yes | tests/documentation_contract.rs::public_functions_state_precision_errors_and_examples covers all 16 public inherent/free functions. cargo test --offline --doc passes 16 examples, including Complex::new. The statement double-counts Complex::new; spec and the source register contain 16 functions total. |
@@ -763,6 +763,61 @@ The unchanged project gate ran offline with isolated build caches:
 It exited 0. Its last line was `GATE GREEN`.
 The packaged-crate check passed 106 tests. The final user-page check passed
 all 17 pages. No gate step was changed for this row.
+
+## Recheck 3 fix 2: fresh binding comparisons
+
+The test `fresh_points_bindings_match_rust_and_oracle` uses the existing generated
+oracle table. It takes 20 distinct rows per numeric entry point. Both precisions
+run, for 640 rows on each of four surfaces: direct C ABI, Python API, pure Go,
+and cgo. The C calls use an explicit library handle and ABI argument types.
+The Python calls use the public functions. The Go calls use the public pure Go
+functions and the concrete cgo functions, including each F32 twin.
+
+The 16 entry points include direct, fast, batch, spiral, band frequencies,
+zoom, fractional, inverse, real and complex band transforms, four uncertainty
+functions, the real band uncertainty entry point, and amplitude/phase uncertainty.
+The real band call uses the independent real-signal rows. The complex band
+call uses the independent Czt rows with nonzero imaginary samples.
+ScratchLen also compares Rust, C, Python, pure Go and cgo for the 20 fresh
+Czt shapes. Real band uncertainty uses the real-signal rows of zoom uncertainty, at the
+same start and step. Every output component and variance component is checked.
+No oracle number or fixture was changed.
+
+Rust first checks each result against the mpmath oracle. Each binding result
+then checks against Rust and that oracle. The bound is the existing fresh-point
+bound, `32 (n + 3) eps scale`. The band grid uses its existing reduced scale.
+Direct C, Python and cgo also require component bit equality with Rust.
+Pure Go uses the stated bound. This test does not claim pure Go bit equality.
+D5.12 and D5.14 therefore retain that narrower open requirement.
+
+The same test triggers invalid start, short scratch, and spiral overflow in
+pure Go and cgo. It checks both `errors.Is` and `errors.As`, including the
+argument or function name. It also wraps and checks the public WriteError
+value. No numerical function takes a writer, so there is no writer failure
+call to trigger. Existing Go tests check negative sentinel matches and text.
+
+D5.20 remains open for the five-surface error table. This test exercises four
+surfaces for numerical results, and two for invalid calls. The wasm error
+comparison is outside this test. D7.10 now has independent oracle evidence
+for these fresh binding outputs, including variance and phase. Its literal
+requirement for every other binding test retains the exclusions above.
+
+Validation: the new test first failed with an absent replay assertion.
+After implementation, its focused run passed in 11.15 s, with no ignored test.
+
+Final validation: `cargo test --offline --test sverif` passed all 64 tests
+in 12.68 s. The final focused replay passed in 2.11 s. Workspace Clippy and
+`cargo fmt --all --check` passed. The full command below exited 0. Its last
+line was `GATE GREEN`. Both the workspace and no-default-features runs passed
+the new binding replay. The unpacked source package passed 107 tests.
+
+```sh
+TMPDIR=/tmp XDG_CACHE_HOME="$PWD/target/sverif-cache" npm_config_cache="$PWD/target/sverif-cache/npm" GOCACHE="$PWD/target/sverif-cache/go-build" bash tools/gate.sh
+```
+
+Wine printed socket-path diagnostics during this run. Its harness still passed,
+and the gate continued through the MATLAB and user-page checks. A duplicate short-path retry was interrupted after the first run completed.
+The first complete run is the gate evidence for this change.
 
 ## Spec locator recheck: CZT-SVERIF-FIX-R3-1-SPEC-LOCATORS
 

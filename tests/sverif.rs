@@ -2174,3 +2174,621 @@ fn package_test_is_isolated_from_the_enclosing_workspace() {
     assert!(gate.contains("unpacked/ricemath-czt-*/Cargo.toml"));
     assert!(gate.contains("cargo package --no-verify"));
 }
+
+// Bindings are repository checks. The source package has no language wrappers.
+#[test]
+fn fresh_points_bindings_match_rust_and_oracle() {
+    use std::io::Write;
+    use std::process::{Command, Stdio};
+    let root = std::path::Path::new(env!("CARGO_MANIFEST_DIR"));
+    if !root.join("tools/gate.sh").is_file() {
+        return;
+    }
+    let mut input = String::new();
+    for function in [
+        "czt_direct",
+        "czt",
+        "czt_batch",
+        "czt_spiral",
+        "band_frequencies",
+        "zoom_fft",
+        "frft",
+        "frft_inverse",
+        "dtft_band",
+        "dtft_band_complex",
+        "czt_u",
+        "frft_u",
+        "dtft_band_u",
+        "dtft_band_real_u",
+        "zoom_fft_u",
+        "amplitude_phase_u",
+    ] {
+        let source = match function {
+            "dtft_band_complex" => "czt",
+            "dtft_band_real_u" => "zoom_fft_u",
+            other => other,
+        };
+        for p in points(source).into_iter().take(20) {
+            binding_row::<f64>(&mut input, function, &p, 64);
+            binding_row::<f32>(&mut input, function, &p, 32);
+        }
+    }
+    let mut child = Command::new("python3")
+        .args([
+            "-I",
+            "-c",
+            BINDING_REPLAY,
+            root.to_str().unwrap(),
+            GO_REPLAY,
+        ])
+        .stdin(Stdio::piped())
+        .stdout(Stdio::piped())
+        .stderr(Stdio::piped())
+        .spawn()
+        .unwrap();
+    child
+        .stdin
+        .take()
+        .unwrap()
+        .write_all(input.as_bytes())
+        .unwrap();
+    let result = child.wait_with_output().unwrap();
+    assert!(
+        result.status.success(),
+        "{}\n{}",
+        String::from_utf8_lossy(&result.stdout),
+        String::from_utf8_lossy(&result.stderr)
+    );
+    assert!(
+        String::from_utf8_lossy(&result.stdout)
+            .contains("640 binding rows; Go error variants passed")
+    );
+}
+
+#[cfg(test)]
+fn binding_row<T: Float>(text: &mut String, function: &str, p: &Point, precision: u32) {
+    use core::fmt::Write;
+    let (got, n) = binding_value::<T>(function, p);
+    let scale = if function == "band_frequencies" {
+        p.args[1].parse::<f64>().unwrap().max(1.0) / 32.0
+    } else {
+        p.scale
+    };
+    close::<T>(&got, &p.oracle, n + 2, scale, function);
+    let values = |v: &[f64]| {
+        v.iter()
+            .map(|x| format!("{x:.17e}"))
+            .collect::<Vec<_>>()
+            .join(",")
+    };
+    writeln!(
+        text,
+        "{function}\t{precision}\t{}\t{}\t{}\t{}\t{}",
+        p.args.join(";"),
+        values(&got),
+        values(&p.oracle),
+        32.0 * count(n + 3) * T::EPSILON.to_f64() * scale,
+        if function == "czt" {
+            czt_scratch_len(n, got.len() / 2).unwrap()
+        } else {
+            0
+        }
+    )
+    .unwrap();
+}
+
+#[cfg(test)]
+fn binding_value<T: Float>(function: &str, p: &Point) -> (Vec<f64>, usize) {
+    let a = &p.args;
+    if function == "band_frequencies" {
+        let mut out = vec![T::ZERO; a[2].parse().unwrap()];
+        band_frequencies(num(a[0]), num(a[1]), a[3] == "1", &mut out).unwrap();
+        return (out.iter().map(|v| v.to_f64()).collect(), 3);
+    }
+    if function == "dtft_band_complex" {
+        let x = complex_list::<T>(a[3]);
+        let mut out = zeros(a[2].parse().unwrap());
+        let mut scratch = zeros(256);
+        dtft_band(&x, num(a[0]), num(a[1]), &mut out, &mut scratch).unwrap();
+        return (flat(&out), x.len());
+    }
+    if !function.ends_with("_u") || function == "amplitude_phase_u" {
+        return run::<T>(function, p);
+    }
+    let x = complex_list::<T>(a[3]);
+    let sd = complex_list::<T>(a[4]);
+    let m: usize = a[2].parse().unwrap();
+    let mut out = zeros(m);
+    let mut scratch = zeros(256);
+    let mut variance = vec![sentinel::<T>().1; m];
+    let (start, step) = (num(a[0]), num(a[1]));
+    match function {
+        "czt_u" => czt_u(&x, &sd, start, step, &mut out, &mut variance, &mut scratch).unwrap(),
+        "frft_u" => frft_u(&x, &sd, step, &mut out, &mut variance, &mut scratch).unwrap(),
+        "dtft_band_u" => {
+            dtft_band_u(&x, &sd, start, step, &mut out, &mut variance, &mut scratch).unwrap();
+        }
+        _ => {
+            let real: Vec<T> = x.iter().map(|v| v.re).collect();
+            let sigma: Vec<T> = sd.iter().map(|v| v.re).collect();
+            if function == "dtft_band_real_u" {
+                dtft_band_u(
+                    &real,
+                    &sigma,
+                    start,
+                    step,
+                    &mut out,
+                    &mut variance,
+                    &mut scratch,
+                )
+                .unwrap();
+            } else {
+                let high = T::from_f64(start.to_f64() + count(m) * step.to_f64());
+                zoom_fft_u(
+                    &real,
+                    &sigma,
+                    start,
+                    high,
+                    T::ONE,
+                    false,
+                    (&mut out, &mut variance),
+                    &mut scratch,
+                )
+                .unwrap();
+            }
+        }
+    }
+    let mut got = flat(&out);
+    got.extend(flat_var(&variance));
+    (got, x.len())
+}
+
+#[cfg(test)]
+const BINDING_REPLAY: &str = r"
+import ctypes as C
+import json
+import os
+from pathlib import Path
+import struct
+import subprocess
+import sys
+import tempfile
+
+root = Path(sys.argv[1])
+sys.path.insert(0, str(root / 'python'))
+import pyrmathczt as py
+
+# Load the release artifact explicitly, separate from the Python package loader.
+lib = C.CDLL(str(root / 'target/release/libricemath_czt_capi.so'))
+rows = [line.split('\t') for line in sys.stdin.read().splitlines()]
+
+def numbers(s):
+    return [float(v) for v in s.split(',')] if s else []
+
+def pairs(s):
+    v = numbers(s)
+    return [complex(*v[i:i+2]) for i in range(0, len(v), 2)]
+
+def case(row):
+    name, bits, args = row[:3]
+    a = args.split(';')
+    v = [float(t) if ',' not in t else 0 for t in a]
+    m, x, sd = 1, [], []
+    params = []
+    if name == 'amplitude_phase_u':
+        params = v
+    elif name == 'band_frequencies':
+        m, params = int(v[2]), [v[0], v[1], int(v[3])]
+    elif name == 'czt_spiral':
+        m, x, params = int(v[4]), pairs(a[5]), [complex(*v[:2]), complex(*v[2:4])]
+    elif name == 'zoom_fft':
+        m, x = int(v[3]), [z.real for z in pairs(a[5])]
+        params = [*v[:3], int(v[4])]
+    elif name == 'frft_inverse':
+        x = pairs(a[0]); m = len(x)
+    elif name == 'frft':
+        x = pairs(a[1]); m = len(x); params = [v[0]]
+    else:
+        m = int(v[2]); params = v[:2]
+        x = numbers(a[3]) if name == 'dtft_band' else pairs(a[3])
+        if name.endswith('_u'):
+            sd = pairs(a[4])
+            if name in ('zoom_fft_u', 'dtft_band_real_u'):
+                x, sd = [z.real for z in x], [z.real for z in sd]
+            if name == 'zoom_fft_u':
+                params = [v[0], v[0] + m*v[1], 1.0, 0]
+            if name == 'frft_u':
+                params = [v[1]]
+    return name, int(bits), x, sd, m, params
+
+def flatten(result, uncertain=False):
+    if uncertain:
+        values, variance = result
+        return flatten(values) + [v for triple in variance for v in triple]
+    return [p for z in result for p in ((z.real, z.imag) if isinstance(z, complex) else (z,))]
+
+def python_call(c):
+    name, bits, x, sd, m, p = c
+    fn = getattr(py, {'dtft_band_complex':'dtft_band', 'dtft_band_real_u':'dtft_band_u'}.get(name, name))
+    if name == 'amplitude_phase_u':
+        return list(fn(complex(*p[:2]), tuple(p[2:]), precision=bits))
+    args = [x] if x else []
+    if sd: args += [sd]
+    if name == 'czt_batch': args += [len(x)]
+    if name in ('band_frequencies', 'zoom_fft', 'zoom_fft_u'):
+        p = [*p[:-1], bool(p[-1])]
+    args += p
+    if name not in ('frft', 'frft_inverse', 'frft_u'): args += [m]
+    return flatten(fn(*args, precision=bits), bool(sd))
+
+def c_call(c):
+    name, bits, x, sd, m, p = c
+    real = C.c_double if bits == 64 else C.c_float
+    class Z(C.Structure):
+        _fields_ = [('re', real), ('im', real)]
+    class V(C.Structure):
+        _fields_ = [('re', real), ('im', real), ('cov', real)]
+    class D(C.Structure):
+        _fields_ = [('kind', C.c_int32), ('name', C.c_char*32), ('reason', C.c_char*64)]
+    symbol = {'dtft_band':'dtft_band_real', 'dtft_band_complex':'dtft_band', 'dtft_band_real_u':'dtft_band_real_u'}.get(name, name)
+    fn = getattr(lib, 'rm_czt_' + symbol + ('_f32' if bits == 32 else ''))
+    args = []
+    def array(values):
+        t = Z if isinstance(values[0], complex) else real
+        return (t*len(values))(*[Z(z.real,z.imag) if t is Z else z for z in values])
+    if x: args += [array(x), C.c_size_t(len(x))]
+    if sd: args += [array(sd), C.c_size_t(len(sd))]
+    if name == 'czt_batch': args += [C.c_size_t(len(x))]
+    if name == 'amplitude_phase_u':
+        amp, phase = real(), real()
+        args = [Z(*p[:2]), V(*p[2:]), C.pointer(amp), C.pointer(phase)]
+    else:
+        for i, value in enumerate(p):
+            if isinstance(value, complex): args += [Z(value.real, value.imag)]
+            elif name in ('band_frequencies','zoom_fft','zoom_fft_u') and i == len(p)-1:
+                args += [C.c_int32(value)]
+            else: args += [real(value)]
+        out = ((real if name == 'band_frequencies' else Z)*m)()
+        args += [out, C.c_size_t(m)]
+        if sd:
+            variance = (V*m)(); args += [variance, C.c_size_t(m)]
+        if name not in ('band_frequencies', 'czt_direct'):
+            args += [(Z*256)(), C.c_size_t(256)]
+    detail = D(); args += [C.pointer(detail)]
+    fn.argtypes = [type(arg) for arg in args]; fn.restype = C.c_int32
+    status = fn(*args)
+    assert status == 0, (name,bits,status,detail.name,detail.reason)
+    if name == 'amplitude_phase_u': return [amp.value,phase.value]
+    values = [v for z in out for v in ([z.re,z.im] if name != 'band_frequencies' else [z])]
+    if sd: values += [v for q in variance for v in (q.re,q.im,q.cov)]
+    return values
+
+def check(got, row, surface, exact):
+    want, oracle = numbers(row[3]), numbers(row[4])
+    bound = float(row[5]); bits = int(row[1])
+    assert len(got) == len(want) == len(oracle), (surface,row[:3],len(got),len(want))
+    for i,(g,w,o) in enumerate(zip(got,want,oracle,strict=True)):
+        assert abs(g-w) <= bound and abs(g-o) <= bound, (surface,row[0],bits,i,g,w,o,bound)
+        if exact:
+            fmt = '<d' if bits == 64 else '<f'
+            assert struct.pack(fmt,g) == struct.pack(fmt,w), (surface,row[0],bits,i,g,w)
+
+for row in rows:
+    c = case(row)
+    if row[0] == 'czt':
+        size = C.c_size_t()
+        detail = C.create_string_buffer(100)
+        fn = lib.rm_czt_czt_scratch_len
+        fn.argtypes = [C.c_size_t, C.c_size_t, C.POINTER(C.c_size_t), C.c_void_p]
+        fn.restype = C.c_int32
+        assert fn(len(c[2]), c[4], C.byref(size), detail) == 0
+        assert size.value == py.czt_scratch_len(len(c[2]), c[4]) == int(row[6])
+    check(c_call(c),row,'C',True)
+    check(python_call(c),row,'Python',True)
+
+# Go source is test code. No expected values are stored in temporary files.
+with tempfile.TemporaryDirectory(prefix='czt-binding-') as temp:
+    source = Path(temp)/'main.go'
+    source.write_text(sys.argv[2])
+    env = dict(os.environ, GOTOOLCHAIN='local', GOPROXY='off', GOWORK='off', CGO_ENABLED='1')
+    run = subprocess.run(['go','run',str(source)],cwd=root/'go',env=env,
+                         input='\n'.join('\t'.join(r) for r in rows)+'\n',text=True,capture_output=True,check=False,timeout=45)
+    assert run.returncode == 0, (run.stdout,run.stderr)
+    output = run.stdout.splitlines()
+    assert output[-1] == 'Go error variants passed', output[-1:]
+    assert len(output) == 2*len(rows)+1, len(output)
+    for i,row in enumerate(rows):
+        check(json.loads(output[2*i],parse_int=float),row,'Go pure',False)
+        check(json.loads(output[2*i+1],parse_int=float),row,'Go cgo',True)
+print(f'{len(rows)} binding rows; Go error variants passed')
+";
+
+#[cfg(test)]
+const GO_REPLAY: &str = r#"
+package main
+import (
+ "bufio"
+ "encoding/json"
+ "errors"
+ "fmt"
+ "math"
+ "os"
+ "strconv"
+ "strings"
+ czt "ricemath.com/czt"
+ native "ricemath.com/czt/cgo"
+)
+func must(err error) { if err!=nil { panic(err) } }
+func demand(ok bool) { if !ok { panic("Go error variant mismatch") } }
+func pure64(a []string, name string) []float64 {
+    num := func(s string) float64 { v,e:=strconv.ParseFloat(s,64); must(e); return float64(v) }
+    scalar := func(i int) float64 { return num(a[i]) }
+    integer := func(i int) int { v,e:=strconv.Atoi(a[i]); must(e); return v }
+    pair := func(s string) []czt.Complex[float64] {
+        v:=strings.Split(s,","); out:=make([]czt.Complex[float64],len(v)/2)
+        for i:=range out { out[i]=czt.Complex[float64]{Re:num(v[2*i]),Im:num(v[2*i+1])} }; return out
+    }
+    var x,sd []czt.Complex[float64]
+    var real, sigma []float64
+    var samples, deviations []czt.Real[float64]
+    m:=1
+    switch name {
+    case "czt_spiral": x=pair(a[5]); m=integer(4)
+    case "zoom_fft": x=pair(a[5]); m=integer(3)
+    case "frft": x=pair(a[1]); m=len(x)
+    case "frft_inverse": x=pair(a[0]); m=len(x)
+    case "band_frequencies": m=integer(2)
+    case "amplitude_phase_u":
+    default:
+        m=integer(2)
+        if name=="dtft_band" {
+            for _,v:=range strings.Split(a[3],",") { x=append(x,czt.Complex[float64]{Re:num(v)}) }
+        } else { x=pair(a[3]) }
+        if strings.HasSuffix(name,"_u") { sd=pair(a[4]) }
+    }
+    for _,v:=range x { real=append(real,v.Re); samples=append(samples,czt.Real[float64]{Value:v.Re}) }
+    for _,v:=range sd { sigma=append(sigma,v.Re); deviations=append(deviations,czt.Real[float64]{Value:v.Re}) }
+    out:=make([]czt.Complex[float64],m); scratch:=make([]czt.Complex[float64],256)
+    variance:=make([]czt.Variance[float64],m); frequencies:=make([]float64,m)
+    var err error
+    switch name {
+    case "czt_direct": err=czt.Direct(x,scalar(0),scalar(1),out)
+    case "czt": err=czt.Czt(x,scalar(0),scalar(1),out,scratch)
+    case "czt_batch": err=czt.Batch(x,len(x),scalar(0),scalar(1),out,scratch)
+    case "czt_spiral": err=czt.Spiral(x,czt.Complex[float64]{Re:scalar(0),Im:scalar(1)},czt.Complex[float64]{Re:scalar(2),Im:scalar(3)},out,scratch)
+    case "band_frequencies": err=czt.BandFrequencies(scalar(0),scalar(1),a[3]=="1",frequencies)
+    case "zoom_fft": err=czt.ZoomFft(real,scalar(0),scalar(1),scalar(2),a[4]=="1",out,scratch)
+    case "frft": err=czt.Frft(x,scalar(0),out,scratch)
+    case "frft_inverse": err=czt.FrftInverse(x,out,scratch)
+    case "dtft_band": err=czt.DtftBand[float64](samples,scalar(0),scalar(1),out,scratch)
+    case "dtft_band_complex": err=czt.DtftBand(x,scalar(0),scalar(1),out,scratch)
+    case "czt_u": err=czt.U(x,sd,scalar(0),scalar(1),out,variance,scratch)
+    case "frft_u": err=czt.FrftU(x,sd,scalar(1),out,variance,scratch)
+    case "dtft_band_u": err=czt.DtftBandU(x,sd,scalar(0),scalar(1),out,variance,scratch)
+    case "dtft_band_real_u": err=czt.DtftBandU[float64](samples,deviations,scalar(0),scalar(1),out,variance,scratch)
+    case "zoom_fft_u": err=czt.ZoomFftU(real,sigma,scalar(0),float64(float64(scalar(0))+float64(m)*float64(scalar(1))),1,false,out,variance,scratch)
+    case "amplitude_phase_u":
+        amp,phase,e:=czt.AmplitudePhaseU(czt.Complex[float64]{Re:scalar(0),Im:scalar(1)},czt.Variance[float64]{Re:scalar(2),Im:scalar(3),Cov:scalar(4)})
+        must(e); return []float64{float64(amp),float64(phase)}
+    default: panic(name)
+    }
+    must(err)
+    result:=[]float64{}
+    if name=="band_frequencies" { for _,v:=range frequencies {result=append(result,float64(v))}; return result }
+    for _,z:=range out {result=append(result,float64(z.Re),float64(z.Im))}
+    if len(sd)>0 { for _,v:=range variance {result=append(result,float64(v.Re),float64(v.Im),float64(v.Cov))} }
+    return result
+}
+func native64(a []string, name string) []float64 {
+    num := func(s string) float64 { v,e:=strconv.ParseFloat(s,64); must(e); return float64(v) }
+    scalar := func(i int) float64 { return num(a[i]) }
+    integer := func(i int) int { v,e:=strconv.Atoi(a[i]); must(e); return v }
+    pair := func(s string) []czt.Complex[float64] {
+        v:=strings.Split(s,","); out:=make([]czt.Complex[float64],len(v)/2)
+        for i:=range out { out[i]=czt.Complex[float64]{Re:num(v[2*i]),Im:num(v[2*i+1])} }; return out
+    }
+    var x,sd []czt.Complex[float64]
+    var real, sigma []float64
+    var samples, deviations []czt.Real[float64]
+    m:=1
+    switch name {
+    case "czt_spiral": x=pair(a[5]); m=integer(4)
+    case "zoom_fft": x=pair(a[5]); m=integer(3)
+    case "frft": x=pair(a[1]); m=len(x)
+    case "frft_inverse": x=pair(a[0]); m=len(x)
+    case "band_frequencies": m=integer(2)
+    case "amplitude_phase_u":
+    default:
+        m=integer(2)
+        if name=="dtft_band" {
+            for _,v:=range strings.Split(a[3],",") { x=append(x,czt.Complex[float64]{Re:num(v)}) }
+        } else { x=pair(a[3]) }
+        if strings.HasSuffix(name,"_u") { sd=pair(a[4]) }
+    }
+    for _,v:=range x { real=append(real,v.Re); samples=append(samples,czt.Real[float64]{Value:v.Re}) }
+    for _,v:=range sd { sigma=append(sigma,v.Re); deviations=append(deviations,czt.Real[float64]{Value:v.Re}) }
+    out:=make([]czt.Complex[float64],m); scratch:=make([]czt.Complex[float64],256)
+    variance:=make([]czt.Variance[float64],m); frequencies:=make([]float64,m)
+    var err error
+    switch name {
+    case "czt_direct": err=native.Direct(x,scalar(0),scalar(1),out)
+    case "czt": err=native.Czt(x,scalar(0),scalar(1),out,scratch)
+    case "czt_batch": err=native.Batch(x,len(x),scalar(0),scalar(1),out,scratch)
+    case "czt_spiral": err=native.Spiral(x,czt.Complex[float64]{Re:scalar(0),Im:scalar(1)},czt.Complex[float64]{Re:scalar(2),Im:scalar(3)},out,scratch)
+    case "band_frequencies": err=native.BandFrequencies(scalar(0),scalar(1),a[3]=="1",frequencies)
+    case "zoom_fft": err=native.ZoomFft(real,scalar(0),scalar(1),scalar(2),a[4]=="1",out,scratch)
+    case "frft": err=native.Frft(x,scalar(0),out,scratch)
+    case "frft_inverse": err=native.FrftInverse(x,out,scratch)
+    case "dtft_band": err=native.DtftBandReal(samples,scalar(0),scalar(1),out,scratch)
+    case "dtft_band_complex": err=native.DtftBand(x,scalar(0),scalar(1),out,scratch)
+    case "czt_u": err=native.U(x,sd,scalar(0),scalar(1),out,variance,scratch)
+    case "frft_u": err=native.FrftU(x,sd,scalar(1),out,variance,scratch)
+    case "dtft_band_u": err=native.DtftBandU(x,sd,scalar(0),scalar(1),out,variance,scratch)
+    case "dtft_band_real_u": err=native.DtftBandRealU(samples,deviations,scalar(0),scalar(1),out,variance,scratch)
+    case "zoom_fft_u": err=native.ZoomFftU(real,sigma,scalar(0),float64(float64(scalar(0))+float64(m)*float64(scalar(1))),1,false,out,variance,scratch)
+    case "amplitude_phase_u":
+        amp,phase,e:=native.AmplitudePhaseU(czt.Complex[float64]{Re:scalar(0),Im:scalar(1)},czt.Variance[float64]{Re:scalar(2),Im:scalar(3),Cov:scalar(4)})
+        must(e); return []float64{float64(amp),float64(phase)}
+    default: panic(name)
+    }
+    must(err)
+    result:=[]float64{}
+    if name=="band_frequencies" { for _,v:=range frequencies {result=append(result,float64(v))}; return result }
+    for _,z:=range out {result=append(result,float64(z.Re),float64(z.Im))}
+    if len(sd)>0 { for _,v:=range variance {result=append(result,float64(v.Re),float64(v.Im),float64(v.Cov))} }
+    return result
+}
+func pure32(a []string, name string) []float64 {
+    num := func(s string) float32 { v,e:=strconv.ParseFloat(s,64); must(e); return float32(v) }
+    scalar := func(i int) float32 { return num(a[i]) }
+    integer := func(i int) int { v,e:=strconv.Atoi(a[i]); must(e); return v }
+    pair := func(s string) []czt.Complex[float32] {
+        v:=strings.Split(s,","); out:=make([]czt.Complex[float32],len(v)/2)
+        for i:=range out { out[i]=czt.Complex[float32]{Re:num(v[2*i]),Im:num(v[2*i+1])} }; return out
+    }
+    var x,sd []czt.Complex[float32]
+    var real, sigma []float32
+    var samples, deviations []czt.Real[float32]
+    m:=1
+    switch name {
+    case "czt_spiral": x=pair(a[5]); m=integer(4)
+    case "zoom_fft": x=pair(a[5]); m=integer(3)
+    case "frft": x=pair(a[1]); m=len(x)
+    case "frft_inverse": x=pair(a[0]); m=len(x)
+    case "band_frequencies": m=integer(2)
+    case "amplitude_phase_u":
+    default:
+        m=integer(2)
+        if name=="dtft_band" {
+            for _,v:=range strings.Split(a[3],",") { x=append(x,czt.Complex[float32]{Re:num(v)}) }
+        } else { x=pair(a[3]) }
+        if strings.HasSuffix(name,"_u") { sd=pair(a[4]) }
+    }
+    for _,v:=range x { real=append(real,v.Re); samples=append(samples,czt.Real[float32]{Value:v.Re}) }
+    for _,v:=range sd { sigma=append(sigma,v.Re); deviations=append(deviations,czt.Real[float32]{Value:v.Re}) }
+    out:=make([]czt.Complex[float32],m); scratch:=make([]czt.Complex[float32],256)
+    variance:=make([]czt.Variance[float32],m); frequencies:=make([]float32,m)
+    var err error
+    switch name {
+    case "czt_direct": err=czt.Direct(x,scalar(0),scalar(1),out)
+    case "czt": err=czt.Czt(x,scalar(0),scalar(1),out,scratch)
+    case "czt_batch": err=czt.Batch(x,len(x),scalar(0),scalar(1),out,scratch)
+    case "czt_spiral": err=czt.Spiral(x,czt.Complex[float32]{Re:scalar(0),Im:scalar(1)},czt.Complex[float32]{Re:scalar(2),Im:scalar(3)},out,scratch)
+    case "band_frequencies": err=czt.BandFrequencies(scalar(0),scalar(1),a[3]=="1",frequencies)
+    case "zoom_fft": err=czt.ZoomFft(real,scalar(0),scalar(1),scalar(2),a[4]=="1",out,scratch)
+    case "frft": err=czt.Frft(x,scalar(0),out,scratch)
+    case "frft_inverse": err=czt.FrftInverse(x,out,scratch)
+    case "dtft_band": err=czt.DtftBand[float32](samples,scalar(0),scalar(1),out,scratch)
+    case "dtft_band_complex": err=czt.DtftBand(x,scalar(0),scalar(1),out,scratch)
+    case "czt_u": err=czt.U(x,sd,scalar(0),scalar(1),out,variance,scratch)
+    case "frft_u": err=czt.FrftU(x,sd,scalar(1),out,variance,scratch)
+    case "dtft_band_u": err=czt.DtftBandU(x,sd,scalar(0),scalar(1),out,variance,scratch)
+    case "dtft_band_real_u": err=czt.DtftBandU[float32](samples,deviations,scalar(0),scalar(1),out,variance,scratch)
+    case "zoom_fft_u": err=czt.ZoomFftU(real,sigma,scalar(0),float32(float64(scalar(0))+float64(m)*float64(scalar(1))),1,false,out,variance,scratch)
+    case "amplitude_phase_u":
+        amp,phase,e:=czt.AmplitudePhaseU(czt.Complex[float32]{Re:scalar(0),Im:scalar(1)},czt.Variance[float32]{Re:scalar(2),Im:scalar(3),Cov:scalar(4)})
+        must(e); return []float64{float64(amp),float64(phase)}
+    default: panic(name)
+    }
+    must(err)
+    result:=[]float64{}
+    if name=="band_frequencies" { for _,v:=range frequencies {result=append(result,float64(v))}; return result }
+    for _,z:=range out {result=append(result,float64(z.Re),float64(z.Im))}
+    if len(sd)>0 { for _,v:=range variance {result=append(result,float64(v.Re),float64(v.Im),float64(v.Cov))} }
+    return result
+}
+func native32(a []string, name string) []float64 {
+    num := func(s string) float32 { v,e:=strconv.ParseFloat(s,64); must(e); return float32(v) }
+    scalar := func(i int) float32 { return num(a[i]) }
+    integer := func(i int) int { v,e:=strconv.Atoi(a[i]); must(e); return v }
+    pair := func(s string) []czt.Complex[float32] {
+        v:=strings.Split(s,","); out:=make([]czt.Complex[float32],len(v)/2)
+        for i:=range out { out[i]=czt.Complex[float32]{Re:num(v[2*i]),Im:num(v[2*i+1])} }; return out
+    }
+    var x,sd []czt.Complex[float32]
+    var real, sigma []float32
+    var samples, deviations []czt.Real[float32]
+    m:=1
+    switch name {
+    case "czt_spiral": x=pair(a[5]); m=integer(4)
+    case "zoom_fft": x=pair(a[5]); m=integer(3)
+    case "frft": x=pair(a[1]); m=len(x)
+    case "frft_inverse": x=pair(a[0]); m=len(x)
+    case "band_frequencies": m=integer(2)
+    case "amplitude_phase_u":
+    default:
+        m=integer(2)
+        if name=="dtft_band" {
+            for _,v:=range strings.Split(a[3],",") { x=append(x,czt.Complex[float32]{Re:num(v)}) }
+        } else { x=pair(a[3]) }
+        if strings.HasSuffix(name,"_u") { sd=pair(a[4]) }
+    }
+    for _,v:=range x { real=append(real,v.Re); samples=append(samples,czt.Real[float32]{Value:v.Re}) }
+    for _,v:=range sd { sigma=append(sigma,v.Re); deviations=append(deviations,czt.Real[float32]{Value:v.Re}) }
+    out:=make([]czt.Complex[float32],m); scratch:=make([]czt.Complex[float32],256)
+    variance:=make([]czt.Variance[float32],m); frequencies:=make([]float32,m)
+    var err error
+    switch name {
+    case "czt_direct": err=native.DirectF32(x,scalar(0),scalar(1),out)
+    case "czt": err=native.CztF32(x,scalar(0),scalar(1),out,scratch)
+    case "czt_batch": err=native.BatchF32(x,len(x),scalar(0),scalar(1),out,scratch)
+    case "czt_spiral": err=native.SpiralF32(x,czt.Complex[float32]{Re:scalar(0),Im:scalar(1)},czt.Complex[float32]{Re:scalar(2),Im:scalar(3)},out,scratch)
+    case "band_frequencies": err=native.BandFrequenciesF32(scalar(0),scalar(1),a[3]=="1",frequencies)
+    case "zoom_fft": err=native.ZoomFftF32(real,scalar(0),scalar(1),scalar(2),a[4]=="1",out,scratch)
+    case "frft": err=native.FrftF32(x,scalar(0),out,scratch)
+    case "frft_inverse": err=native.FrftInverseF32(x,out,scratch)
+    case "dtft_band": err=native.DtftBandRealF32(samples,scalar(0),scalar(1),out,scratch)
+    case "dtft_band_complex": err=native.DtftBandF32(x,scalar(0),scalar(1),out,scratch)
+    case "czt_u": err=native.UF32(x,sd,scalar(0),scalar(1),out,variance,scratch)
+    case "frft_u": err=native.FrftUF32(x,sd,scalar(1),out,variance,scratch)
+    case "dtft_band_u": err=native.DtftBandUF32(x,sd,scalar(0),scalar(1),out,variance,scratch)
+    case "dtft_band_real_u": err=native.DtftBandRealUF32(samples,deviations,scalar(0),scalar(1),out,variance,scratch)
+    case "zoom_fft_u": err=native.ZoomFftUF32(real,sigma,scalar(0),float32(float64(scalar(0))+float64(m)*float64(scalar(1))),1,false,out,variance,scratch)
+    case "amplitude_phase_u":
+        amp,phase,e:=native.AmplitudePhaseUF32(czt.Complex[float32]{Re:scalar(0),Im:scalar(1)},czt.Variance[float32]{Re:scalar(2),Im:scalar(3),Cov:scalar(4)})
+        must(e); return []float64{float64(amp),float64(phase)}
+    default: panic(name)
+    }
+    must(err)
+    result:=[]float64{}
+    if name=="band_frequencies" { for _,v:=range frequencies {result=append(result,float64(v))}; return result }
+    for _,z:=range out {result=append(result,float64(z.Re),float64(z.Im))}
+    if len(sd)>0 { for _,v:=range variance {result=append(result,float64(v.Re),float64(v.Im),float64(v.Cov))} }
+    return result
+}
+
+func errorVariants() {
+ x:=[]czt.Complex[float64]{{Re:1},{Re:2}}
+ out:=make([]czt.Complex[float64],2); scratch:=make([]czt.Complex[float64],256)
+ for _,f:=range []func([]czt.Complex[float64],float64,float64,[]czt.Complex[float64],[]czt.Complex[float64])error{czt.Czt[float64],native.Czt} {
+  err:=f(x,math.NaN(),0,out,scratch); var invalid *czt.InvalidInputError
+  demand(errors.Is(err,czt.ErrInvalidInput) && errors.As(err,&invalid) && invalid.Name=="start")
+  err=f(x,0,0.125,out,nil); var length *czt.LengthError
+  demand(errors.Is(err,czt.ErrLength) && errors.As(err,&length) && length.Name=="scratch")
+ }
+ for _,f:=range []func([]czt.Complex[float64],czt.Complex[float64],czt.Complex[float64],[]czt.Complex[float64],[]czt.Complex[float64])error{czt.Spiral[float64],native.Spiral} {
+  input:=make([]czt.Complex[float64],200); for i:=range input {input[i].Re=1}
+  err:=f(input,czt.Complex[float64]{Re:1},czt.Complex[float64]{Re:1e3},out,scratch)
+  var overflow *czt.OverflowError
+  demand(errors.Is(err,czt.ErrOverflow) && errors.As(err,&overflow) && overflow.Function=="czt_spiral")
+ }
+ // No numerical API takes a writer. Exercise its public error value explicitly.
+ err:=fmt.Errorf("wrapped: %w",&czt.WriteError{}); var write *czt.WriteError
+ demand(errors.Is(err,czt.ErrWrite) && errors.As(err,&write))
+}
+func main() {
+ scan:=bufio.NewScanner(os.Stdin); scan.Buffer(make([]byte,4096),1024*1024)
+ encoder:=json.NewEncoder(os.Stdout)
+ for scan.Scan() {
+  row:=strings.Split(scan.Text(),"\t"); a:=strings.Split(row[2],";")
+  if row[0]=="czt" {
+   n:=len(strings.Split(a[3],","))/2; m,e:=strconv.Atoi(a[2]); must(e)
+   want,e:=strconv.Atoi(row[6]); must(e)
+   size,ok:=czt.ScratchLen(n,m); demand(ok && size==want)
+   size,ok=native.ScratchLen(n,m); demand(ok && size==want)
+  }
+  if row[1]=="64" {must(encoder.Encode(pure64(a,row[0])));must(encoder.Encode(native64(a,row[0])))} else {must(encoder.Encode(pure32(a,row[0])));must(encoder.Encode(native32(a,row[0])))}
+ }
+ must(scan.Err()); errorVariants();fmt.Println("Go error variants passed")
+}
+"#;
