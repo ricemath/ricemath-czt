@@ -118,9 +118,8 @@ fn language_line_links_the_page_of_each_new_language() {
             "{name}"
         );
         assert!(!read("README.md").contains(&format!("[{name} (under construction)]")));
-        assert!(
-            read(page).contains("<!-- package: in preparation -->"),
-            "{name}"
-        );
+        let in_preparation = read(page).contains("<!-- package: in preparation -->");
+        // The Kotlin package is published as source; the others are still in preparation.
+        assert_eq!(in_preparation, name != "Kotlin", "{name}");
     }
 }
