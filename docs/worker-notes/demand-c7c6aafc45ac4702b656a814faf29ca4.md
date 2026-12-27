@@ -17,3 +17,4 @@ The corrected gate package replay passed 99 tests. no_std, docs, microcontroller
 Excel passed all 28 Node tests and its build. The isolated extracted-package test also passed independently. The full gate is now running Go, followed by Ada, XLL, and MATLAB.
 Go lint, race tests, and single-iteration benchmarks passed. The gate is running cross builds before the required Ada and Windows XLL checks.
 All Go cross builds passed. Ada tools are present and the warning-as-error build has started; keeping the completed audit files unchanged while the gate proceeds.
+Ada build, formatting, and lint passed. The gate is running GNATprove level 2; no new source or test failures have appeared.
