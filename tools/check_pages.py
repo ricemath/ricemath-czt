@@ -22,7 +22,13 @@ FOLDERS = {
     "matlab": ("matlab/README.md", "docs/matlab.md"),
     "excel": ("excel/README.md", "docs/excel.md"),
     "excel-xll": ("excel-xll/README.md", "docs/excel-xll.md"),
+    "kotlin": ("kotlin/README.md",),
+    "php": ("php/README.md",),
+    "swift": ("swift/README.md",),
+    "vb": ("vb/README.md",),
 }
+PREP = "<!-- package: in preparation -->"
+LANGUAGE_PAGES = ("kotlin/README.md", "php/README.md", "swift/README.md", "vb/README.md")
 PARTS = ("**Languages:**", "justanyone.com", "LICENSE-MIT", "LICENSE-APACHE")
 BANNED = re.compile(r"factory-progress|\bdev-0\d\d\b|PLAN\.md|/home/")
 
@@ -33,7 +39,20 @@ def faults(label: str, text: str) -> list[str]:
     out += [f"{label}: not for a user page: {m}" for m in sorted(set(BANNED.findall(text)))]
     if not label.startswith("docs/pages/") and "\n## Release notes" not in text:
         out.append(f"{label}: missing: ## Release notes")
+    if label in LANGUAGE_PAGES and PREP not in text and "## Functions" not in text:
+        out.append(f"{label}: no function text and no line: {PREP}")
     return out
+
+
+def self_test() -> None:
+    """Check the rule of a page in preparation."""
+    base = "# T\n\n**Languages:** x\n\nbody\n\n## Release notes\n\nNo release yet.\n\n---\n"
+    base += "justanyone.com LICENSE-MIT LICENSE-APACHE\n" + MARK + "\n"
+    page = "kotlin/README.md"
+    assert faults(page, base), "a page with no mark and no functions is a fault"
+    assert not faults(page, base.replace("body", PREP + "\nbody")), "a page in preparation is ok"
+    assert not faults("go/README.md", base), "other pages are not changed"
+    print("check_pages self test: ok")
 
 
 def main() -> None:
@@ -57,4 +76,13 @@ def main() -> None:
     print(f"user pages: ok, {len(pages)} pages")
 
 
-main()
+def run() -> None:
+    """Run the self test or the check."""
+    if "--self-test" in sys.argv:
+        self_test()
+    else:
+        main()
+
+
+if __name__ == "__main__":
+    run()

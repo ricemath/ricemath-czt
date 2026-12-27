@@ -104,20 +104,22 @@ fn quick_start_program_is_the_example_and_prints_its_output() {
 }
 
 #[test]
-fn language_line_marks_each_language_without_a_folder() {
-    let page = read("docs/pages/under-construction.md");
-    for (name, anchor) in [
-        ("Kotlin", "kotlin"),
-        ("PHP", "php"),
-        ("Swift", "swift"),
-        ("Visual Basic", "vb"),
+fn language_line_links_the_page_of_each_new_language() {
+    for (name, page) in [
+        ("Kotlin", "kotlin/README.md"),
+        ("PHP", "php/README.md"),
+        ("Swift", "swift/README.md"),
+        ("Visual Basic", "vb/README.md"),
     ] {
         assert!(
-            page.contains(&format!("<a id=\"{anchor}\"></a>\n\n## {name}\n")),
+            read("README.md").contains(&format!(
+                "[{name}](https://github.com/ricemath/ricemath-czt/blob/main/{page})"
+            )),
             "{name}"
         );
+        assert!(!read("README.md").contains(&format!("[{name} (under construction)]")));
         assert!(
-            read("README.md").contains(&format!("[{name} (under construction)]")),
+            read(page).contains("<!-- package: in preparation -->"),
             "{name}"
         );
     }
