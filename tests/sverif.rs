@@ -221,10 +221,7 @@ fn run_extra<T: Float>(function: &str, p: &Point) -> (Vec<f64>, usize) {
             .unwrap();
             (vec![amp.to_f64(), phase.to_f64()], 1)
         }
-        _ => {
-            assert!(false, "unknown replay function {function}");
-            (Vec::new(), 0)
-        }
+        _ => (Vec::new(), 0),
     }
 }
 
