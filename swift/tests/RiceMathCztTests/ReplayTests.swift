@@ -18,7 +18,7 @@ final class ReplayTests: XCTestCase {
         var rows = 0
         var replayed = Set<String>()
         for f32 in [false, true] {
-            let epsilon = f32 ? pow(2.0, -23) : pow(2.0, -52)
+            let epsilon = f32 ? 0x1p-23 : Double.ulpOfOne
             for line in lines where !line.isEmpty {
                 let row = line.split(separator: "\t", omittingEmptySubsequences: false)
                 XCTAssertEqual(row[2], "", "error rows are not replayed")

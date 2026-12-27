@@ -22,7 +22,7 @@ final class ErrorTests: XCTestCase {
         rejects(.invalidInput, "step") { _ = try czt([1, 0], step: 2, m: 1) }
         rejects(.invalidInput, "step") { _ = try czt([Float(1), 0], step: Float(2), m: 1) }
         rejects(.invalidInput, "start") { _ = try cztDirect([1, 0], start: .nan, step: 0, m: 1) }
-        rejects(.invalidInput, "low") { _ = try bandFrequencies(low: -1, high: 1, includeHigh: true, m: 3) }
+        rejects(.invalidInput, "low") { _ = try bandFrequencies(low: -1.0 as Double, high: 1, includeHigh: true, m: 3) }
         rejects(.invalidInput, "rate") { _ = try zoomFft([1.0], low: 0, high: 1, rate: 0, m: 3) }
         rejects(.invalidInput, "m") { _ = try czt([1, 0], step: 0.5, m: -1) }
         rejects(.invalidInput, "n") { _ = try cztBatch([1, 0], n: 0, step: 0.5, m: 1) }
@@ -72,6 +72,6 @@ final class ErrorTests: XCTestCase {
         XCTAssertEqual(try dtftBandU(x, sd: x.map { _ in 0.1 }, step: 0.25, m: 2).values.count, 4)
         XCTAssertEqual(try dtftBandRealU(real, sd: real.map { _ in 0.1 }, step: 0.25, m: 2).values.count, 4)
         XCTAssertEqual(try zoomFftU(real, sd: real.map { _ in 0.1 }, low: 0, high: 1, rate: 4, m: 2).values.count, 4)
-        XCTAssertEqual(try bandFrequencies(low: 0, high: 1, m: 4), [0, 0.25, 0.5, 0.75])
+        XCTAssertEqual(try bandFrequencies(low: 0.0 as Double, high: 1, m: 4), [0, 0.25, 0.5, 0.75])
     }
 }
