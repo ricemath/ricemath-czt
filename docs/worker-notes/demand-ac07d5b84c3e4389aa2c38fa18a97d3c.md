@@ -8,3 +8,4 @@ The gate reached the wasm package tests, then npm failed on a read-only default 
 The scope assertion prints PLAN scope PASS, and the exact missing-locator count is 27. With writable caches, the gate passed the wasm and Python package checks and reached R. Remaining citation work depends on fetched paper text.
 The gate passed R, Fortran, COBOL, and Java and reached C#. The source request is ready; I will finish with an explicit partial result because no paper has been read and no missing locator has been replaced.
 C# built with zero warnings and errors; the gate is still active. NEEDS_INPUT.json exists as the launcher request file and is excluded from normal git tracking. The document diff has no whitespace errors.
+C# direct tests and NuGet package replay both passed. The gate reached Rust workspace tests. No extra project files were edited to address environment setup.
