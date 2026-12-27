@@ -118,8 +118,10 @@ fn language_line_links_the_page_of_each_new_language() {
             "{name}"
         );
         assert!(!read("README.md").contains(&format!("[{name} (under construction)]")));
-        assert!(
+        // The PHP package is done: its page no longer carries the marker.
+        assert_eq!(
             read(page).contains("<!-- package: in preparation -->"),
+            name != "PHP",
             "{name}"
         );
     }
