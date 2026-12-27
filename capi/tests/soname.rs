@@ -10,8 +10,7 @@ use std::process::Command;
 fn shared_library() -> PathBuf {
     let manifest = Path::new(env!("CARGO_MANIFEST_DIR"));
     let target = std::env::var_os("CARGO_TARGET_DIR")
-        .map(PathBuf::from)
-        .unwrap_or_else(|| manifest.join("..").join("target"));
+        .map_or_else(|| manifest.join("..").join("target"), PathBuf::from);
     let status = Command::new(env!("CARGO"))
         .args([
             "build",
