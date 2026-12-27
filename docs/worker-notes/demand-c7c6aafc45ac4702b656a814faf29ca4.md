@@ -15,3 +15,4 @@ The final 50-digit inverse oracle passes all 58 release SVERIF tests in 0.07 s. 
 Gate retry passed C# assembly checks and is testing the NuGet package. Waiting for the package workspace correction and remaining language checks; no further implementation changes are needed.
 The corrected gate package replay passed 99 tests. no_std, docs, microcontroller build, and all Perl checks also passed; the gate is now checking Excel and the remaining language surfaces.
 Excel passed all 28 Node tests and its build. The isolated extracted-package test also passed independently. The full gate is now running Go, followed by Ada, XLL, and MATLAB.
+Go lint, race tests, and single-iteration benchmarks passed. The gate is running cross builds before the required Ada and Windows XLL checks.
