@@ -2204,7 +2204,7 @@ fn fresh_points_bindings_match_rust_and_oracle() {
         "amplitude_phase_u",
     ] {
         let source = match function {
-            "dtft_band_complex" => "dtft_band",
+            "dtft_band_complex" => "czt",
             "dtft_band_real_u" => "zoom_fft_u",
             other => other,
         };
@@ -2286,10 +2286,7 @@ fn binding_value<T: Float>(function: &str, p: &Point) -> (Vec<f64>, usize) {
         return (out.iter().map(|v| v.to_f64()).collect(), 3);
     }
     if function == "dtft_band_complex" {
-        let x: Vec<Complex<T>> = common::list::<f64>(a[3])
-            .into_iter()
-            .map(|v| Complex::new(T::from_f64(v), T::ZERO))
-            .collect();
+        let x = complex_list::<T>(a[3]);
         let mut out = zeros(a[2].parse().unwrap());
         let mut scratch = zeros(256);
         dtft_band(&x, num(a[0]), num(a[1]), &mut out, &mut scratch).unwrap();
@@ -2393,9 +2390,7 @@ def case(row):
         x = pairs(a[1]); m = len(x); params = [v[0]]
     else:
         m = int(v[2]); params = v[:2]
-        x = numbers(a[3]) if name in ('dtft_band', 'dtft_band_complex') else pairs(a[3])
-        if name == 'dtft_band_complex':
-            x = [complex(t) for t in x]
+        x = numbers(a[3]) if name == 'dtft_band' else pairs(a[3])
         if name.endswith('_u'):
             sd = pairs(a[4])
             if name in ('zoom_fft_u', 'dtft_band_real_u'):
@@ -2546,7 +2541,7 @@ func pure64(a []string, name string) []float64 {
     case "amplitude_phase_u":
     default:
         m=integer(2)
-        if name=="dtft_band" || name=="dtft_band_complex" {
+        if name=="dtft_band" {
             for _,v:=range strings.Split(a[3],",") { x=append(x,czt.Complex[float64]{Re:num(v)}) }
         } else { x=pair(a[3]) }
         if strings.HasSuffix(name,"_u") { sd=pair(a[4]) }
@@ -2605,7 +2600,7 @@ func native64(a []string, name string) []float64 {
     case "amplitude_phase_u":
     default:
         m=integer(2)
-        if name=="dtft_band" || name=="dtft_band_complex" {
+        if name=="dtft_band" {
             for _,v:=range strings.Split(a[3],",") { x=append(x,czt.Complex[float64]{Re:num(v)}) }
         } else { x=pair(a[3]) }
         if strings.HasSuffix(name,"_u") { sd=pair(a[4]) }
@@ -2664,7 +2659,7 @@ func pure32(a []string, name string) []float64 {
     case "amplitude_phase_u":
     default:
         m=integer(2)
-        if name=="dtft_band" || name=="dtft_band_complex" {
+        if name=="dtft_band" {
             for _,v:=range strings.Split(a[3],",") { x=append(x,czt.Complex[float32]{Re:num(v)}) }
         } else { x=pair(a[3]) }
         if strings.HasSuffix(name,"_u") { sd=pair(a[4]) }
@@ -2723,7 +2718,7 @@ func native32(a []string, name string) []float64 {
     case "amplitude_phase_u":
     default:
         m=integer(2)
-        if name=="dtft_band" || name=="dtft_band_complex" {
+        if name=="dtft_band" {
             for _,v:=range strings.Split(a[3],",") { x=append(x,czt.Complex[float32]{Re:num(v)}) }
         } else { x=pair(a[3]) }
         if strings.HasSuffix(name,"_u") { sd=pair(a[4]) }

@@ -776,7 +776,8 @@ functions and the concrete cgo functions, including each F32 twin.
 The 16 entry points include direct, fast, batch, spiral, band frequencies,
 zoom, fractional, inverse, real and complex band transforms, four uncertainty
 functions, the real band uncertainty entry point, and amplitude/phase uncertainty.
-Real and complex band calls share independent real-signal reference rows.
+The real band call uses the independent real-signal rows. The complex band
+call uses the independent Czt rows with nonzero imaginary samples.
 ScratchLen also compares Rust, C, Python, pure Go and cgo for the 20 fresh
 Czt shapes. Real band uncertainty uses the real-signal rows of zoom uncertainty, at the
 same start and step. Every output component and variance component is checked.
