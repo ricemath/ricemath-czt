@@ -52,18 +52,10 @@ void test("the document names every function id of functions.json", () => {
   }
 });
 
-void test("the document has its sections, owner steps and no TODO", () => {
-  for (const name of [
-    "Status",
-    "Functions",
-    "Errors",
-    "How it works",
-    "Build and sideload",
-    "Lint and tests",
-    "Example",
-  ]) {
+void test("the document has its sections and no TODO", () => {
+  for (const name of ["Install", "Functions", "Errors", "How it works", "Example"]) {
     assert.ok(doc.includes(`\n## ${name}\n`), `section ${name} is missing`);
   }
-  assert.ok(doc.includes("owner step"));
+  assert.ok(doc.includes("\n### Lint and tests\n"));
   assert.equal(doc.includes("TODO"), false);
 });

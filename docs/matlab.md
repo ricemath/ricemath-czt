@@ -29,13 +29,13 @@ pkg load ricemath-czt
 
 ### MATLAB
 
-Build the MEX file with the `mex` command. The gate does not run this step, because it needs a MATLAB licence:
+Build the MEX file with the `mex` command. This step needs a MATLAB licence:
 
 ```matlab
 mex -Icapi/include -Imatlab/src -Imatlab/generated matlab/src/mex_core.c target/release/libricemath_czt_capi.a -output ricemath_czt_mex
 ```
 
-Then call `addpath` with `matlab/src` and `matlab/generated`. Running `checkcode` is a step for the owner.
+Then call `addpath` with `matlab/src` and `matlab/generated`. Running `checkcode` is a check that you can run.
 
 ## Quick start
 
