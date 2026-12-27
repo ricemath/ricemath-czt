@@ -74,6 +74,10 @@ class WheelBuild(unittest.TestCase):
             with zipfile.ZipFile(wheels[0]) as archive:
                 libs = [n for n in archive.namelist() if n.endswith(SUFFIXES)]
                 self.assertEqual(libs, [f"pyrmathczt/_lib/{library.name}"])
+                for filename in ("LICENSE-MIT", "LICENSE-APACHE", "NOTICE"):
+                    matches = [name for name in archive.namelist() if name.endswith(filename)]
+                    self.assertTrue(matches, filename)
+                    self.assertEqual(archive.read(matches[0]), (ROOT / filename).read_bytes())
                 archive.extractall(empty)
             code = "import pyrmathczt; assert pyrmathczt.czt_scratch_len(5, 4) is not None"
             status = _run(["-c", code], empty, {"PYTHONPATH": str(empty)})

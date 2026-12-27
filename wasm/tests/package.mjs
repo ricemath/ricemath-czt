@@ -260,4 +260,9 @@ const packed = spawnSync('npm', ['pack', '--dry-run', '--json', '--ignore-script
 assert.equal(packed.status, 0, packed.stderr);
 const [{ files }] = JSON.parse(packed.stdout);
 assert.ok(files.some(file => file.path === 'ricemath_czt.wasm'), 'ricemath_czt.wasm is not in the npm package');
+for (const filename of ['LICENSE-MIT', 'LICENSE-APACHE', 'NOTICE']) {
+  assert.ok(files.some(file => file.path === filename), `${filename} is not in the npm package`);
+  assert.equal(await readFile(new URL(`../js/${filename}`, import.meta.url), 'utf8'),
+    await readFile(new URL(`../../${filename}`, import.meta.url), 'utf8'));
+}
 console.log('WASM npm dry pack lists ricemath_czt.wasm PASS');

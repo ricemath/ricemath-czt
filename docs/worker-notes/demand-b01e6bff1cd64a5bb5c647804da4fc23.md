@@ -2,3 +2,5 @@ I will inspect NOTICE, crate metadata, and existing packaging commands in the as
 I will add a deterministic notice checker from the task text and run its write mode.
 I will wire the check into the gate and package NOTICE where wheel, npm, and C archive are built.
 I will run focused checks and the project gate if the available offline environment supports them.
+The notice generator found only libm 0.2.16 and rendered its MIT text; the NOTICE header now points readers to that section.
+I added wheel staging and byte checks, npm package inclusion checks, C archive comparisons, and the gate freshness check; next I will run focused checks.
