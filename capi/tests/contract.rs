@@ -1,7 +1,7 @@
 //! The contract of the exports: coverage, errors, details and threads.
 
 use core::ptr::{null, null_mut};
-use ricemath_czt::Complex;
+use ricemath_czt::{Complex, Variance};
 use ricemath_czt_capi::*;
 
 /// A detail record that is not yet written.
@@ -224,4 +224,907 @@ fn four_threads_get_the_results_of_one_thread() {
             assert_eq!(got, want);
         }
     }
+}
+
+/// The buffers of one call, each filled with a mark that no export writes on an error.
+#[cfg(test)]
+struct Buffers<T> {
+    cx: Vec<Complex<T>>,
+    cstd: Vec<Complex<T>>,
+    rx: Vec<T>,
+    rstd: Vec<T>,
+    out: Vec<Complex<T>>,
+    fout: Vec<T>,
+    var: Vec<Variance<T>>,
+    scratch: Vec<Complex<T>>,
+    amplitude: Vec<T>,
+    phase: Vec<T>,
+}
+
+#[cfg(test)]
+impl<T: ricemath_czt::Float + From<f32>> Buffers<T> {
+    /// The buffers with the mark 7 in each output cell.
+    fn new() -> Self {
+        let one = T::from(1.0);
+        let mark = T::from(7.0);
+        Self {
+            cx: vec![Complex::new(one, one); 64],
+            cstd: vec![Complex::new(one, one); 64],
+            rx: vec![one; 64],
+            rstd: vec![one; 64],
+            out: vec![Complex::new(mark, mark); 64],
+            fout: vec![mark; 64],
+            var: vec![
+                Variance {
+                    re: mark,
+                    im: mark,
+                    cov: mark
+                };
+                64
+            ],
+            scratch: vec![Complex::new(mark, mark); 512],
+            amplitude: vec![mark; 4],
+            phase: vec![mark; 4],
+        }
+    }
+
+    /// Check that every output cell keeps its mark.
+    fn assert_untouched(&self) {
+        let mark = T::from(7.0);
+        assert!(self.out.iter().all(|c| c.re == mark && c.im == mark));
+        assert!(self.scratch.iter().all(|c| c.re == mark && c.im == mark));
+        assert!(self.fout.iter().all(|v| *v == mark));
+        assert!(
+            self.var
+                .iter()
+                .all(|v| v.re == mark && v.im == mark && v.cov == mark)
+        );
+        assert!(self.amplitude.iter().all(|v| *v == mark));
+        assert!(self.phase.iter().all(|v| *v == mark));
+    }
+}
+
+/// The pointer, or null when it is the pointer under test.
+#[cfg(test)]
+fn c<T>(k: usize, i: usize, p: *const T) -> *const T {
+    if k == i { null() } else { p }
+}
+
+/// The mutable pointer, or null when it is the pointer under test.
+#[cfg(test)]
+fn m<T>(k: usize, i: usize, p: *mut T) -> *mut T {
+    if k == i { null_mut() } else { p }
+}
+
+/// Call with each of `count` pointers null in turn; each call must give the null status.
+#[cfg(test)]
+fn sweep(count: usize, call: impl Fn(usize) -> i32, name: &str) {
+    for k in 0..count {
+        assert_eq!(call(k), STATUS_NULL_POINTER, "{name}, pointer {k}");
+    }
+}
+
+#[test]
+fn every_export_gives_null_pointer_for_each_null_buffer_and_writes_nothing_1() {
+    sweep(
+        2,
+        |k| {
+            let mut b = Buffers::<f64>::new();
+            // SAFETY: the pointers are live or null on purpose.
+            let s = unsafe {
+                rm_czt_czt_direct(
+                    c(k, 0, b.cx.as_ptr()),
+                    4,
+                    0.0,
+                    0.25,
+                    m(k, 1, b.out.as_mut_ptr()),
+                    4,
+                    null_mut(),
+                )
+            };
+            b.assert_untouched();
+            s
+        },
+        "rm_czt_czt_direct",
+    );
+    sweep(
+        3,
+        |k| {
+            let mut b = Buffers::<f64>::new();
+            // SAFETY: the pointers are live or null on purpose.
+            let s = unsafe {
+                rm_czt_czt(
+                    c(k, 0, b.cx.as_ptr()),
+                    4,
+                    0.0,
+                    0.25,
+                    m(k, 1, b.out.as_mut_ptr()),
+                    4,
+                    m(k, 2, b.scratch.as_mut_ptr()),
+                    4,
+                    null_mut(),
+                )
+            };
+            b.assert_untouched();
+            s
+        },
+        "rm_czt_czt",
+    );
+}
+
+#[test]
+fn every_export_gives_null_pointer_for_each_null_buffer_and_writes_nothing_2() {
+    sweep(
+        3,
+        |k| {
+            let mut b = Buffers::<f64>::new();
+            // SAFETY: the pointers are live or null on purpose.
+            let s = unsafe {
+                rm_czt_czt_spiral(
+                    c(k, 0, b.cx.as_ptr()),
+                    4,
+                    Complex::new(1.0, 0.0),
+                    Complex::new(1.0, 0.0),
+                    m(k, 1, b.out.as_mut_ptr()),
+                    4,
+                    m(k, 2, b.scratch.as_mut_ptr()),
+                    4,
+                    null_mut(),
+                )
+            };
+            b.assert_untouched();
+            s
+        },
+        "rm_czt_czt_spiral",
+    );
+    sweep(
+        1,
+        |k| {
+            let mut b = Buffers::<f64>::new();
+            // SAFETY: the pointers are live or null on purpose.
+            let s = unsafe {
+                rm_czt_band_frequencies(0.0, 0.5, 1, m(k, 0, b.fout.as_mut_ptr()), 4, null_mut())
+            };
+            b.assert_untouched();
+            s
+        },
+        "rm_czt_band_frequencies",
+    );
+}
+
+#[test]
+fn every_export_gives_null_pointer_for_each_null_buffer_and_writes_nothing_3() {
+    sweep(
+        3,
+        |k| {
+            let mut b = Buffers::<f64>::new();
+            // SAFETY: the pointers are live or null on purpose.
+            let s = unsafe {
+                rm_czt_zoom_fft(
+                    c(k, 0, b.rx.as_ptr()),
+                    4,
+                    0.0,
+                    0.5,
+                    1.0,
+                    1,
+                    m(k, 1, b.out.as_mut_ptr()),
+                    4,
+                    m(k, 2, b.scratch.as_mut_ptr()),
+                    4,
+                    null_mut(),
+                )
+            };
+            b.assert_untouched();
+            s
+        },
+        "rm_czt_zoom_fft",
+    );
+    sweep(
+        2,
+        |k| {
+            let mut b = Buffers::<f32>::new();
+            // SAFETY: the pointers are live or null on purpose.
+            let s = unsafe {
+                rm_czt_czt_direct_f32(
+                    c(k, 0, b.cx.as_ptr()),
+                    4,
+                    0.0,
+                    0.25,
+                    m(k, 1, b.out.as_mut_ptr()),
+                    4,
+                    null_mut(),
+                )
+            };
+            b.assert_untouched();
+            s
+        },
+        "rm_czt_czt_direct_f32",
+    );
+}
+
+#[test]
+fn every_export_gives_null_pointer_for_each_null_buffer_and_writes_nothing_4() {
+    sweep(
+        3,
+        |k| {
+            let mut b = Buffers::<f32>::new();
+            // SAFETY: the pointers are live or null on purpose.
+            let s = unsafe {
+                rm_czt_czt_f32(
+                    c(k, 0, b.cx.as_ptr()),
+                    4,
+                    0.0,
+                    0.25,
+                    m(k, 1, b.out.as_mut_ptr()),
+                    4,
+                    m(k, 2, b.scratch.as_mut_ptr()),
+                    4,
+                    null_mut(),
+                )
+            };
+            b.assert_untouched();
+            s
+        },
+        "rm_czt_czt_f32",
+    );
+    sweep(
+        3,
+        |k| {
+            let mut b = Buffers::<f32>::new();
+            // SAFETY: the pointers are live or null on purpose.
+            let s = unsafe {
+                rm_czt_czt_spiral_f32(
+                    c(k, 0, b.cx.as_ptr()),
+                    4,
+                    Complex::new(1.0, 0.0),
+                    Complex::new(1.0, 0.0),
+                    m(k, 1, b.out.as_mut_ptr()),
+                    4,
+                    m(k, 2, b.scratch.as_mut_ptr()),
+                    4,
+                    null_mut(),
+                )
+            };
+            b.assert_untouched();
+            s
+        },
+        "rm_czt_czt_spiral_f32",
+    );
+}
+
+#[test]
+fn every_export_gives_null_pointer_for_each_null_buffer_and_writes_nothing_5() {
+    sweep(
+        1,
+        |k| {
+            let mut b = Buffers::<f32>::new();
+            // SAFETY: the pointers are live or null on purpose.
+            let s = unsafe {
+                rm_czt_band_frequencies_f32(
+                    0.0,
+                    0.5,
+                    1,
+                    m(k, 0, b.fout.as_mut_ptr()),
+                    4,
+                    null_mut(),
+                )
+            };
+            b.assert_untouched();
+            s
+        },
+        "rm_czt_band_frequencies_f32",
+    );
+    sweep(
+        3,
+        |k| {
+            let mut b = Buffers::<f32>::new();
+            // SAFETY: the pointers are live or null on purpose.
+            let s = unsafe {
+                rm_czt_zoom_fft_f32(
+                    c(k, 0, b.rx.as_ptr()),
+                    4,
+                    0.0,
+                    0.5,
+                    1.0,
+                    1,
+                    m(k, 1, b.out.as_mut_ptr()),
+                    4,
+                    m(k, 2, b.scratch.as_mut_ptr()),
+                    4,
+                    null_mut(),
+                )
+            };
+            b.assert_untouched();
+            s
+        },
+        "rm_czt_zoom_fft_f32",
+    );
+}
+
+#[test]
+fn every_export_gives_null_pointer_for_each_null_buffer_and_writes_nothing_6() {
+    sweep(
+        3,
+        |k| {
+            let mut b = Buffers::<f64>::new();
+            // SAFETY: the pointers are live or null on purpose.
+            let s = unsafe {
+                rm_czt_frft(
+                    c(k, 0, b.cx.as_ptr()),
+                    4,
+                    0.5,
+                    m(k, 1, b.out.as_mut_ptr()),
+                    4,
+                    m(k, 2, b.scratch.as_mut_ptr()),
+                    4,
+                    null_mut(),
+                )
+            };
+            b.assert_untouched();
+            s
+        },
+        "rm_czt_frft",
+    );
+    sweep(
+        3,
+        |k| {
+            let mut b = Buffers::<f32>::new();
+            // SAFETY: the pointers are live or null on purpose.
+            let s = unsafe {
+                rm_czt_frft_f32(
+                    c(k, 0, b.cx.as_ptr()),
+                    4,
+                    0.5,
+                    m(k, 1, b.out.as_mut_ptr()),
+                    4,
+                    m(k, 2, b.scratch.as_mut_ptr()),
+                    4,
+                    null_mut(),
+                )
+            };
+            b.assert_untouched();
+            s
+        },
+        "rm_czt_frft_f32",
+    );
+}
+
+#[test]
+fn every_export_gives_null_pointer_for_each_null_buffer_and_writes_nothing_7() {
+    sweep(
+        3,
+        |k| {
+            let mut b = Buffers::<f64>::new();
+            // SAFETY: the pointers are live or null on purpose.
+            let s = unsafe {
+                rm_czt_frft_inverse(
+                    c(k, 0, b.cx.as_ptr()),
+                    4,
+                    m(k, 1, b.out.as_mut_ptr()),
+                    4,
+                    m(k, 2, b.scratch.as_mut_ptr()),
+                    4,
+                    null_mut(),
+                )
+            };
+            b.assert_untouched();
+            s
+        },
+        "rm_czt_frft_inverse",
+    );
+    sweep(
+        3,
+        |k| {
+            let mut b = Buffers::<f32>::new();
+            // SAFETY: the pointers are live or null on purpose.
+            let s = unsafe {
+                rm_czt_frft_inverse_f32(
+                    c(k, 0, b.cx.as_ptr()),
+                    4,
+                    m(k, 1, b.out.as_mut_ptr()),
+                    4,
+                    m(k, 2, b.scratch.as_mut_ptr()),
+                    4,
+                    null_mut(),
+                )
+            };
+            b.assert_untouched();
+            s
+        },
+        "rm_czt_frft_inverse_f32",
+    );
+}
+
+#[test]
+fn every_export_gives_null_pointer_for_each_null_buffer_and_writes_nothing_8() {
+    sweep(
+        3,
+        |k| {
+            let mut b = Buffers::<f64>::new();
+            // SAFETY: the pointers are live or null on purpose.
+            let s = unsafe {
+                rm_czt_dtft_band(
+                    c(k, 0, b.cx.as_ptr()),
+                    4,
+                    0.0,
+                    0.25,
+                    m(k, 1, b.out.as_mut_ptr()),
+                    4,
+                    m(k, 2, b.scratch.as_mut_ptr()),
+                    4,
+                    null_mut(),
+                )
+            };
+            b.assert_untouched();
+            s
+        },
+        "rm_czt_dtft_band",
+    );
+    sweep(
+        3,
+        |k| {
+            let mut b = Buffers::<f32>::new();
+            // SAFETY: the pointers are live or null on purpose.
+            let s = unsafe {
+                rm_czt_dtft_band_f32(
+                    c(k, 0, b.cx.as_ptr()),
+                    4,
+                    0.0,
+                    0.25,
+                    m(k, 1, b.out.as_mut_ptr()),
+                    4,
+                    m(k, 2, b.scratch.as_mut_ptr()),
+                    4,
+                    null_mut(),
+                )
+            };
+            b.assert_untouched();
+            s
+        },
+        "rm_czt_dtft_band_f32",
+    );
+}
+
+#[test]
+fn every_export_gives_null_pointer_for_each_null_buffer_and_writes_nothing_9() {
+    sweep(
+        3,
+        |k| {
+            let mut b = Buffers::<f64>::new();
+            // SAFETY: the pointers are live or null on purpose.
+            let s = unsafe {
+                rm_czt_dtft_band_real(
+                    c(k, 0, b.rx.as_ptr()),
+                    4,
+                    0.0,
+                    0.25,
+                    m(k, 1, b.out.as_mut_ptr()),
+                    4,
+                    m(k, 2, b.scratch.as_mut_ptr()),
+                    4,
+                    null_mut(),
+                )
+            };
+            b.assert_untouched();
+            s
+        },
+        "rm_czt_dtft_band_real",
+    );
+    sweep(
+        3,
+        |k| {
+            let mut b = Buffers::<f32>::new();
+            // SAFETY: the pointers are live or null on purpose.
+            let s = unsafe {
+                rm_czt_dtft_band_real_f32(
+                    c(k, 0, b.rx.as_ptr()),
+                    4,
+                    0.0,
+                    0.25,
+                    m(k, 1, b.out.as_mut_ptr()),
+                    4,
+                    m(k, 2, b.scratch.as_mut_ptr()),
+                    4,
+                    null_mut(),
+                )
+            };
+            b.assert_untouched();
+            s
+        },
+        "rm_czt_dtft_band_real_f32",
+    );
+}
+
+#[test]
+fn every_export_gives_null_pointer_for_each_null_buffer_and_writes_nothing_10() {
+    sweep(
+        3,
+        |k| {
+            let mut b = Buffers::<f64>::new();
+            // SAFETY: the pointers are live or null on purpose.
+            let s = unsafe {
+                rm_czt_czt_batch(
+                    c(k, 0, b.cx.as_ptr()),
+                    4,
+                    4,
+                    0.0,
+                    0.25,
+                    m(k, 1, b.out.as_mut_ptr()),
+                    4,
+                    m(k, 2, b.scratch.as_mut_ptr()),
+                    4,
+                    null_mut(),
+                )
+            };
+            b.assert_untouched();
+            s
+        },
+        "rm_czt_czt_batch",
+    );
+    sweep(
+        3,
+        |k| {
+            let mut b = Buffers::<f32>::new();
+            // SAFETY: the pointers are live or null on purpose.
+            let s = unsafe {
+                rm_czt_czt_batch_f32(
+                    c(k, 0, b.cx.as_ptr()),
+                    4,
+                    4,
+                    0.0,
+                    0.25,
+                    m(k, 1, b.out.as_mut_ptr()),
+                    4,
+                    m(k, 2, b.scratch.as_mut_ptr()),
+                    4,
+                    null_mut(),
+                )
+            };
+            b.assert_untouched();
+            s
+        },
+        "rm_czt_czt_batch_f32",
+    );
+}
+
+#[test]
+fn every_export_gives_null_pointer_for_each_null_buffer_and_writes_nothing_11() {
+    sweep(
+        5,
+        |k| {
+            let mut b = Buffers::<f64>::new();
+            // SAFETY: the pointers are live or null on purpose.
+            let s = unsafe {
+                rm_czt_czt_u(
+                    c(k, 0, b.cx.as_ptr()),
+                    4,
+                    c(k, 1, b.cstd.as_ptr()),
+                    4,
+                    0.0,
+                    0.25,
+                    m(k, 2, b.out.as_mut_ptr()),
+                    4,
+                    m(k, 3, b.var.as_mut_ptr()),
+                    4,
+                    m(k, 4, b.scratch.as_mut_ptr()),
+                    4,
+                    null_mut(),
+                )
+            };
+            b.assert_untouched();
+            s
+        },
+        "rm_czt_czt_u",
+    );
+    sweep(
+        5,
+        |k| {
+            let mut b = Buffers::<f32>::new();
+            // SAFETY: the pointers are live or null on purpose.
+            let s = unsafe {
+                rm_czt_czt_u_f32(
+                    c(k, 0, b.cx.as_ptr()),
+                    4,
+                    c(k, 1, b.cstd.as_ptr()),
+                    4,
+                    0.0,
+                    0.25,
+                    m(k, 2, b.out.as_mut_ptr()),
+                    4,
+                    m(k, 3, b.var.as_mut_ptr()),
+                    4,
+                    m(k, 4, b.scratch.as_mut_ptr()),
+                    4,
+                    null_mut(),
+                )
+            };
+            b.assert_untouched();
+            s
+        },
+        "rm_czt_czt_u_f32",
+    );
+}
+
+#[test]
+fn every_export_gives_null_pointer_for_each_null_buffer_and_writes_nothing_12() {
+    sweep(
+        5,
+        |k| {
+            let mut b = Buffers::<f64>::new();
+            // SAFETY: the pointers are live or null on purpose.
+            let s = unsafe {
+                rm_czt_frft_u(
+                    c(k, 0, b.cx.as_ptr()),
+                    4,
+                    c(k, 1, b.cstd.as_ptr()),
+                    4,
+                    0.5,
+                    m(k, 2, b.out.as_mut_ptr()),
+                    4,
+                    m(k, 3, b.var.as_mut_ptr()),
+                    4,
+                    m(k, 4, b.scratch.as_mut_ptr()),
+                    4,
+                    null_mut(),
+                )
+            };
+            b.assert_untouched();
+            s
+        },
+        "rm_czt_frft_u",
+    );
+    sweep(
+        5,
+        |k| {
+            let mut b = Buffers::<f32>::new();
+            // SAFETY: the pointers are live or null on purpose.
+            let s = unsafe {
+                rm_czt_frft_u_f32(
+                    c(k, 0, b.cx.as_ptr()),
+                    4,
+                    c(k, 1, b.cstd.as_ptr()),
+                    4,
+                    0.5,
+                    m(k, 2, b.out.as_mut_ptr()),
+                    4,
+                    m(k, 3, b.var.as_mut_ptr()),
+                    4,
+                    m(k, 4, b.scratch.as_mut_ptr()),
+                    4,
+                    null_mut(),
+                )
+            };
+            b.assert_untouched();
+            s
+        },
+        "rm_czt_frft_u_f32",
+    );
+}
+
+#[test]
+fn every_export_gives_null_pointer_for_each_null_buffer_and_writes_nothing_13() {
+    sweep(
+        5,
+        |k| {
+            let mut b = Buffers::<f64>::new();
+            // SAFETY: the pointers are live or null on purpose.
+            let s = unsafe {
+                rm_czt_dtft_band_u(
+                    c(k, 0, b.cx.as_ptr()),
+                    4,
+                    c(k, 1, b.cstd.as_ptr()),
+                    4,
+                    0.0,
+                    0.25,
+                    m(k, 2, b.out.as_mut_ptr()),
+                    4,
+                    m(k, 3, b.var.as_mut_ptr()),
+                    4,
+                    m(k, 4, b.scratch.as_mut_ptr()),
+                    4,
+                    null_mut(),
+                )
+            };
+            b.assert_untouched();
+            s
+        },
+        "rm_czt_dtft_band_u",
+    );
+    sweep(
+        5,
+        |k| {
+            let mut b = Buffers::<f32>::new();
+            // SAFETY: the pointers are live or null on purpose.
+            let s = unsafe {
+                rm_czt_dtft_band_u_f32(
+                    c(k, 0, b.cx.as_ptr()),
+                    4,
+                    c(k, 1, b.cstd.as_ptr()),
+                    4,
+                    0.0,
+                    0.25,
+                    m(k, 2, b.out.as_mut_ptr()),
+                    4,
+                    m(k, 3, b.var.as_mut_ptr()),
+                    4,
+                    m(k, 4, b.scratch.as_mut_ptr()),
+                    4,
+                    null_mut(),
+                )
+            };
+            b.assert_untouched();
+            s
+        },
+        "rm_czt_dtft_band_u_f32",
+    );
+}
+
+#[test]
+fn every_export_gives_null_pointer_for_each_null_buffer_and_writes_nothing_14() {
+    sweep(
+        5,
+        |k| {
+            let mut b = Buffers::<f64>::new();
+            // SAFETY: the pointers are live or null on purpose.
+            let s = unsafe {
+                rm_czt_dtft_band_real_u(
+                    c(k, 0, b.rx.as_ptr()),
+                    4,
+                    c(k, 1, b.rstd.as_ptr()),
+                    4,
+                    0.0,
+                    0.25,
+                    m(k, 2, b.out.as_mut_ptr()),
+                    4,
+                    m(k, 3, b.var.as_mut_ptr()),
+                    4,
+                    m(k, 4, b.scratch.as_mut_ptr()),
+                    4,
+                    null_mut(),
+                )
+            };
+            b.assert_untouched();
+            s
+        },
+        "rm_czt_dtft_band_real_u",
+    );
+    sweep(
+        5,
+        |k| {
+            let mut b = Buffers::<f32>::new();
+            // SAFETY: the pointers are live or null on purpose.
+            let s = unsafe {
+                rm_czt_dtft_band_real_u_f32(
+                    c(k, 0, b.rx.as_ptr()),
+                    4,
+                    c(k, 1, b.rstd.as_ptr()),
+                    4,
+                    0.0,
+                    0.25,
+                    m(k, 2, b.out.as_mut_ptr()),
+                    4,
+                    m(k, 3, b.var.as_mut_ptr()),
+                    4,
+                    m(k, 4, b.scratch.as_mut_ptr()),
+                    4,
+                    null_mut(),
+                )
+            };
+            b.assert_untouched();
+            s
+        },
+        "rm_czt_dtft_band_real_u_f32",
+    );
+}
+
+#[test]
+fn every_export_gives_null_pointer_for_each_null_buffer_and_writes_nothing_15() {
+    sweep(
+        5,
+        |k| {
+            let mut b = Buffers::<f64>::new();
+            // SAFETY: the pointers are live or null on purpose.
+            let s = unsafe {
+                rm_czt_zoom_fft_u(
+                    c(k, 0, b.rx.as_ptr()),
+                    4,
+                    c(k, 1, b.rstd.as_ptr()),
+                    4,
+                    0.0,
+                    0.5,
+                    1.0,
+                    1,
+                    m(k, 2, b.out.as_mut_ptr()),
+                    4,
+                    m(k, 3, b.var.as_mut_ptr()),
+                    4,
+                    m(k, 4, b.scratch.as_mut_ptr()),
+                    4,
+                    null_mut(),
+                )
+            };
+            b.assert_untouched();
+            s
+        },
+        "rm_czt_zoom_fft_u",
+    );
+    sweep(
+        5,
+        |k| {
+            let mut b = Buffers::<f32>::new();
+            // SAFETY: the pointers are live or null on purpose.
+            let s = unsafe {
+                rm_czt_zoom_fft_u_f32(
+                    c(k, 0, b.rx.as_ptr()),
+                    4,
+                    c(k, 1, b.rstd.as_ptr()),
+                    4,
+                    0.0,
+                    0.5,
+                    1.0,
+                    1,
+                    m(k, 2, b.out.as_mut_ptr()),
+                    4,
+                    m(k, 3, b.var.as_mut_ptr()),
+                    4,
+                    m(k, 4, b.scratch.as_mut_ptr()),
+                    4,
+                    null_mut(),
+                )
+            };
+            b.assert_untouched();
+            s
+        },
+        "rm_czt_zoom_fft_u_f32",
+    );
+}
+
+#[test]
+fn every_export_gives_null_pointer_for_each_null_buffer_and_writes_nothing_16() {
+    sweep(
+        2,
+        |k| {
+            let mut b = Buffers::<f64>::new();
+            // SAFETY: the pointers are live or null on purpose.
+            let s = unsafe {
+                rm_czt_amplitude_phase_u(
+                    Complex::new(1.0, 0.0),
+                    Variance {
+                        re: 1.0,
+                        im: 1.0,
+                        cov: 0.0,
+                    },
+                    m(k, 0, b.amplitude.as_mut_ptr()),
+                    m(k, 1, b.phase.as_mut_ptr()),
+                    null_mut(),
+                )
+            };
+            b.assert_untouched();
+            s
+        },
+        "rm_czt_amplitude_phase_u",
+    );
+    sweep(
+        2,
+        |k| {
+            let mut b = Buffers::<f32>::new();
+            // SAFETY: the pointers are live or null on purpose.
+            let s = unsafe {
+                rm_czt_amplitude_phase_u_f32(
+                    Complex::new(1.0, 0.0),
+                    Variance {
+                        re: 1.0,
+                        im: 1.0,
+                        cov: 0.0,
+                    },
+                    m(k, 0, b.amplitude.as_mut_ptr()),
+                    m(k, 1, b.phase.as_mut_ptr()),
+                    null_mut(),
+                )
+            };
+            b.assert_untouched();
+            s
+        },
+        "rm_czt_amplitude_phase_u_f32",
+    );
 }

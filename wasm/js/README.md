@@ -23,7 +23,7 @@ The package is private to prevent a publish by mistake.
 
 ## Node example
 
-Node loads the binary from disk. The gate runs this example and checks its output.
+Node loads the binary from disk.
 
 <!-- example-source -->
 ```js
@@ -119,12 +119,7 @@ When false, it excludes `high`. A one-point grid contains `low`.
 See the Rust function documents for each mathematical rule and validation order.
 The file `index.d.ts` gives every type and signature.
 
-## Checks and licence
-
-`tools/gate.sh` builds the binary, checks strict JavaScript and TypeScript types,
-and replays all fixtures under Node for f32 and f64.
-The replay also compares native Rust and WebAssembly bits.
-It checks errors, buffer release, the public function list, and this example.
+## Licence
 
 MIT OR Apache-2.0. See `LICENSE-MIT` and `LICENSE-APACHE`.
 
@@ -152,6 +147,15 @@ See [the Fourier extension guide](../../docs/fourier-extensions.md) for formulas
 ## Release notes
 
 - 0.1.0: first release. See the [changelog](https://github.com/ricemath/ricemath-czt/blob/main/CHANGELOG.md) for the list of changes.
+
+## Technical notes
+
+### Checks
+
+`tools/gate.sh` builds the binary, checks strict JavaScript and TypeScript types,
+and replays all fixtures under Node for f32 and f64.
+The replay also compares native Rust and WebAssembly bits.
+It checks errors, buffer release, the public function list, and this example.
 
 ---
 **[justanyone.com](https://justanyone.com)** is the home page of Kevin J. Rice, who makes this library.

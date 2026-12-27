@@ -77,25 +77,6 @@ The Go tests hold every result within the tolerance of each fixture row, the sam
 A Go compiler can fuse `x*y + z` into one FMA instruction on some architectures. This changes the bits.
 So the code writes each product that feeds a sum as `T(x*y) + z`: the conversion stops the fusion.
 
-## Tests
-
-The Go tests replay the fixture files of `tests/fixtures/` and check every result within the tolerance of its row.
-The Go steps of `tools/gate.sh` are:
-
-```sh
-gofumpt -l .
-goimports -l .
-go vet ./...
-staticcheck ./...
-golangci-lint run ./...        # with go/.golangci.yml
-go test -race ./...
-CGO_ENABLED=0 GOOS=linux GOARCH=arm64 go build ./...
-CGO_ENABLED=0 GOOS=darwin GOARCH=arm64 go build ./...
-CGO_ENABLED=0 GOOS=windows GOARCH=amd64 go build ./...
-CGO_ENABLED=0 GOOS=js GOARCH=wasm go build ./...
-CGO_ENABLED=0 GOOS=linux GOARCH=s390x go vet ./...     # big-endian
-```
-
 ## Example
 
 `Direct` on the signal 1, -1, at four frequencies with a step of 1/16 cycle for each sample:
@@ -170,6 +151,27 @@ Which package to choose: use the pure Go package `czt` by default. It is faster 
 ## Release notes
 
 - 0.1.0: first release. See the [changelog](https://github.com/ricemath/ricemath-czt/blob/main/CHANGELOG.md) for the list of changes.
+
+## Technical notes
+
+### Tests
+
+The Go tests replay the fixture files of `tests/fixtures/` and check every result within the tolerance of its row.
+The Go steps of `tools/gate.sh` are:
+
+```sh
+gofumpt -l .
+goimports -l .
+go vet ./...
+staticcheck ./...
+golangci-lint run ./...        # with go/.golangci.yml
+go test -race ./...
+CGO_ENABLED=0 GOOS=linux GOARCH=arm64 go build ./...
+CGO_ENABLED=0 GOOS=darwin GOARCH=arm64 go build ./...
+CGO_ENABLED=0 GOOS=windows GOARCH=amd64 go build ./...
+CGO_ENABLED=0 GOOS=js GOARCH=wasm go build ./...
+CGO_ENABLED=0 GOOS=linux GOARCH=s390x go vet ./...     # big-endian
+```
 
 ---
 **[justanyone.com](https://justanyone.com)** is the home page of Kevin J. Rice, who makes this library.
