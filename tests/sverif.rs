@@ -2013,9 +2013,9 @@ fn every_transform_checks_empty_output_before_returning() {
 
 #[cfg(test)]
 fn bounded_edges<T: Float>() {
-    let mut seed = 20261226_u64;
+    let mut seed = 20_261_226_u64;
     for trial in 0..128 {
-        seed = seed.wrapping_mul(6364136223846793005).wrapping_add(1);
+        seed = seed.wrapping_mul(6_364_136_223_846_793_005).wrapping_add(1);
         let n = 1 + usize::try_from((seed >> 32) % 8).unwrap();
         let m = usize::try_from((seed >> 40) % 9).unwrap();
         let mut x = ramp::<T>(n);
@@ -2032,6 +2032,9 @@ fn bounded_edges<T: Float>() {
         for name in EDGE_TRANSFORMS {
             let m = if name == "frft_inverse" { n } else { m };
             let r = edge_call(name, &x, &sd, p, m, work);
+            if trial % 6 == 5 {
+                assert_eq!(r.result, Ok(()), "valid input: {name} {trial}");
+            }
             match r.result {
                 Ok(()) => {
                     assert!(flat(&r.out).iter().all(|v| v.is_finite()), "{name} {trial}");
@@ -2045,7 +2048,7 @@ fn bounded_edges<T: Float>() {
                     assert!(!invalid, "accepted invalid input: {name} {trial}");
                 }
                 Err(Error::InvalidInput { .. } | Error::Length { .. }) => {
-                    assert!(r.unchanged, "{name} {trial}")
+                    assert!(r.unchanged, "{name} {trial}");
                 }
                 other => panic!("unexpected {name} {trial}: {other:?}"),
             }
