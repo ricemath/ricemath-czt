@@ -4,7 +4,6 @@
 
 The crate `ricemath-czt-capi` (directory `capi/`) gives the functions of `ricemath-czt` to C.
 The header is `capi/include/ricemath_czt.h`. `tools/gen_capi.py` writes it from the exports.
-The gate fails when the committed header differs from the exports.
 
 ## Build and link
 
@@ -129,7 +128,7 @@ The list is empty now. The program ends with a failure status when a result is o
 
 ## Example with uncertainty
 
-This snippet is not run by the gate. It prints the value and its uncertainty of one output:
+It prints the value and its uncertainty of one output:
 
 ```c
 const rm_czt_complex64 x[2] = {{1.0, 0.0}, {1.0, 0.0}};
@@ -145,7 +144,7 @@ printf("amplitude %.3f +- %.3f\n", hypot(out[0].re, out[0].im), amplitude);
 
 ## Example
 
-The gate builds this program, runs it and compares its output with the block below it.
+The block below the program shows its output.
 
 <!-- example-source -->
 ```c
@@ -186,6 +185,12 @@ status 2 kind 2 name scratch
 ## Release notes
 
 - 0.1.0: first release. See the [changelog](https://github.com/ricemath/ricemath-czt/blob/main/CHANGELOG.md) for the list of changes.
+
+## Technical notes
+
+The gate fails when the committed header differs from the exports.
+
+The gate builds the example program, runs it and compares its output with the block below it.
 
 ---
 **[justanyone.com](https://justanyone.com)** is the home page of Kevin J. Rice, who makes this library.
