@@ -33,7 +33,7 @@ fn code_lines(section: &str) -> Vec<&str> {
     lines
 }
 
-/// Faults of a page: a missing PyPI install line, or a line that says the package is not published.
+/// Faults of a page: a missing `PyPI` install line, or a line that says the package is not published.
 #[cfg(test)]
 fn faults(text: &str) -> Vec<String> {
     let mut found = Vec::new();
@@ -74,7 +74,8 @@ fn page_does_not_say_the_package_is_not_published() {
 
 #[test]
 fn source_build_steps_are_in_order_and_come_from_the_repository_root() {
-    let lines = code_lines(install_section(&page()));
+    let text = page();
+    let lines = code_lines(install_section(&text));
     assert_eq!(
         lines,
         vec![
@@ -93,7 +94,11 @@ fn source_build_steps_are_in_order_and_come_from_the_repository_root() {
 fn a_page_without_the_install_line_fails() {
     let broken = page().replace("pip install pyrmathczt\n", "");
     let found = faults(&broken);
-    assert!(found.iter().any(|f| f.contains("no pip install pyrmathczt line")));
+    assert!(
+        found
+            .iter()
+            .any(|f| f.contains("no pip install pyrmathczt line"))
+    );
 }
 
 #[test]
