@@ -804,3 +804,17 @@ requirement for every other binding test retains the exclusions above.
 
 Validation: the new test first failed with an absent replay assertion.
 After implementation, its focused run passed in 11.15 s, with no ignored test.
+
+Final validation: `cargo test --offline --test sverif` passed all 64 tests
+in 12.68 s. The final focused replay passed in 2.11 s. Workspace Clippy and
+`cargo fmt --all --check` passed. The full command below exited 0. Its last
+line was `GATE GREEN`. Both the workspace and no-default-features runs passed
+the new binding replay. The unpacked source package passed 107 tests.
+
+```sh
+TMPDIR=/tmp XDG_CACHE_HOME="$PWD/target/sverif-cache" npm_config_cache="$PWD/target/sverif-cache/npm" GOCACHE="$PWD/target/sverif-cache/go-build" bash tools/gate.sh
+```
+
+Wine printed socket-path diagnostics during this run. Its harness still passed,
+and the gate continued through the MATLAB and user-page checks. A duplicate
+short-path retry was stopped after the first run completed successfully.
