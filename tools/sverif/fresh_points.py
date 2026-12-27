@@ -134,6 +134,26 @@ def arc_rows() -> None:
         emit("czt_batch", args, oracle.pairs(out), size)
 
 
+
+def large_phase_rows() -> None:
+    """Sparse inputs exercise large chirp phases without a quadratic oracle run."""
+    for n in (4096, 65536):
+        for step in (1 - 2**-20, -1 + 2**-20):
+            start, m = 0.3125, 9
+            indices = [n // 2 - 1, n - 1]
+            x = signal(len(indices))
+            values = []
+            for k in range(m):
+                frequency = mp.mpf(start) + k * mp.mpf(step)
+                value = mp.fsum(
+                    mp.mpc(v) * mp.expjpi(-2 * j * frequency)
+                    for j, v in zip(indices, x, strict=True)
+                )
+                values.extend((value.real, value.imag))
+            size = float(mp.fsum(abs(mp.mpc(v)) for v in x))
+            emit("large_phase", [n, start, step, m, indices, oracle.pairs(x)], values, size)
+
+
 def spiral_rows() -> None:
     """Rows of czt_spiral with abs(w) = 1, below 1 and above 1."""
     spirals = (
@@ -292,6 +312,7 @@ def main() -> None:
             direct_rows,
             variance_rows,
             additional_rows,
+            large_phase_rows,
         ):
             group()
     # Every row has a distinct numeric input, including the band grids.

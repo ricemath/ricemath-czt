@@ -6,10 +6,18 @@ The add-in `excel/` gives the chirp z-transform and its related functions as Exc
 They use the namespace `CZT`. They work in double precision only.
 For plain-words explanations of each function, see [docs/pages/functions.md](pages/functions.md).
 
-## Status
+## Install
 
-- Nothing is published. The add-in is not in AppSource and not in npm.
-- The XLL chain (`excel-xll/`) follows as a separate way to load the functions.
+Nothing is published. The add-in is not in AppSource and not in npm.
+The add-in is never code-signed.
+The XLL chain (`excel-xll/`) is another way to load the functions.
+
+Do these steps by hand on your computer. The URLs in the manifest are placeholders.
+
+1. Build the add-in: `node excel/tools/addin.mjs build target/excel/dist`.
+2. Serve `target/excel/dist` over HTTPS on `localhost:3000`.
+3. In Excel, choose Insert > Add-ins > Upload My Add-in and select `excel/manifest.xml`.
+4. The online check `office-addin-manifest validate` is a check that you can run.
 
 ## Functions
 
@@ -57,31 +65,6 @@ Any other exception is not changed.
 - One shared runtime page (`excel/src/functions.html`) loads the wasm module and sets the engine.
 - `excel/generated/functions.json` has the function metadata. `node excel/tools/addin.mjs functions-json` writes it from the JSDoc of `excel/src/functions.ts`.
 - Each function calls the matching function of the wrapper in `wasm/js/`. The wrapper calls the Rust functions. The add-in has no mathematics.
-
-## Build and sideload
-
-These steps are owner steps. The gate does not run them. The URLs in the manifest are placeholders.
-
-1. Build the add-in: `node excel/tools/addin.mjs build target/excel/dist`.
-2. Serve `target/excel/dist` over HTTPS on `localhost:3000`.
-3. In Excel, choose Insert > Add-ins > Upload My Add-in and select `excel/manifest.xml`.
-4. The online check `office-addin-manifest validate` is an owner check.
-
-## Lint and tests
-
-The gate runs these steps: the check of `functions.json`, `tsc --strict --noEmit`, `eslint` with typescript-eslint strict, `prettier --check`, the manifest check, the Node tests over the wasm module, and the add-in build.
-
-The host tools are in a prefix. Install them one time:
-
-```text
-npm install --prefix ~/.local/share/ricemath-js-tools typescript eslint typescript-eslint prettier @types/node
-```
-
-A lint exception has this form only:
-
-```text
-// eslint-disable-next-line <rule> -- <reason>
-```
 
 ## Example
 
@@ -159,6 +142,24 @@ show(
 ## Release notes
 
 - 0.1.0: first release. See the [changelog](https://github.com/ricemath/ricemath-czt/blob/main/CHANGELOG.md) for the list of changes.
+
+## Technical notes
+
+### Lint and tests
+
+The gate runs these steps: the check of `functions.json`, `tsc --strict --noEmit`, `eslint` with typescript-eslint strict, `prettier --check`, the manifest check, the Node tests over the wasm module, and the add-in build.
+
+The host tools are in a prefix. Install them one time:
+
+```text
+npm install --prefix ~/.local/share/ricemath-js-tools typescript eslint typescript-eslint prettier @types/node
+```
+
+A lint exception has this form only:
+
+```text
+// eslint-disable-next-line <rule> -- <reason>
+```
 
 ---
 **[justanyone.com](https://justanyone.com)** is the home page of Kevin J. Rice, who makes this library.
