@@ -2268,7 +2268,11 @@ fn binding_row<T: Float>(text: &mut String, function: &str, p: &Point, precision
         values(&got),
         values(&p.oracle),
         32.0 * count(n + 3) * T::EPSILON.to_f64() * scale,
-        p.scale
+        if function == "czt" {
+            czt_scratch_len(n, got.len() / 2).unwrap()
+        } else {
+            0
+        }
     )
     .unwrap();
 }
@@ -2476,6 +2480,14 @@ def check(got, row, surface, exact):
 
 for row in rows:
     c = case(row)
+    if row[0] == 'czt':
+        size = C.c_size_t()
+        detail = C.create_string_buffer(100)
+        fn = lib.rm_czt_czt_scratch_len
+        fn.argtypes = [C.c_size_t, C.c_size_t, C.POINTER(C.c_size_t), C.c_void_p]
+        fn.restype = C.c_int32
+        assert fn(len(c[2]), c[4], C.byref(size), detail) == 0
+        assert size.value == py.czt_scratch_len(len(c[2]), c[4]) == int(row[6])
     check(c_call(c),row,'C',True)
     check(python_call(c),row,'Python',True)
 
@@ -2485,7 +2497,7 @@ with tempfile.TemporaryDirectory(prefix='czt-binding-') as temp:
     source.write_text(sys.argv[2])
     env = dict(os.environ, GOTOOLCHAIN='local', GOPROXY='off', GOWORK='off', CGO_ENABLED='1')
     run = subprocess.run(['go','run',str(source)],cwd=root/'go',env=env,
-                         input='\n'.join('\t'.join(r) for r in rows)+'\n',text=True,capture_output=True,check=True)
+                         input='\n'.join('\t'.join(r) for r in rows)+'\n',text=True,capture_output=True,check=True,timeout=45)
     output = run.stdout.splitlines()
     assert output[-1] == 'Go error variants passed', output[-1:]
     assert len(output) == 2*len(rows)+1, len(output)
@@ -2773,6 +2785,12 @@ func main() {
  encoder:=json.NewEncoder(os.Stdout)
  for scan.Scan() {
   row:=strings.Split(scan.Text(),"\t"); a:=strings.Split(row[2],";")
+  if row[0]=="czt" {
+   n:=len(strings.Split(a[3],","))/2; m,e:=strconv.Atoi(a[2]); must(e)
+   want,e:=strconv.Atoi(row[6]); must(e)
+   size,ok:=czt.ScratchLen(n,m); demand(ok && size==want)
+   size,ok=native.ScratchLen(n,m); demand(ok && size==want)
+  }
   if row[1]=="64" {must(encoder.Encode(pure64(a,row[0])));must(encoder.Encode(native64(a,row[0])))} else {must(encoder.Encode(pure32(a,row[0])));must(encoder.Encode(native32(a,row[0])))}
  }
  must(scan.Err()); errorVariants();fmt.Println("Go error variants passed")
