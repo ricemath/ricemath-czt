@@ -42,7 +42,7 @@ Words: yes = checked and holds; no = checked and fails; SKIPPED = not checked in
 | D2.2 | yes | direct_dft_case_n_1_to_40 (N = 1..40 against the defining sum) |
 | D2.3 | yes | tests/sverif.rs::fresh_points_czt (f64, f32, 6 points) and bluestein_size_boundaries_match_the_direct_sum |
 | D2.4 | yes | fresh_points_czt_direct_rows_through_czt and czt_unequal_and_large_shapes_match_the_defining_sum: (5,17), (17,5), (64,64), (65,64), (1,1), (1,9), (9,1) |
-| D2.5 | SKIPPED | tests/fast.rs names czt_keeps_the_phase_for_n_4096; the required n = 65536 oracle check is absent |
+| D2.5 | yes | tests/sverif.rs::large_phase_matches_fresh_oracle: mpmath sparse impulses at n = 4096 and 65536, positive and negative steps within 2^-20 of 1 in magnitude, f64 and f32; fixture tolerance |
 | D2.6 | yes | tests/sverif.rs::scratch_len_table (n, m in 1..=64, and the None cases) |
 | D2.7 | yes | batch_rows_have_the_bits_of_czt_f64_and_f32 |
 | D2.8 | yes | tests/sverif.rs::fresh_points_czt_spiral: 6 points with abs(w) = 1, < 1 and > 1, f64 and f32 |
@@ -62,7 +62,7 @@ Words: yes = checked and holds; no = checked and fails; SKIPPED = not checked in
 | D3.1 | yes | non_finite_inputs_of_direct_batch_and_u_functions: czt_direct, czt_batch and the four `_u` functions, f64 and f32, each float input; czt, czt_spiral, zoom_fft, frft, band_frequencies, dtft_band in the earlier tests |
 | D3.2 | yes | czt_range_ends_of_start_and_step: -1 and 1 accepted, the next float beyond rejected, f64 and f32 |
 | D3.3 | yes | empty_x_is_an_error |
-| D3.4 | SKIPPED | zoom_band_boundaries passes; tests/extensions.rs has given_empty_outputs_and_bad_shapes_errors_are_atomic; no complete per-function empty-output table was checked |
+| D3.4 | yes | tests/sverif.rs::every_transform_checks_empty_output_before_returning: all 13 slice-output APIs, with real and complex band cases, f64 and f32; zero scratch, valid inputs, empty inputs, nonfinite parameters and samples |
 | D3.5 | yes | non_finite_inputs_of_direct_batch_and_u_functions compares out and variance with a sentinel for czt_batch and the `_u` functions; dtft_band was not compared |
 | D3.6 | yes | short_scratch_of_batch_and_u_functions: Length with expected = need and found = need - 1 for czt_batch and the four `_u` functions; need itself is Ok |
 | D3.7 | yes | spiral_rejects_zero_and_reports_overflow |
@@ -78,11 +78,11 @@ Words: yes = checked and holds; no = checked and fails; SKIPPED = not checked in
 | D3.17 | yes | subnormal_inputs_give_a_finite_result_that_matches_the_sum: czt_direct and czt at 5e-324 (f64) and 1e-45 (f32); the parts of a and w of czt_spiral were not tried |
 | D3.18 | yes | zero_input_gives_exact_zero_for_every_function |
 | D3.19 | yes | f1_czt_f32_sum_out_of_range_is_overflow and large_sums_that_fit_are_right pass. The DOD example 1e30 times 1000 fits f32; 1e36 times 1000 is the out-of-range check |
-| D3.20 | SKIPPED | read src/error.rs: Write exists and has Display text; no tested failing writer or complete variant reachability check was added |
+| D3.20 | yes | tests/sverif.rs::write_error_display_propagates_a_failing_formatter: Write text and fmt::Error propagation pass; no public transform accepts a writer or returns Error::Write (see numerical recheck) |
 | D3.21 | yes | error_display_names_the_parts and display_of_invalid_input_names_the_argument_and_the_rule |
 | D3.22 | yes | bluestein_size_boundaries_match_the_direct_sum: n + m - 1 = 15, 16, 17, 1024, 1025 against the direct sum within 16 (n + 1) eps scale |
 | D3.23 | yes | n_and_m_of_one_give_the_sample |
-| D3.24 | SKIPPED | the focused suite passes but has no generated fuzz loop; no fuzz run was performed |
+| D3.24 | yes | tests/sverif.rs::bounded_fuzz_of_every_transform_has_no_panic: 128 fixed-seed trials per type, 15 call forms per trial; invalid inputs, empty and short buffers; finite success and unchanged error outputs |
 | D4.1 | yes | linearity_of_czt_direct_spiral_frft_and_dtft_band and zoom_fft_is_linear: czt, czt_direct, czt_spiral, zoom_fft, frft, dtft_band |
 | D4.2 | yes | parseval_impulse_shift_and_round_trip (relative error under 1e-12) |
 | D4.3 | yes | same test, j = 0, 1, n-1 |
@@ -93,7 +93,7 @@ Words: yes = checked and holds; no = checked and fails; SKIPPED = not checked in
 | D4.8 | yes | adjacent_zoom_bands_equal_the_union |
 | D4.9 | yes | band_frequencies_single_point_and_grid (strictly increasing, within [low, high]) |
 | D4.10 | yes | same test (include_high false: last value below high) |
-| D4.11 | SKIPPED | frft_inverse_equals_czt_and_round_trips passes for f32 and f64 at n = 4, 7, 16, 33; the complete 1..64 range is f64 only |
+| D4.11 | yes | tests/sverif.rs::frft_inverse_equals_czt_and_round_trips: every n = 1..=64, f64 and f32, within the fixture tolerance |
 | D4.12 | yes | parseval_impulse_shift_and_round_trip (round trip under 1e-13) |
 | D4.13 | yes | unit_circle_spiral_equals_czt |
 | D4.14 | yes | variances_scale_with_the_square_and_add_over_samples (c = 2, 0.5, 0.3, 7) |
@@ -206,6 +206,58 @@ workspace, and Cargo rejects its manifest. No implementation fault was fixed.
 - No gate, manifest or implementation change was made to bypass this failure. The remaining gate steps did not run in that invocation.
 
 SVERIF: B 2026-12-26 60e0fc0801c34c582f103e17b408fa7eebcd610a
+
+## Numerical recheck: R2-2
+
+This row adds tests only. The implementation is unchanged.
+The first large-phase replay failed because its oracle rows were absent.
+The generator then supplied four rows. No oracle digit was typed by hand.
+The file now has 46 rows. The existing 12 upstream comparison rows remain.
+
+`large_phase_matches_fresh_oracle` replays two sparse complex impulses.
+Their indices are n/2 - 1 and n - 1. The input lengths are 4096 and 65536.
+Each length uses steps 1 - 2^-20 and -1 + 2^-20, with nine output points.
+The oracle sums the definition with mpmath at 50 digits.
+Both types use the fixture bound of 32 (n + 1) eps scale.
+
+The empty-output table covers czt_direct, czt, czt_batch, czt_spiral,
+frft, frft_inverse, dtft_band, zoom_fft, band_frequencies and all four
+uncertainty transforms. The band calls cover real and complex samples.
+Valid inputs need no scratch for empty output. The inverse instead reports
+Length for out, since its output must match the nonempty input length.
+Empty inputs report Length for x. Nonfinite inputs still report errors.
+The frequency grid has no sample input. Its empty output still checks the band.
+The scalar amplitude_phase_u has no output slice. Its existing border and
+nonfinite tests cover its value-returning path. czt_scratch_len also has no
+output slice; scratch_len_table checks its zero and overflow cases.
+
+Error::Write is declared in src/error.rs. The same file formats it.
+No public API takes a writer. No implementation returns this variant.
+A failing formatter therefore proves fmt::Error propagation, not a transform
+return of Error::Write. This return path is not callable in the current API.
+The new test also checks the exact display text of the variant.
+
+The bounded loop makes 3840 calls across f32 and f64. Each type has 128 trials
+and 15 call forms. Lengths and output sizes vary with a fixed seed.
+Trials cover zero scratch, NaN samples, infinite parameters, negative or
+missing standard deviations, and valid calls. Success must be finite.
+Input errors must keep output and variance sentinels unchanged.
+Every valid trial with sufficient scratch must succeed. A panic fails the test.
+
+The inverse check now covers each length from 1 through 64 in both types.
+It checks the scaled negative-step CZT and the forward/inverse round trip.
+It retains the existing fixture tolerance. No test is ignored.
+
+Validation: `cargo test --offline --test sverif` passed all 61 tests
+with no failure or ignore (3.17 s after the final test edit).
+Clippy, the lint register and the bibliography check passed.
+The first gate reached package replay after all workspace tests passed.
+It failed because TMPDIR put the unpacked crate inside the workspace.
+The unchanged gate then passed with TMPDIR=/tmp:
+`TMPDIR=/tmp XDG_CACHE_HOME="$PWD/target/sverif-cache" npm_config_cache="$PWD/target/sverif-cache/npm" GOCACHE="$PWD/target/sverif-cache/go-build" bash tools/gate.sh`
+exited 0. Its last line was `GATE GREEN`.
+The external temporary directory also let all 102 packaged-crate tests pass.
+No gate check was changed or skipped for this row.
 
 ## Fix: package test isolation (D7.11)
 

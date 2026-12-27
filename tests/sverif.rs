@@ -909,7 +909,7 @@ fn batch_rows_have_the_bits_of_czt_f64_and_f32() {
 
 #[cfg(test)]
 fn frft_inverse_checks<T: Float>() {
-    for n in [4_usize, 7, 16, 33] {
+    for n in 1..=64_usize {
         let x = ramp::<T>(n);
         let len = czt_scratch_len(n, n).unwrap();
         let mut inv = zeros::<T>(n);
@@ -1854,6 +1854,225 @@ fn amplitude_phase_first_order_and_limit() {
         last = (a, p);
     }
     assert_eq!(last, (0.0, 0.0));
+}
+
+#[test]
+fn large_phase_matches_fresh_oracle() {
+    for p in points("large_phase") {
+        let n: usize = p.args[0].parse().unwrap();
+        assert!([4096, 65536].contains(&n));
+        large_phase::<f64>(&p, n);
+        large_phase::<f32>(&p, n);
+    }
+}
+
+#[cfg(test)]
+fn large_phase<T: Float>(p: &Point, n: usize) {
+    let mut x = zeros::<T>(n);
+    let indices: Vec<usize> = p.args[4].split(',').map(|v| v.parse().unwrap()).collect();
+    for (j, value) in indices.into_iter().zip(complex_list::<T>(p.args[5])) {
+        x[j] = value;
+    }
+    let m = p.args[3].parse().unwrap();
+    let got = run_czt(&x, num(p.args[1]), num(p.args[2]), m).unwrap();
+    close::<T>(&flat(&got), &p.oracle, n, p.scale, "large phase");
+}
+
+/// Call every slice-output transform with the same bounded input and buffer controls.
+#[cfg(test)]
+fn edge_call<T: Float>(
+    name: &str,
+    x: &[Complex<T>],
+    sd: &[Complex<T>],
+    p: [T; 3],
+    m: usize,
+    work: usize,
+) -> Call<T> {
+    let (so, sv) = sentinel::<T>();
+    let mut out = vec![so; m];
+    let mut var = vec![sv; m];
+    let mut scratch = zeros::<T>(work);
+    let xr: Vec<T> = x.iter().map(|v| v.re).collect();
+    let sr: Vec<T> = sd.iter().map(|v| v.re).collect();
+    let one = Complex::new(T::ONE, T::ZERO);
+    let r = match name {
+        "czt_direct" => czt_direct(x, p[0], p[1], &mut out),
+        "czt" => czt(x, p[0], p[1], &mut out, &mut scratch),
+        "czt_batch" => czt_batch(x, x.len().max(1), p[0], p[1], &mut out, &mut scratch),
+        "czt_spiral" => czt_spiral(x, one, Complex::new(p[0], p[1]), &mut out, &mut scratch),
+        "frft" => frft(x, p[0], &mut out, &mut scratch),
+        "frft_inverse" => frft_inverse(x, &mut out, &mut scratch),
+        "dtft_band_real" => dtft_band(&xr, p[0], p[1], &mut out, &mut scratch),
+        "dtft_band_complex" => dtft_band(x, p[0], p[1], &mut out, &mut scratch),
+        "zoom_fft" => zoom_fft(&xr, p[0], p[1], p[2], true, &mut out, &mut scratch),
+        "czt_u" => czt_u(x, sd, p[0], p[1], &mut out, &mut var, &mut scratch),
+        "frft_u" => frft_u(x, sd, p[0], &mut out, &mut var, &mut scratch),
+        "dtft_band_u_real" => dtft_band_u(&xr, &sr, p[0], p[1], &mut out, &mut var, &mut scratch),
+        "dtft_band_u_complex" => dtft_band_u(x, sd, p[0], p[1], &mut out, &mut var, &mut scratch),
+        "zoom_fft_u" => zoom_fft_u(
+            &xr,
+            &sr,
+            p[0],
+            p[1],
+            p[2],
+            true,
+            (&mut out, &mut var),
+            &mut scratch,
+        ),
+        "band_frequencies" => {
+            let mut grid = vec![so.re; m];
+            let r = band_frequencies(p[0], p[1], true, &mut grid);
+            for (v, re) in out.iter_mut().zip(grid) {
+                v.re = re;
+            }
+            r
+        }
+        _ => panic!("unknown transform {name}"),
+    };
+    finish(r, out, var)
+}
+
+#[cfg(test)]
+const EDGE_TRANSFORMS: [&str; 15] = [
+    "czt_direct",
+    "czt",
+    "czt_batch",
+    "czt_spiral",
+    "frft",
+    "frft_inverse",
+    "dtft_band_real",
+    "dtft_band_complex",
+    "zoom_fft",
+    "czt_u",
+    "frft_u",
+    "dtft_band_u_real",
+    "dtft_band_u_complex",
+    "zoom_fft_u",
+    "band_frequencies",
+];
+
+#[cfg(test)]
+fn empty_output_checks<T: Float>() {
+    let x = ramp::<T>(2);
+    let sd = [Complex::ZERO];
+    let p = [T::from_f64(0.125), T::from_f64(0.25), T::ONE];
+    for name in EDGE_TRANSFORMS {
+        let r = edge_call(name, &x, &sd, p, 0, 0);
+        if name == "frft_inverse" {
+            assert_eq!(
+                r.result,
+                Err(Error::Length {
+                    name: "out",
+                    expected: 2,
+                    found: 0
+                })
+            );
+        } else {
+            assert_eq!(r.result, Ok(()), "{name}");
+        }
+        assert!(r.unchanged, "{name}");
+        let r = edge_call(name, &[], &sd, p, 0, 0);
+        if name == "band_frequencies" {
+            assert_eq!(r.result, Ok(()));
+        } else {
+            assert!(
+                matches!(r.result, Err(Error::Length { name: "x", .. })),
+                "{name}: {:?}",
+                r.result
+            );
+        }
+        if name == "frft_inverse" {
+            continue;
+        }
+        let mut bad = p;
+        bad[0] = T::from_f64(f64::NAN);
+        let r = edge_call(name, &x, &sd, bad, 0, 0);
+        assert!(
+            matches!(r.result, Err(Error::InvalidInput { .. })),
+            "{name}: {:?}",
+            r.result
+        );
+        assert!(r.unchanged, "{name}");
+        if name != "band_frequencies" {
+            let bad_x = [Complex::new(T::from_f64(f64::INFINITY), T::ZERO); 2];
+            let r = edge_call(name, &bad_x, &sd, p, 0, 0);
+            assert!(
+                matches!(r.result, Err(Error::InvalidInput { name: "x", .. })),
+                "{name}: {:?}",
+                r.result
+            );
+        }
+    }
+}
+
+#[test]
+fn every_transform_checks_empty_output_before_returning() {
+    empty_output_checks::<f64>();
+    empty_output_checks::<f32>();
+}
+
+#[cfg(test)]
+fn bounded_edges<T: Float>() {
+    let mut seed = 20_261_226_u64;
+    for trial in 0..128 {
+        seed = seed.wrapping_mul(6_364_136_223_846_793_005).wrapping_add(1);
+        let n = 1 + usize::try_from((seed >> 32) % 8).unwrap();
+        let m = usize::try_from((seed >> 40) % 9).unwrap();
+        let mut x = ramp::<T>(n);
+        let mut sd = vec![Complex::ZERO];
+        let mut p = [T::from_f64(0.125), T::from_f64(0.25), T::ONE];
+        let work = if trial % 6 == 0 { 0 } else { 128 };
+        match trial % 6 {
+            1 => x[0].re = T::from_f64(f64::NAN),
+            2 => p[0] = T::from_f64(f64::INFINITY),
+            3 => sd[0].re = -T::ONE,
+            4 => sd.clear(),
+            _ => (),
+        }
+        for name in EDGE_TRANSFORMS {
+            let m = if name == "frft_inverse" { n } else { m };
+            let r = edge_call(name, &x, &sd, p, m, work);
+            if trial % 6 == 5 {
+                assert_eq!(r.result, Ok(()), "valid input: {name} {trial}");
+            }
+            match r.result {
+                Ok(()) => {
+                    assert!(flat(&r.out).iter().all(|v| v.is_finite()), "{name} {trial}");
+                    assert!(
+                        flat_var(&r.var).iter().all(|v| v.is_finite()),
+                        "{name} {trial}"
+                    );
+                    let invalid = (trial % 6 == 1 && name != "band_frequencies")
+                        || (trial % 6 == 2 && name != "frft_inverse")
+                        || ((trial % 6 == 3 || trial % 6 == 4) && name.contains("_u"));
+                    assert!(!invalid, "accepted invalid input: {name} {trial}");
+                }
+                Err(Error::InvalidInput { .. } | Error::Length { .. }) => {
+                    assert!(r.unchanged, "{name} {trial}");
+                }
+                other => panic!("unexpected {name} {trial}: {other:?}"),
+            }
+        }
+    }
+}
+
+#[test]
+fn bounded_fuzz_of_every_transform_has_no_panic() {
+    bounded_edges::<f64>();
+    bounded_edges::<f32>();
+}
+
+#[test]
+fn write_error_display_propagates_a_failing_formatter() {
+    use core::fmt::Write;
+    struct Reject;
+    impl Write for Reject {
+        fn write_str(&mut self, _: &str) -> core::fmt::Result {
+            Err(core::fmt::Error)
+        }
+    }
+    assert_eq!(Error::Write.to_string(), "the writer reported an error");
+    assert_eq!(write!(Reject, "{}", Error::Write), Err(core::fmt::Error));
 }
 
 // D7.11: the unpacked crate must be its own workspace root when TMPDIR is under target/.
