@@ -7,3 +7,4 @@ I added wheel staging and byte checks, npm package inclusion checks, C archive c
 The actual wheel contract passes, including byte equality for all three notices. The npm build reached its dry-pack check but npm's default cache is read-only; I will rerun with a cache under /tmp, then run the gate.
 Ruff found one long argument-list line in the new tool; I wrapped it and the standard lint check now passes with no new baseline entry. The npm dry pack passes with a writable temporary cache; I am rerunning the gate.
 The gate exposed that npm pack used a read-only default cache in this runner even though a manual run passed with /tmp. I changed the package test to give npm a fresh temporary cache, so the gate is self-contained on this runner.
+The gate has passed Python, wasm, R, Fortran, COBOL, and Java checks after the temporary npm cache fix; the C# package and remaining language steps are running.
