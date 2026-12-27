@@ -322,7 +322,7 @@ The broader semantic person/name audit remains SKIPPED.
 - `python3 -I tools/check_language_functions.py`: all 13 language folders pass.
 - `GOTOOLCHAIN=local GOPROXY=off GOWORK=off CGO_ENABLED=1 go test -count=1 ./...` from go/: pure Go and cgo pass.
 - `python3 -I tools/check_pages.py`: user pages: ok, 17 pages.
-- Base comparison after removing doc-comment lines: Rust edits are doc comments only.
+- Diff against the task base: each added or removed Rust line is a doc comment.
 - Spec count check: 27 missing locators and 27 unread entries.
 
 The gate result is recorded below after the run completes.
