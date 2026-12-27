@@ -96,12 +96,8 @@ def under_construction() -> str:
         "These languages have no package yet.",
         "",
     ]
-    for name, _page, folder, anchor in LANGUAGES:
-        if exists(folder):
-            continue
-        what, now = WHAT[name]
-        text = f"Under construction. {what}. {now}."
-        out += [f'<a id="{anchor}"></a>', "", f"## {name}", "", text, ""]
+    if not any(not exists(folder) for _n, _p, folder, _a in LANGUAGES):
+        out = [*out[:4], "Each language has its own page.", ""]
     return "\n".join(out) + "\n" + FOOTER
 
 

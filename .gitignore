@@ -7,3 +7,7 @@ __pycache__/
 *.swp
 .codegraph/
 .ruff_cache/
+swift/.build/
+kotlin/build/
+vb/**/bin/
+vb/**/obj/
