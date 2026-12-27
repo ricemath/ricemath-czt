@@ -1,59 +1,29 @@
-KEY_TAIL: SVERIF-FIX-R2-1-CITATIONS-DOCS
-TITLE: Czt SVERIF recheck fix 1: close citation and public doc gaps
+KEY_TAIL: SVERIF-FIX-R3-1-SPEC-LOCATORS
+TITLE: Czt SVERIF recheck 3 fix 1: verify the 27 spec locators
 SIZE: m
 DEPENDS_ON: none
-TEXT: Finding F4 and the document part of F6 in docs/sverif/report.md. D6.9 is closed; do not change the plan. D6.4 and D6.5 still fail: 27 spec locators are missing. Check D1.9 and D6.1 to D6.8, D6.10 to D6.12. No ignored numerical test applies. Use only sources permitted by PROVENANCE.md. Read a source before recording a locator. Keep unread sources marked unread; never invent a locator. If a source is unavailable, record the missing input. Files it may change: PROVENANCE.md, spec/*.yaml, docs/bibliography/, docs/methods/, docs/sverif/report.md, docs/c-api.md, wasm/js/README.md, go/README.md, python/README.md, src/*.rs (doc comments only).
+TEXT: Finding F4 (D6.4, D6.5) and D1.9. No ignored test applies. Add permitted source copies and verified locators for the 27 spec entries, or list each unresolved entry with its reason. Files it may change: spec/*.yaml, docs/sverif/report.md, docs/sources/, src/ doc comments only.
 Pass when: `tools/gate.sh` exits 0 and its last line is `GATE GREEN`.
 CRITERIA:
-1. Given the 27 missing spec locators, when permitted sources are read, then each checked citation has a source and a verified locator, and each unresolved citation is listed with a reason in docs/sverif/report.md.
-2. Given public function docs, when their rules, units, ranges, f32 behavior, errors and scratch lengths are checked, then each gap in D6.1 to D6.8 has evidence or a stated correction; Rust examples pass under `cargo test --offline --doc`.
-3. Given the source register, when `python3 -I tools/bibliography.py --check` runs, then it exits 0 with `bibliography register ok`.
-4. Given binding docs and permitted upstream documentation, when D1.9 and D6.10 to D6.12 are checked, then the report names each checked surface and each unresolved exclusion or example.
+1. Given the 27 entries with locator missing, when a permitted source is read, then each entry gets a verified locator or a reason in docs/sverif/report.md.
+2. Given the source register, when `python3 -I tools/bibliography.py --check` runs, then it prints `bibliography register ok`.
 
-KEY_TAIL: SVERIF-FIX-R2-2-NUMERICAL-EDGES
-TITLE: Czt SVERIF recheck fix 2: prove the remaining numerical checks
+KEY_TAIL: SVERIF-FIX-R3-2-BINDING-FRESH-POINTS
+TITLE: Czt SVERIF recheck 3 fix 2: 20-point binding comparisons
 SIZE: m
 DEPENDS_ON: none
-TEXT: The numerical part of F6: D2.5, D3.4, D3.20, D3.24, D4.11. The layout and downstream sealing checks passed in the recheck. Add the missing large-phase oracle case, a complete empty-output table, Write error evidence, a bounded fuzz loop and f32 round trips for every n in 1..64. No ignored test remains to enable. If a new test finds an implementation fault, keep the reproducer and report it; do not fix implementation code in this row. Files it may change: tests/sverif.rs, tools/sverif/fresh_points.py, tests/sverif/generated/fresh_points.tsv, docs/sverif/report.md.
-Limits: tests only.
+TEXT: Finding F6 (D5.6, D5.11 to D5.14, D5.18, D5.20, D7.10). No ignored test applies. Add per-function comparisons of 20 fresh oracle points for the C, Go and Python bindings, and the error-variant exercise for Go. Files it may change: tests/sverif.rs, tools/sverif/fresh_points.py, tests/sverif/generated/fresh_points.tsv, docs/sverif/report.md. Limits: tests only.
 Pass when: `tools/gate.sh` exits 0 and its last line is `GATE GREEN`.
 CRITERIA:
-1. Given n = 4096 and 65536 with step near 1, when fresh mpmath values are replayed in tests/sverif.rs, then the phase agrees within the fixture tolerance; the generator supplies every oracle digit.
-2. Given every public transform, when an empty out and a bounded set of invalid inputs are tried, then tests/sverif.rs checks documented behavior and reports no panic; Write is tested or its lack of a callable return path is documented.
-3. Given every n in 1..64, when fractional forward and inverse transforms run for f32 and f64, then tests/sverif.rs proves each round trip within the fixture tolerance.
+1. Given 20 fresh oracle points per function, when each binding runs them, then results match the Rust values within the stated tolerance.
+2. Given each Go error variant, when it is triggered, then errors.Is or the typed error matches.
 
-KEY_TAIL: SVERIF-FIX-R2-3-BINDING-COMPARISONS
-TITLE: Czt SVERIF recheck fix 3: complete binding comparisons and null checks
+KEY_TAIL: SVERIF-FIX-R3-3-DOC-EXAMPLES
+TITLE: Czt SVERIF recheck 3 fix 3: check binding examples and exclusions
 SIZE: m
 DEPENDS_ON: none
-TEXT: The binding part of F6: D5.4, D5.6, D5.11 to D5.14, D5.16, D5.18 and D5.20. F5 is closed; retain its passing tests. Add the missing per-export C null checks, 20-point per-function comparisons and the five-surface error table. Check exact numeric equality separately from exception hierarchy and metadata. No ignored test remains to enable. Files it may change: capi/tests/, wasm/tests/, go/*_test.go, go/cgo/*_test.go, python/tests/, tools/sverif/fresh_points.py, tests/sverif/generated/fresh_points.tsv, docs/sverif/report.md.
-Limits: tests only.
+TEXT: Finding F6 (D6.10, D6.12). No ignored test applies. Run the C uncertainty, Node browser, error and uncertainty snippets and the Python README snippet, and name each unresolved exclusion. Files it may change: docs/sverif/report.md, README snippets only if a snippet is wrong and the owner agrees. Limits: tests only.
 Pass when: `tools/gate.sh` exits 0 and its last line is `GATE GREEN`.
 CRITERIA:
-1. Given each C export and each required nonempty buffer pointer, when that pointer is null, then capi/tests/contract.rs proves NULL_POINTER without a crash or output change.
-2. Given at least 20 fresh points per function, when C, pure Go, cgo and Python are compared with Rust in both supported types, then the binding test suites prove the required bit equality and list any discrepancy.
-3. Given NaN start, short work space where exposed, and an overflowing spiral, when C, wasm, pure Go, cgo and Python run, then their tests prove a table of matching error kinds; wrapper-managed work space is identified explicitly.
-4. Given the binding error hierarchies, when their contract tests run, then Go kind access and Python internal/null-pointer mapping match D5.11 and D5.16, or the report retains a specific failing check.
-
-KEY_TAIL: SVERIF-FIX-R2-4-TEST-AUDIT
-TITLE: Czt SVERIF recheck fix 4: finish the test evidence audit
-SIZE: m
-DEPENDS_ON: none
-TEXT: The test-audit part of F6: D7.3, D7.7, D7.8 and D7.10. D7.1 and D7.6 passed. Record tolerance sources, independent references, per-binary timing and a bounded mutation check. The fresh oracle set currently has 42 rows, below the D2 section target of 20 points per function and type. No ignored test remains to enable. Files it may change: tests/sverif.rs, tools/sverif/fresh_points.py, tests/sverif/generated/fresh_points.tsv, docs/sverif/report.md. Do not change tests/fixtures/, tests/common/ or tools/oracle/. Run any mutation experiment in an isolated copy under target/; leave tracked implementation files unchanged.
-Limits: tests only.
-Pass when: `tools/gate.sh` exits 0 and its last line is `GATE GREEN`.
-CRITERIA:
-1. Given every numeric test, when tolerances and references are audited, then docs/sverif/report.md traces each tolerance to its rule and names each independent reference and both-type test.
-2. Given fresh oracle rows, when the SVERIF suite replays them, then at least 20 points per numeric function and type are checked without fixture duplication.
-3. Given sign, grid-denominator and start/step mutations in an isolated copy, when focused tests run, then each mutation is detected or retained as a specific test gap in docs/sverif/report.md.
-4. Given each test binary, when timed in release mode, then each completes in under one minute and each new individual test completes in under five seconds.
-
-KEY_TAIL: SVERIF-FIX-R2-5-LOCAL-PACKAGE-GATE
-TITLE: Czt SVERIF recheck fix 5: run package tests with local temporary folders
-SIZE: m
-DEPENDS_ON: none
-TEXT: Finding F6, D7.11. With TMPDIR under target/sverif-tmp, the unpacked published crate inherits the enclosing checkout workspace. Cargo reports that the current package believes it is in a workspace when it is not. The required gate exits 1 before the remaining language checks. No ignored numerical test applies. Fix the package-test isolation without changing the published payload, weakening a check or using an external temporary folder. Files it may change: tools/gate.sh, tests/sverif.rs, docs/sverif/report.md.
-Pass when: `tools/gate.sh` exits 0 and its last line is `GATE GREEN`.
-CRITERIA:
-1. Given TMPDIR under target/sverif-tmp and XDG_CACHE_HOME under target/sverif-cache, when the unpacked crate is tested, then it runs as a standalone package without an enclosing-workspace error; tests/sverif.rs covers the package isolation rule.
-2. Given npm cache under target/sverif-cache/npm as well, when the full tools/gate.sh runs, then it exits 0 and its last line is GATE GREEN, with every existing check retained.
+1. Given each listed snippet, when it runs, then it exits 0 or the report names the failure.
+2. Given the binding pages, when scanned for machine paths and development names, then none is found.
