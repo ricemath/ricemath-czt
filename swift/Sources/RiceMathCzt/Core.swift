@@ -193,7 +193,6 @@ func executeReal<T: CztScalar>(
 protocol CztScalar: BinaryFloatingPoint, Sendable {
     associatedtype C
     associatedtype V
-    static var zero: Self { get }
     static var zeroComplex: C { get }
     static var zeroVariance: V { get }
     static func complex(_ re: Self, _ im: Self) -> C
