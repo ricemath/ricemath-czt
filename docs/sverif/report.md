@@ -816,5 +816,5 @@ TMPDIR=/tmp XDG_CACHE_HOME="$PWD/target/sverif-cache" npm_config_cache="$PWD/tar
 ```
 
 Wine printed socket-path diagnostics during this run. Its harness still passed,
-and the gate continued through the MATLAB and user-page checks. A duplicate
-short-path retry was stopped after the first run completed successfully.
+and the gate continued through the MATLAB and user-page checks. A short-path retry was also started. The first complete run is the gate
+evidence for this change.
