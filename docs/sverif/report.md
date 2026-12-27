@@ -844,3 +844,27 @@ Reason C: the function does no computation; no source applies.
 Total: 2 + 4 + 4 + 4 + 5 + 4 + 4 = 27. Each entry stays unresolved until a
 permitted source copy is added under `docs/sources/` with a page or equation
 locator. `python3 -I tools/bibliography.py --check` -> `bibliography register ok`.
+
+## Recheck 4: CZT-SVERIF-4-RECHECK-3
+
+Merge note: the report merge kept both the fresh binding section and the
+spec locator section. No text was dropped.
+
+`cargo test --offline --test sverif` (after `cargo build --offline --release -p ricemath-czt-capi`)
+-> `test result: ok. 64 passed; 0 failed; 0 ignored`. No ignored test is left,
+so no finding is held by an ignored failing test. F1, F2, F3 and F5 stay closed.
+`python3 -I -c 'import mpmath'` works, so the oracle modules ran again.
+
+| Statement | Result | Evidence |
+|---|---|---|
+| D5.6, D5.11, D5.13, D5.18 | closed (yes) | `fresh_points_bindings_match_rust_and_oracle`: 20 fresh rows per entry point, both precisions, 640 rows on four surfaces; Go error variants with `errors.Is` and `errors.As`; each cgo F32 twin |
+| D5.12, D5.14 | still open | pure Go is checked to the stated bound, not to bit equality with Rust |
+| D5.20 | still open | the error table covers four surfaces; the wasm comparison is outside the test |
+| D1.9, D6.4, D6.5 | still open (SKIPPED) | no permitted source copy in `docs/sources/`; the 27 locators remain unverified (see the spec locator section) |
+| D7.10 | still open | independent oracle evidence now covers binding outputs; the literal every-binding requirement keeps its exclusions |
+
+F4 stays open, grade B: 27 locators have a reason, none is verified.
+F6 stays open, grade B: D5.12, D5.14, D5.20 and D7.10 remain.
+No code was changed. The grade is the lowest grade of the open findings: B.
+
+SVERIF: B 2026-12-27 ac9130b63f06a22bda978c1305a36908eb53c12b
