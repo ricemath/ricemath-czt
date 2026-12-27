@@ -14,3 +14,4 @@ The gate passed no_std tests, warning-free Rust docs, the microcontroller build,
 All 28 Excel tests passed; its build and lint checks passed. Go lint reports zero issues, and the gate is running Go race tests. The document edits and source request are ready for the next run.
 Go race tests and benchmark smoke runs passed. Cross builds remain active without new output. No failing source or document check requires an implementation change.
 Go cross builds passed. Ada built with warnings treated as errors and passed its formatting check; gnatcheck is running. I am waiting for the gate result before ending the run.
+Ada lint, all six SPARK proof checks, and all 20 Ada tests passed. The gate reached XLL cross-build lint checks. The full gate is still active.
