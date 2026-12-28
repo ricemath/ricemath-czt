@@ -1,4 +1,4 @@
-//! Given the NuGet workflow and package file, check that the package is built and not published.
+//! Given the `NuGet` workflow and package file, check that the package is built and not published.
 use std::{fs, path::Path};
 
 fn root() -> &'static Path {
