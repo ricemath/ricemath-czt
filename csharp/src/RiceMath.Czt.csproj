@@ -5,7 +5,7 @@
     <Version>0.1.0</Version>
     <Description>Chirp z-transform for .NET over the ricemath_czt_capi C library.</Description>
     <PackageId>RiceMath.Czt</PackageId>
-    <Authors>RiceMath</Authors>
+    <Authors>Kevin J. Rice</Authors>
     <PackageProjectUrl>https://ricemath.com</PackageProjectUrl>
     <PackageLicenseExpression>MIT OR Apache-2.0</PackageLicenseExpression>
     <RepositoryUrl>https://github.com/ricemath/ricemath-czt</RepositoryUrl>
@@ -14,11 +14,11 @@
     <PackageTags>czt;chirp-z-transform;fft;dsp;spectrum</PackageTags>
     <GenerateDocumentationFile>true</GenerateDocumentationFile>
     <IsPackable>true</IsPackable>
-    <!-- Folder that holds runtimes/<rid>/native/<file>. The gate and nuget.yml set it. -->
-    <CztNativeRoot Condition="'$(CztNativeRoot)' == ''" />
+    <!-- Folder that holds <rid>/native/<file> for each platform. csharp/pack.sh sets it. -->
+    <NativeDir Condition="'$(NativeDir)' == ''" />
   </PropertyGroup>
   <ItemGroup>
     <None Include="../README.md" Pack="true" PackagePath="/" />
-    <None Include="$(CztNativeRoot)/runtimes/**/*" Condition="'$(CztNativeRoot)' != ''" Pack="true" PackagePath="runtimes/%(RecursiveDir)%(Filename)%(Extension)" />
+    <None Include="$(NativeDir)/**/*" Condition="'$(NativeDir)' != ''" Pack="true" PackagePath="runtimes/%(RecursiveDir)%(Filename)%(Extension)" />
   </ItemGroup>
 </Project>

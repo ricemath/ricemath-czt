@@ -12,9 +12,16 @@ It targets `net10.0`. It needs no other package.
 
 ## Install
 
-The package is not on NuGet yet.
+Add the package to a .NET project with this command:
 
-Until then, build it from the source. Do these steps from the repository root:
+```sh
+dotnet add package RiceMath.Czt
+```
+
+The package is not on nuget.org. This repository builds the package and tests it.
+It does not upload the package.
+
+You can also build from the source. Do these steps from the repository root:
 
 ```sh
 cargo build --release -p ricemath-czt-capi
@@ -23,23 +30,23 @@ dotnet add <your project>.csproj reference csharp/src/RiceMath.Czt.csproj
 ```
 
 The first step builds the C library `ricemath_czt_capi` in `target/release/`.
-Set the environment variable `RICEMATH_CZT_LIB` to the path of this file, so the assembly can load it.
+Set the environment variable `RICEMATH_CZT_LIB` to the path of this file when you use the project reference.
 
-When the package is on NuGet, this command installs it:
+The package carries one native file for each of these platforms, in `runtimes/<rid>/native/`:
 
-```sh
-dotnet add package RiceMath.Czt
-```
-
-The NuGet package has the C library in `runtimes/<rid>/native/` for these platforms:
-`linux-x64`, `linux-arm64`, `osx-x64`, `osx-arm64`, `win-x64` and `win-arm64`.
-Every platform of the list is built. No platform is left out.
+- `linux-x64`
+- `linux-arm64`
+- `osx-x64`
+- `osx-arm64`
+- `win-x64`
 
 The assembly calls the C library `ricemath_czt_capi`. The loader looks for it in this order:
 
 1. The file named by the environment variable `RICEMATH_CZT_LIB`, a path to the file.
 2. The file of your platform that comes with the package, in `runtimes/<rid>/native/` or next to the assembly.
 3. The system library path.
+
+No setting is required when the package supplies the file of your platform.
 
 The file is `libricemath_czt_capi.so` on Linux, `libricemath_czt_capi.dylib` on macOS
 and `ricemath_czt_capi.dll` on Windows.
@@ -52,7 +59,7 @@ using System;
 using System.Linq;
 using RiceMath.Czt;
 
-var x = Enumerable.Repeat(new Complex64(1, 0), 6).ToArray();
+var x = Enumerable.Repeat(new Complex64(1, 0), 3).ToArray();
 Complex64[] result = Spectrum.CztSpiral(x, new Complex64(1, 0), new Complex64(0.5, 0), 3);
 foreach (Complex64 c in result)
 {
@@ -136,7 +143,7 @@ The plain name has no optional `stdDev` argument, because the result type differ
 ```fsharp
 open RiceMath.Czt
 
-let x = Array.create 6 (Complex64(1.0, 0.0))
+let x = Array.create 3 (Complex64(1.0, 0.0))
 let result = Spectrum.CztSpiral(x, Complex64(1.0, 0.0), Complex64(0.5, 0.0), 3)
 for c in result do
     printfn "%g %g" c.Re c.Im
