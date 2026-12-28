@@ -3,3 +3,4 @@
 - Next: build csharp tests, check second csharp block on the page, then run gate.
 - Built and ran csharp tests and package tests: both ALL TESTS PASSED. Next: full gate.
 - 2026-12-28T02:29:26Z launcher: no commit for 60 s; 151 s elapsed. Files changed so far: CHANGELOG.md, csharp/README.md, csharp/examples/first_spiral.cs, csharp/examples/first_spiral.out.txt, csharp/package-tests/RiceMath.Czt.PackageTests.csproj, csharp/tests/Program.cs, csharp/tests/ReadmeExample.cs, docs/worker-notes/demand-4c802ffa53164afaaeb95a98b2eb5d0e.md.
+- 2026-12-28T02:30:27Z launcher: no commit for 60 s; 212 s elapsed. Files changed so far: CHANGELOG.md, csharp/README.md, csharp/examples/first_spiral.cs, csharp/examples/first_spiral.out.txt, csharp/package-tests/RiceMath.Czt.PackageTests.csproj, csharp/tests/Program.cs, csharp/tests/ReadmeExample.cs, docs/worker-notes/demand-4c802ffa53164afaaeb95a98b2eb5d0e.md.
