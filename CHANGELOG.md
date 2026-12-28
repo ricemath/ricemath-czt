@@ -3,6 +3,8 @@
 ## Unreleased
 
 - C#: `csharp/pack.sh` builds the package `RiceMath.Czt` and replays the fixtures from that package. `.github/workflows/nuget.yml` uploads the artifact `nuget-package`. This repository does not upload the package.
+- The first C# example shows the output of its program (three ones, not six). A test of `csharp/tests` checks the page against `csharp/examples/first_spiral.cs` and its output.
+
 - Pages for Kotlin, PHP, Swift and Visual Basic (packages in preparation), the new Languages line, and four gate steps.
 - The C shared library names itself (SONAME on Linux, install name on macOS), so a program that links with it finds it where it is installed, not in the build folder.
 
