@@ -1,1 +1,2 @@
 - Plan: fix csharp README first program (6->3), add a test in csharp/tests that compares README C# programs+Output with a compiled example file.
+- Edited README 6->3, added csharp/examples/first_spiral.{cs,out.txt}, csharp/tests/ReadmeExample.cs, registered in Program.cs. Next: build+run tests.
