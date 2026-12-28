@@ -1,2 +1,3 @@
 - Plan: fix csharp README first program (6->3), add a test in csharp/tests that compares README C# programs+Output with a compiled example file.
 - Edited README 6->3, added csharp/examples/first_spiral.{cs,out.txt}, csharp/tests/ReadmeExample.cs, registered in Program.cs. Next: build+run tests.
+- Verified: capi built, C# tests all pass, mutated output fails test, gen_pages --check and dotnet format clean. Added CHANGELOG entry. Done.
