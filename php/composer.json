@@ -1,0 +1,15 @@
+{
+    "name": "ricemath/czt",
+    "description": "The chirp z-transform and related transforms, over the ricemath-czt C library with FFI.",
+    "type": "library",
+    "license": "MIT OR Apache-2.0",
+    "require": {
+        "php": ">=8.2",
+        "ext-ffi": "*"
+    },
+    "autoload": {
+        "psr-4": {
+            "RiceMath\\Czt\\": "src/"
+        }
+    }
+}
