@@ -1,3 +1,4 @@
 - Run start: task CZT-CSHARP-PAGE-SHOWS-THE-REAL-OUTPUT. Found README and first_spiral.cs already at 3; ReadmeExample.cs exists in csharp/tests.
 - Gate failure cause: csharp/package-tests csproj compiles only tests/Program.cs, which now calls ReadmeExample. Fix: add ReadmeExample.cs to that csproj.
 - Next: build csharp tests, check second csharp block on the page, then run gate.
+- Built and ran csharp tests and package tests: both ALL TESTS PASSED. Next: full gate.
