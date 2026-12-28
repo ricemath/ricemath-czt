@@ -8,7 +8,7 @@ using System.Text.RegularExpressions;
 namespace RiceMath.Czt.Tests;
 
 /// <summary>Checks that the first C# program of csharp/README.md is the program in csharp/examples, and that its output is right.</summary>
-internal static class ReadmeExample
+internal static class ReadmeExampleCheck
 {
     public static void Check(string root)
     {

@@ -23,6 +23,7 @@ public static class Program
         var tests = new (string Name, Action Body)[]
         {
             ("coverage", Coverage),
+            ("readme example", ReadmeExample),
             ("replay", Replay),
             ("errors", Errors),
             ("direct matches fast", DirectMatchesFast),
@@ -30,7 +31,7 @@ public static class Program
             ("frft round trip", FrftRoundTrip),
             ("batch", Batch),
             ("threads", Threads),
-            ("readme first example", () => ReadmeExample.Check(root)),
+            ("readme first example", () => ReadmeExampleCheck.Check(root)),
         };
         int failed = 0;
         foreach (var (name, body) in tests)
@@ -123,6 +124,19 @@ public static class Program
     private static float[] Narrow(double[] values) => values.Select(v => (float)v).ToArray();
 
     private static double[] Widen(float[] values) => values.Select(v => (double)v).ToArray();
+
+    /// <summary>Given the README example of three ones, when it runs, then the values are 3, 1.75 and 1.3125.</summary>
+    private static void ReadmeExample()
+    {
+        var x = Enumerable.Repeat(new Complex64(1, 0), 3).ToArray();
+        Complex64[] result = Spectrum.CztSpiral(x, new Complex64(1, 0), new Complex64(0.5, 0), 3);
+        double[] expect = { 3, 1.75, 1.3125 };
+        Check(result.Length == expect.Length, "example length");
+        for (int i = 0; i < expect.Length; i++)
+        {
+            Check(Math.Abs(result[i].Re - expect[i]) < 1e-12 && Math.Abs(result[i].Im) < 1e-12, "example value " + i + " is " + result[i].Re);
+        }
+    }
 
     /// <summary>Given the fixtures, when the C# binding replays them, then the values match the oracle.</summary>
     private static void Replay()
