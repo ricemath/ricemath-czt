@@ -1,0 +1,1 @@
+- Plan: fix csharp README first program (6->3), add a test in csharp/tests that compares README C# programs+Output with a compiled example file.
