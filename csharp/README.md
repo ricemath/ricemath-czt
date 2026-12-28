@@ -156,8 +156,8 @@ Imports RiceMath.Czt
 
 Module Example
     Sub Main()
-        Dim x(5) As Complex64
-        For i As Integer = 0 To 5
+        Dim x(2) As Complex64
+        For i As Integer = 0 To 2
             x(i) = New Complex64(1.0, 0.0)
         Next
         Dim result = Spectrum.CztSpiral(x, New Complex64(1.0, 0.0), New Complex64(0.5, 0.0), 3)
@@ -176,7 +176,8 @@ You can call them from more than one thread.
 ## Release notes
 
 - 0.1.0: local assembly for every C function in both precisions,
-  with error details and the loader order above. Nothing is published.
+  with error details and the loader order above. The package `RiceMath.Czt` is built and tested here.
+  It is not on nuget.org.
 
 ## Source
 
