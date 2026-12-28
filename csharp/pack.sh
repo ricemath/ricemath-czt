@@ -64,6 +64,7 @@ PY
 
 # Replay against the package: a local folder is the only package source.
 cp csharp/tests/Program.cs "$out/pkgtest/Program.cs"
+cp csharp/tests/ReadmeExample.cs "$out/pkgtest/ReadmeExample.cs"
 cat > "$out/pkgtest/PackageReplay.csproj" <<XML
 <Project Sdk="Microsoft.NET.Sdk">
   <PropertyGroup>
