@@ -30,6 +30,7 @@ public static class Program
             ("frft round trip", FrftRoundTrip),
             ("batch", Batch),
             ("threads", Threads),
+            ("readme first example", () => ReadmeExample.Check(root)),
         };
         int failed = 0;
         foreach (var (name, body) in tests)

@@ -8,6 +8,7 @@
   </PropertyGroup>
   <ItemGroup>
     <Compile Include="../tests/Program.cs" />
+    <Compile Include="../tests/ReadmeExample.cs" />
     <PackageReference Include="RiceMath.Czt" Version="$(CztVersion)" />
   </ItemGroup>
 </Project>
