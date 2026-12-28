@@ -120,6 +120,10 @@ fn language_line_links_the_page_of_each_new_language() {
         assert!(!read("README.md").contains(&format!("[{name} (under construction)]")));
         // The Kotlin, PHP and Swift packages are done: their pages no longer carry the marker.
         let in_preparation = read(page).contains("<!-- package: in preparation -->");
-        assert_eq!(in_preparation, !matches!(name, "Kotlin" | "PHP" | "Swift"), "{name}");
+        assert_eq!(
+            in_preparation,
+            !matches!(name, "Kotlin" | "PHP" | "Swift"),
+            "{name}"
+        );
     }
 }
