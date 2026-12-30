@@ -239,7 +239,7 @@ pub fn czt<T: Float>(
 /// # Errors
 /// The sample and frequency rules are those of [`czt`]. Invalid row lengths name
 /// `n`, `x` or `out`. Short scratch names `scratch`. Size overflow gives
-/// [`Error::Overflow`]. Output is unchanged on error.
+/// [`Error::Overflow`]. A result that is not finite also gives [`Error::Overflow`]. Output is unchanged on any other error; after an overflow the rows before the bad one are written.
 ///
 /// # Examples
 /// ```
@@ -317,7 +317,13 @@ pub fn czt_batch<T: Float>(
         fft(a, false);
         for ((v, &value), &chirp) in output.iter_mut().zip(a.iter()).zip(output_chirp.iter()) {
             let value = value * chirp;
-            *v = Complex::new(value.re * inverse, value.im * inverse);
+            let value = Complex::new(value.re * inverse, value.im * inverse);
+            if !(value.re.is_finite() && value.im.is_finite()) {
+                return Err(Error::Overflow {
+                    function: "czt_batch",
+                });
+            }
+            *v = value;
         }
     }
     Ok(())
