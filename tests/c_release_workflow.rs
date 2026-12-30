@@ -85,3 +85,24 @@ fn given_c_api_doc_when_read_then_it_has_download_steps_and_platforms() {
         assert!(d.contains(t), "{t}");
     }
 }
+
+#[test]
+fn given_matrix_when_read_then_arm_windows_levels_and_names_are_there() {
+    let wf = text(".github/workflows/c-release.yml");
+    assert!(wf.contains("target: aarch64-pc-windows-msvc\n            os: windows-11-arm"));
+    assert_eq!(wf.matches("level: baseline").count(), 6);
+    for t in ["x86_64-unknown-linux-gnu", "x86_64-pc-windows-msvc"] {
+        for l in ["x86-64-v3", "x86-64-v4"] {
+            let entry = format!("target: {t}\n");
+            assert!(wf.contains(&entry));
+            assert!(wf.contains(&format!(
+                "level: {l}\n            rustflags: \"-C target-cpu={l} -C target-feature=-fma\""
+            )));
+        }
+    }
+    assert_eq!(wf.matches("level: x86-64-v").count(), 4);
+    assert!(!wf.contains("target-cpu=native"));
+    assert!(wf.contains("package=\"${package}-${LEVEL}\""));
+    assert!(wf.contains("-eq 10"));
+    assert!(wf.contains("-arch=$arch") && wf.contains("'arm64' } else { 'x64'"));
+}
