@@ -77,39 +77,39 @@ fn czt_family() {
     sweeps! {
         czt(re = 1.0, im = 0.5, start = 0.1, step = 0.2) => {
             let mut out = [Z; 3];
-            czt(&[c(re, im), c(0.5, 1.0)], start, step, &mut out, &mut [Z; 16]).map(|_| out)
+            czt(&[c(re, im), c(0.5, 1.0)], start, step, &mut out, &mut [Z; 16]).map(|()| out)
         };
         czt_direct(re = 1.0, im = 0.5, start = 0.1, step = 0.2) => {
             let mut out = [Z; 3];
-            czt_direct(&[c(re, im), c(0.5, 1.0)], start, step, &mut out).map(|_| out)
+            czt_direct(&[c(re, im), c(0.5, 1.0)], start, step, &mut out).map(|()| out)
         };
         czt_batch(re = 1.0, im = 0.5, start = 0.1, step = 0.2) => {
             let mut out = [Z; 4];
-            czt_batch(&[c(re, im), c(0.5, 1.0), c(1.0, 2.0), c(0.0, 1.0)], 2, start, step, &mut out, &mut [Z; 32]).map(|_| out)
+            czt_batch(&[c(re, im), c(0.5, 1.0), c(1.0, 2.0), c(0.0, 1.0)], 2, start, step, &mut out, &mut [Z; 32]).map(|()| out)
         };
         czt_spiral(are = 1.0, aim = 0.5, wre = 0.9, wim = 0.1) => {
             let mut out = [Z; 3];
-            czt_spiral(&[c(1.0, 0.5), c(0.5, 1.0)], c(are, aim), c(wre, wim), &mut out, &mut [Z; 16]).map(|_| out)
+            czt_spiral(&[c(1.0, 0.5), c(0.5, 1.0)], c(are, aim), c(wre, wim), &mut out, &mut [Z; 16]).map(|()| out)
         };
         czt_spiral_input(re = 1.0, im = 0.5) => {
             let mut out = [Z; 3];
-            czt_spiral(&[c(re, im), c(0.5, 1.0)], c(1.0, 0.0), c(0.9, 0.1), &mut out, &mut [Z; 16]).map(|_| out)
+            czt_spiral(&[c(re, im), c(0.5, 1.0)], c(1.0, 0.0), c(0.9, 0.1), &mut out, &mut [Z; 16]).map(|()| out)
         };
         frft(re = 1.0, alpha = 0.2) => {
             let mut out = [Z; 3];
-            frft(&[c(re, 0.5), c(0.5, 1.0)], alpha, &mut out, &mut [Z; 16]).map(|_| out)
+            frft(&[c(re, 0.5), c(0.5, 1.0)], alpha, &mut out, &mut [Z; 16]).map(|()| out)
         };
         frft_inverse(re = 1.0, im = 0.5) => {
             let mut out = [Z; 2];
-            frft_inverse(&[c(re, im), c(0.5, 1.0)], &mut out, &mut [Z; 16]).map(|_| out)
+            frft_inverse(&[c(re, im), c(0.5, 1.0)], &mut out, &mut [Z; 16]).map(|()| out)
         };
         dtft_band(re = 1.0, start = 0.1, step = 0.2) => {
             let mut out = [Z; 3];
-            dtft_band(&[re, 0.5], start, step, &mut out, &mut [Z; 16]).map(|_| out)
+            dtft_band(&[re, 0.5], start, step, &mut out, &mut [Z; 16]).map(|()| out)
         };
         dtft_band_complex(re = 1.0, im = 0.5, start = 0.1, step = 0.2) => {
             let mut out = [Z; 3];
-            dtft_band(&[c(re, im), c(0.5, 1.0)], start, step, &mut out, &mut [Z; 16]).map(|_| out)
+            dtft_band(&[c(re, im), c(0.5, 1.0)], start, step, &mut out, &mut [Z; 16]).map(|()| out)
         };
     }
 }
@@ -119,15 +119,15 @@ fn band_and_zoom() {
     sweeps! {
         band_frequencies(low = 1.0, high = 3.0) => {
             let mut out = [0.0; 3];
-            band_frequencies(low, high, true, &mut out).map(|_| out)
+            band_frequencies(low, high, true, &mut out).map(|()| out)
         };
         band_frequencies_open(low = 1.0, high = 3.0) => {
             let mut out = [0.0; 3];
-            band_frequencies(low, high, false, &mut out).map(|_| out)
+            band_frequencies(low, high, false, &mut out).map(|()| out)
         };
         zoom_fft(x = 1.0, low = 1.0, high = 3.0, rate = 8.0) => {
             let mut out = [Z; 3];
-            zoom_fft(&[x, 0.5], low, high, rate, true, &mut out, &mut [Z; 16]).map(|_| out)
+            zoom_fft(&[x, 0.5], low, high, rate, true, &mut out, &mut [Z; 16]).map(|()| out)
         };
     }
 }
@@ -137,19 +137,19 @@ fn uncertainty_family() {
     sweeps! {
         czt_u(re = 1.0, sd = 0.1, start = 0.1, step = 0.2) => {
             let (mut out, mut v) = ([Z; 2], [var(0.0, 0.0, 0.0); 2]);
-            czt_u(&[c(re, 0.5), c(0.5, 1.0)], &[c(sd, sd), c(0.1, 0.1)], start, step, &mut out, &mut v, &mut [Z; 16]).map(|_| (out, v))
+            czt_u(&[c(re, 0.5), c(0.5, 1.0)], &[c(sd, sd), c(0.1, 0.1)], start, step, &mut out, &mut v, &mut [Z; 16]).map(|()| (out, v))
         };
         frft_u(re = 1.0, sd = 0.1, alpha = 0.2) => {
             let (mut out, mut v) = ([Z; 2], [var(0.0, 0.0, 0.0); 2]);
-            frft_u(&[c(re, 0.5), c(0.5, 1.0)], &[c(sd, sd), c(0.1, 0.1)], alpha, &mut out, &mut v, &mut [Z; 16]).map(|_| (out, v))
+            frft_u(&[c(re, 0.5), c(0.5, 1.0)], &[c(sd, sd), c(0.1, 0.1)], alpha, &mut out, &mut v, &mut [Z; 16]).map(|()| (out, v))
         };
         dtft_band_u(re = 1.0, sd = 0.1, start = 0.1, step = 0.2) => {
             let (mut out, mut v) = ([Z; 2], [var(0.0, 0.0, 0.0); 2]);
-            dtft_band_u(&[re, 0.5], &[sd, 0.1], start, step, &mut out, &mut v, &mut [Z; 16]).map(|_| (out, v))
+            dtft_band_u(&[re, 0.5], &[sd, 0.1], start, step, &mut out, &mut v, &mut [Z; 16]).map(|()| (out, v))
         };
         zoom_fft_u(x = 1.0, sd = 0.1, low = 1.0, high = 3.0) => {
             let (mut out, mut v) = ([Z; 2], [var(0.0, 0.0, 0.0); 2]);
-            zoom_fft_u(&[x, 0.5], &[sd, 0.1], low, high, 8.0, true, (&mut out, &mut v), &mut [Z; 16]).map(|_| (out, v))
+            zoom_fft_u(&[x, 0.5], &[sd, 0.1], low, high, 8.0, true, (&mut out, &mut v), &mut [Z; 16]).map(|()| (out, v))
         };
         amplitude_phase_u(re = 3.0, im = 2.0, vre = 0.1, vim = 0.2, cov = 0.01) => {
             amplitude_phase_u(c(re, im), var(vre, vim, cov))
@@ -239,6 +239,14 @@ fn empty_lists_and_wrong_lengths() {
         &[],
         zoom_fft(&[1.0], 1.0, 3.0, 8.0, true, &mut out, &mut []),
     );
+}
+
+#[test]
+fn wrong_lengths_of_the_uncertainty_functions() {
+    let x = [c(1.0, 0.5), c(0.5, 1.0)];
+    let mut out = [Z; 3];
+    let mut scratch = [Z; 16];
+    let r = |name: &str, a: &[f64], res: Result<(), Error>| run(name, a, || res);
     let mut v = [var(0.0, 0.0, 0.0); 2];
     let sd = [c(0.1, 0.1); 3];
     r(
@@ -283,6 +291,10 @@ fn empty_lists_and_wrong_lengths() {
             &mut scratch,
         ),
     );
+}
+
+#[test]
+fn scratch_length_edges() {
     assert_eq!(czt_scratch_len(0, 0), czt_scratch_len(0, 0));
     for n in [0, 1, usize::MAX, usize::MAX / 2 + 1] {
         for m in [0, 1, usize::MAX] {

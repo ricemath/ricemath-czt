@@ -52,9 +52,14 @@ fn xs() -> Vec<Complex<f64>> {
 }
 
 fn xs32() -> Vec<Complex<f32>> {
-    xs().iter()
-        .map(|c| Complex::new(c.re as f32, c.im as f32))
-        .collect()
+    vec![
+        Complex::new(0.731, -0.294),
+        Complex::new(-1.377, 0.518),
+        Complex::new(0.269, 1.913),
+        Complex::new(2.147, -0.836),
+        Complex::new(-0.659, 0.072),
+        Complex::new(1.031, 0.447),
+    ]
 }
 
 fn reals() -> Vec<f64> {
