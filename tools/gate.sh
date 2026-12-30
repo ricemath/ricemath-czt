@@ -227,11 +227,7 @@ if grep -rnE '##[[:space:]]*no critic' perl --include='*.pm' --include='*.t' --i
   | grep -vE '##[[:space:]]*no critic[[:space:]]*\([A-Za-z:]+\)[[:space:]]+--[[:space:]]+[^[:space:]]'; then
   echo "a no critic line needs a named policy and a reason"; exit 1
 fi
-if command -v perlcritic >/dev/null 2>&1; then
-  perlcritic --profile perl/.perlcriticrc $PERL_FILES
-else
-  echo "SKIPPED: perlcritic is not installed on this host"
-fi
+echo "perlcritic runs in the step of tools/lint.sh"
 
 step "Perl: perltidy -st shows no change"
 if command -v perltidy >/dev/null 2>&1; then
@@ -319,7 +315,6 @@ fi
 if have_go "Go lint"; then
   step "Go: staticcheck and golangci-lint"
   if command -v staticcheck >/dev/null 2>&1; then (cd go && staticcheck ./...); else echo "SKIPPED: staticcheck is not installed"; fi
-  if command -v golangci-lint >/dev/null 2>&1; then (cd go && golangci-lint run ./...); else echo "SKIPPED: golangci-lint is not installed"; fi
 fi
 
 if have_go "Go tests"; then
@@ -362,24 +357,7 @@ gprbuild -P "$ADA_PRJ" -p -q
 step "Ada: gnatformat --check"
 gnatformat -P "$ADA_PRJ" -U --check
 
-step "Ada: gnatcheck"
-GNATCHECK_OUT="$RICEMATH_CZT_OBJ/gnatcheck.out"
-rm -f "$GNATCHECK_OUT"
-if ! (cd ada && gnatcheck -q -P ricemath_czt.gpr -rules -from=gnatcheck.rules); then
-  echo "gnatcheck found a rule violation; findings are in $GNATCHECK_OUT" >&2
-  found=0
-  if [ -f "$GNATCHECK_OUT" ]; then
-    while IFS= read -r line; do
-      echo "$line" >&2
-      found=$((found + 1))
-    done < <(grep -E '^[^[:space:]]+:[0-9]+:[0-9]+' "$GNATCHECK_OUT" || true)
-  fi
-  if [ "$found" -eq 0 ]; then
-    echo "no finding with a file, line and column in: $GNATCHECK_OUT" >&2
-    echo "(the file is missing or has no such line; gnatcheck output is above)" >&2
-  fi
-  exit 1
-fi
+# Ada gnatcheck runs in the step of tools/lint.sh.
 
 step "Ada: gnatprove level 2 (silver) on the SPARK units"
 gnatprove -P "$ADA_PRJ" --level=2 -j2 --report=fail

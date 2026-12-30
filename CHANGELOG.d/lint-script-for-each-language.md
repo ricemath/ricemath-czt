@@ -1,0 +1,1 @@
+- `tools/lint.sh` lints the languages other than Rust and Python; the gate runs it with `--all`, and a missing tool is an error.
