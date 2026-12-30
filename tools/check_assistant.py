@@ -12,6 +12,7 @@ import math
 import re
 import sys
 import typing
+from collections import abc
 from collections.abc import Callable
 from pathlib import Path
 from types import ModuleType
@@ -89,7 +90,8 @@ def same(a: object, b: object) -> bool:
 
 def run(function: Function, entry: Entry) -> object:
     """Call the function with the arguments of the example."""
-    kinds = typing.get_type_hints(function)
+    # The package imports Iterable only for type checkers: give the hints their names.
+    kinds = typing.get_type_hints(function, localns=vars(abc))
     arguments = entry["example"]["arguments"]
     return simple(function(**{k: build(kinds.get(k), v) for k, v in arguments.items()}))
 

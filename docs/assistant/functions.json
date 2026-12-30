@@ -69,7 +69,10 @@
       0.0
      ]
     },
-    "result": null
+    "result": [
+     0.1,
+     0.02
+    ]
    },
    "source": "derivation"
   },
@@ -127,7 +130,11 @@
      "include_high": true,
      "m": 3
     },
-    "result": null
+    "result": [
+     1.0,
+     2.0,
+     3.0
+    ]
    },
    "source": "definition"
   },
@@ -194,9 +201,11 @@
      ],
      "start": 0.0,
      "step": 0.5,
-     "m": 2
+     "m": 1
     },
-    "result": null
+    "result": [
+     "(2+0j)"
+    ]
    },
    "source": "bluestein1970"
   },
@@ -255,9 +264,11 @@
      ],
      "start": 0.0,
      "step": 0.5,
-     "m": 2
+     "m": 1
     },
-    "result": null
+    "result": [
+     "(2+0j)"
+    ]
    },
    "source": "rabiner1969"
   },
@@ -297,7 +308,7 @@
      "n": 5,
      "m": 4
     },
-    "result": null
+    "result": 16
    },
    "source": "definition"
   },
@@ -358,7 +369,10 @@
      "w": 0.5,
      "m": 2
     },
-    "result": null
+    "result": [
+     "(2+0j)",
+     "(1.5+0j)"
+    ]
    },
    "source": "rabiner1969"
   },
@@ -424,9 +438,11 @@
      ],
      "start": 0.0,
      "step": 0.5,
-     "m": 2
+     "m": 1
     },
-    "result": null
+    "result": [
+     "(2+0j)"
+    ]
    },
    "source": "definition"
   },
@@ -477,12 +493,13 @@
    "example": {
     "arguments": {
      "x": [
-      1,
-      1
+      2
      ],
      "alpha": 0.5
     },
-    "result": null
+    "result": [
+     "(2+0j)"
+    ]
    },
    "source": "bailey1991"
   },
@@ -521,11 +538,12 @@
    "example": {
     "arguments": {
      "x": [
-      2,
-      0
+      3
      ]
     },
-    "result": null
+    "result": [
+     "(3+0j)"
+    ]
    },
    "source": "bailey1991"
   },
@@ -596,18 +614,17 @@
    "example": {
     "arguments": {
      "x": [
-      1.0,
-      0.0,
-      0.0,
-      0.0
+      1.0
      ],
      "low": 0.0,
      "high": 1.0,
      "rate": 4.0,
      "include_high": false,
-     "m": 3
+     "m": 1
     },
-    "result": null
+    "result": [
+     "(1+0j)"
+    ]
    },
    "source": "bluestein1970"
   }
