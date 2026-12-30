@@ -29,7 +29,8 @@ def linux_flags() -> set[str]:
 
 def windows_level() -> str:
     """Ask Windows for AVX2 and AVX-512 (feature numbers 40 and 41)."""
-    present = ctypes.windll.kernel32.IsProcessorFeaturePresent
+    loader = "windll"  # this attribute exists on Windows only
+    present = getattr(ctypes, loader).kernel32.IsProcessorFeaturePresent
     if not present(40):
         return "x86-64"
     return "x86-64-v4" if present(41) else "x86-64-v3"
