@@ -358,7 +358,8 @@ is
          for K in 0 .. M - 1 loop
             Value := Scratch (A0 + K) * Scratch (Out_Base + K);
             Value := (Re => Value.Re * Inverse, Im => Value.Im * Inverse);
-            if not (Help.Is_Finite (Value.Re) and then Help.Is_Finite (Value.Im))
+            if not (Help.Is_Finite (Value.Re)
+                    and then Help.Is_Finite (Value.Im))
             then
                return Failed (Overflow_Error ("czt_batch"));
             end if;
