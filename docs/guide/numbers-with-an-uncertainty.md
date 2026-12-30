@@ -15,10 +15,10 @@ The plain call is the same as before. Its name, its arguments and its values do 
 
 This library has two forms:
 
-- A call with one standard deviation for each input. In the Rust names, `czt_u`, `frft_u`, `dtft_band_u`, `dtft_band_real_u` and `zoom_fft_u` take a list `std_dev`. `std_dev` has one entry for all samples, or one entry for each sample.
+- A call with one standard deviation for each input. In the Rust names, `czt_u`, `frft_u`, `dtft_band_u` and `zoom_fft_u` take a list `std_dev`. `std_dev` has one entry for all samples, or one entry for each sample.
 - A separate step, `amplitude_phase_u`. It turns one value and its variance into the uncertainty of the amplitude and of the phase.
 
-There is no array of standard deviations beside the data in a second argument of the plain functions: the plain functions take no uncertainty.
+The plain functions take no uncertainty.
 
 ### What `std_dev` means
 
@@ -77,7 +77,10 @@ match amplitude_phase_u(value, noisy) {
 Output:
 
 ```text
-@RSOUT@
+plain 3.000  uncertain 3.000 +- 0.141
+plain 2.000  uncertain 2.000 +- 0.100
+std_dev 0: variance 0.000
+unavailable: value: is zero within its uncertainty
 ```
 
 The same in Go:
@@ -122,7 +125,10 @@ if a, p, err := czt.AmplitudePhaseU(czt.NewComplex(0.05, 0.0), noisy); err != ni
 Output:
 
 ```text
-@GOOUT@
+plain 3.000  uncertain 3.000 +- 0.141
+plain 2.000  uncertain 2.000 +- 0.100
+std_dev 0: variance 0.000
+unavailable: value: is zero within its uncertainty
 ```
 
 The two sample errors add as independent errors: the first output is the sum of both samples, so its error is 0.1 times the square root of 2, which is 0.141. The second output has one error of 0.1.

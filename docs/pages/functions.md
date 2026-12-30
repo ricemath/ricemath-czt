@@ -16,6 +16,7 @@ This library finds which [frequencies](https://en.wikipedia.org/wiki/Frequency) 
 - Transform many signals of the same length in one call: [czt_batch](#czt_batch).
 - Look at the signal at points on a spiral, so that a decaying or growing signal shows its rate: [czt_spiral](#czt_spiral).
 - Find how much the output can vary when each sample has an uncertainty: [czt_u](#czt_u), [zoom_fft_u](#zoom_fft_u), [frft_u](#frft_u) and [dtft_band_u](#dtft_band_u). Then turn one result into an amplitude and a phase with their uncertainties: [amplitude_phase_u](#amplitude_phase_u).
+- Read the [guide to numbers with an uncertainty](../guide/numbers-with-an-uncertainty.md): what `std_dev` means, and the plain and uncertain calls side by side.
 
 **Who uses it:**
 - Signal-processing engineers, who need to see a narrow band of a long recording, for example the sidebands near one carrier tone of a radio signal.

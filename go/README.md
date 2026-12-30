@@ -54,6 +54,8 @@ Each function writes into slices that you give. A function that needs a scratch 
 `Spiral` needs `m` items. Here `n` is the sample count per row and `m` is the output count per row.
 Input errors leave output unchanged. An uncertainty propagation error can follow a value write.
 
+The [guide to numbers with an uncertainty](../docs/guide/numbers-with-an-uncertainty.md) shows `U` next to `Czt` with its output.
+
 ## Errors
 
 Transform functions return an `error`. `NewComplex` cannot fail.

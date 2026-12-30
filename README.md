@@ -16,6 +16,7 @@ It is a [chirp z-transform](https://en.wikipedia.org/wiki/Chirp_Z-transform) for
 - Find the uncertainty of each output value: `czt_u`, `zoom_fft_u`, `frft_u`, `dtft_band_u` and `amplitude_phase_u`.
 
 See the [library page](docs/pages/functions.md) for plain-words explanations, drawings and the details of each function.
+The [guide to numbers with an uncertainty](docs/guide/numbers-with-an-uncertainty.md) shows the plain call and the uncertain call side by side.
 
 The [bibliography](docs/pages/bibliography.md) names the source of each function.
 

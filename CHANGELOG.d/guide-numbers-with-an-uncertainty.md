@@ -1,0 +1,1 @@
+- Guide: `docs/guide/numbers-with-an-uncertainty.md` explains `std_dev`, the plain and the uncertain call, warnings, dependent inputs and the first-order method. The gate runs its Rust and Go examples and compares their output with the page.
