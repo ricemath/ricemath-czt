@@ -1,8 +1,7 @@
 #!/usr/bin/env bash
 # Fixed release names: the Go module path, the Go package comment file and the Ada package data.
 # A change of any of these breaks users after the first release, so the gate fails on it.
-set -euo pipefail
-cd "$(dirname "$0")/../.."
+# This file is sourced by tools/gate.sh (repository root, no cd here).
 
 printf '\n== Go module path, Go package comment and Ada package names are the fixed names\n'
 fail=0
@@ -28,5 +27,5 @@ check "ada/alire.toml has licence MIT OR Apache-2.0" \
 check "Ada root package is Ricemath_Czt" \
   'grep -q "^package Ricemath_Czt" ada/src/ricemath_czt.ads'
 
-if [ "$fail" -ne 0 ]; then exit 1; fi
+if [ "$fail" -ne 0 ]; then false; fi
 echo "names: ok"
