@@ -86,7 +86,7 @@ def find_upstream(src: str | None) -> tuple[Callable | None, str]:
         signal_module = importlib.import_module("scipy.signal")
     except ImportError:
         print("MISSING TOOL: python module scipy (from --upstream-src)", file=sys.stderr)
-        raise SystemExit(1)
+        raise SystemExit(1) from None
     return signal_module.czt, scipy.__version__
 
 
