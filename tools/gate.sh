@@ -10,7 +10,7 @@ export PATH="${RICEMATH_JS_TOOLS:-$HOME/.local/share/ricemath-js-tools}/node_mod
 # shellcheck source=tools/gate_tools.sh
 . tools/gate_tools.sh
 # One check at the start: a run with a missing tool fails in its first seconds and names all of them.
-GATE_TOOLS="python3 cargo rustc rustup gcc g++ cc clang-tidy cppcheck pkg-config node tsc eslint prettier ruff mypy Rscript R go gofumpt goimports staticcheck perl podchecker perltidy prove wine mh_style mh_lint mh_metric mkoctfile octave"
+GATE_TOOLS="gfortran fpm javac java javadoc jar dotnet cobc gnat gprbuild gnatformat gnatcheck gnatprove x86_64-w64-mingw32-gcc python3 cargo rustc rustup gcc g++ cc clang-tidy cppcheck pkg-config node tsc eslint prettier ruff mypy Rscript R go gofumpt goimports staticcheck perl podchecker perltidy prove wine mh_style mh_lint mh_metric mkoctfile octave"
 # shellcheck disable=SC2086
 require_tools $GATE_TOOLS || { echo "FAILED: install the tools above and run the gate again"; exit 1; }
 # A review names the base commit of the change: the steps of the languages that the change does not
