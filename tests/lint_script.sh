@@ -40,3 +40,10 @@ out=$(FAKE_COBOL_FAIL=1 run) || status=$?
 [ "$status" = 1 ] || { echo "FAIL: exit status $status"; exit 1; }
 printf '%s\n' "$out" | grep -qx "lint: cobol has findings" || { echo "FAIL: no language named: $out"; exit 1; }
 echo "lint script test passed"
+
+# Given a tool that is not installed, when the script needs it, then it fails.
+rm "$T/bin/cobc"
+status=0
+run cobol >/dev/null 2>&1 || status=$?
+[ "$status" = 1 ] || { echo "FAIL: a missing tool gave status $status"; exit 1; }
+echo "missing tool test passed"
