@@ -298,13 +298,15 @@ func Batch[T Float](x []Complex[T], n int, start T, step T, out []Complex[T], sc
 	fft(b, true)
 	inverse := invertedLength[T](length)
 	for r := 0; r < rows; r++ {
-		batchRow(x[r*n:(r+1)*n], out[r*m:(r+1)*m], a, b, inputChirp, outputChirp, inverse)
+		if !batchRow(x[r*n:(r+1)*n], out[r*m:(r+1)*m], a, b, inputChirp, outputChirp, inverse) {
+			return &OverflowError{Function: "czt_batch"}
+		}
 	}
 	return nil
 }
 
-// batchRow transforms one row of Batch with the shared chirps and kernel.
-func batchRow[T Float](input, output, a, b, inputChirp, outputChirp []Complex[T], inverse T) {
+// batchRow transforms one row of Batch with the shared chirps and kernel. It returns false when a result is not finite.
+func batchRow[T Float](input, output, a, b, inputChirp, outputChirp []Complex[T], inverse T) bool {
 	clear(a)
 	for i, sample := range input {
 		a[i] = sample.Mul(inputChirp[i])
@@ -316,8 +318,13 @@ func batchRow[T Float](input, output, a, b, inputChirp, outputChirp []Complex[T]
 	fft(a, false)
 	for k := range output {
 		value := a[k].Mul(outputChirp[k])
-		output[k] = NewComplex(T(value.Re*inverse), T(value.Im*inverse))
+		re, im := float64(T(value.Re*inverse)), float64(T(value.Im*inverse))
+		if math.IsNaN(re) || math.IsInf(re, 0) || math.IsNaN(im) || math.IsInf(im, 0) {
+			return false
+		}
+		output[k] = NewComplex(T(re), T(im))
 	}
+	return true
 }
 
 // fromIndex gives a non-negative index as a u128.
