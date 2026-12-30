@@ -3,7 +3,9 @@
 Linux reads /proc/cpuinfo. Windows asks IsProcessorFeaturePresent. Other systems print x86-64.
 """
 
+import ctypes
 import sys
+from pathlib import Path
 
 V3 = {"avx2", "bmi1", "bmi2", "fma", "movbe", "f16c"}
 V4 = {"avx512f", "avx512bw", "avx512cd", "avx512dq", "avx512vl"}
@@ -11,14 +13,14 @@ V4 = {"avx512f", "avx512bw", "avx512cd", "avx512dq", "avx512vl"}
 
 def level_from_flags(flags: set[str]) -> str:
     """Return the level name for a set of CPU flag names."""
-    if not V3 <= flags or not flags & {"lzcnt", "abm"}:
+    if not flags.issuperset(V3) or not flags & {"lzcnt", "abm"}:
         return "x86-64"
-    return "x86-64-v4" if V4 <= flags else "x86-64-v3"
+    return "x86-64-v4" if flags.issuperset(V4) else "x86-64-v3"
 
 
 def linux_flags() -> set[str]:
     """Read the flag names from /proc/cpuinfo."""
-    with open("/proc/cpuinfo", encoding="ascii") as handle:
+    with Path("/proc/cpuinfo").open(encoding="ascii") as handle:
         for line in handle:
             if line.startswith("flags"):
                 return set(line.split(":", 1)[1].split())
@@ -27,8 +29,6 @@ def linux_flags() -> set[str]:
 
 def windows_level() -> str:
     """Ask Windows for AVX2 and AVX-512 (feature numbers 40 and 41)."""
-    import ctypes  # noqa: PLC0415
-
     present = ctypes.windll.kernel32.IsProcessorFeaturePresent
     if not present(40):
         return "x86-64"
