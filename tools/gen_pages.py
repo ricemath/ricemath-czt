@@ -32,7 +32,12 @@ LANGUAGES = (
     ("Swift", "swift/README.md", "swift", "swift"),
     ("Visual Basic", "vb/README.md", "vb", "vb"),
 )
-OTHER_PAGES = ("docs/pages/functions.md", "docs/pages/under-construction.md", "docs/excel-xll.md")
+OTHER_PAGES = (
+    "docs/pages/functions.md",
+    "docs/pages/under-construction.md",
+    "docs/pages/examples.md",
+    "docs/excel-xll.md",
+)
 
 FOOTER = (
     "---\n"

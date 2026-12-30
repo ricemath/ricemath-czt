@@ -1,0 +1,1 @@
+- Examples: `docs/pages/examples.md` has three examples from daily work, with units and output. The gate runs `examples/daily_examples.rs` and compares the output with the page.
