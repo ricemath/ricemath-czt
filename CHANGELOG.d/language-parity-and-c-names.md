@@ -1,0 +1,1 @@
+- The language check compares each language with the C header, lists gaps in `tools/language_gaps.txt`, and compares the header with the library exports. The gate runs each complete C program of the C page.
