@@ -15,14 +15,20 @@ PAGE = ROOT / "docs/guide/numbers-with-an-uncertainty.md"
 
 def marked(text: str) -> str:
     """Return the lines between the guide markers, one indent level removed."""
-    body = text.split("// guide:start\n", 1)[1].split("// guide:end", 1)[0].rstrip()
-    lines = body.rstrip("\n").split("\n")
+    lines = (
+        text.split("// guide:start\n", 1)[1]
+        .split("// guide:end", 1)[0]
+        .rstrip()
+        .split("\n")
+    )
     return "\n".join(line.removeprefix("    ").removeprefix("\t") for line in lines)
 
 
 def blocks(page: str, lang: str) -> list[str]:
     """Return the fenced blocks of one language, each followed by its output block."""
-    found = re.findall(rf"```{lang}\n(.*?)```\n\nOutput:\n\n```text\n(.*?)```", page, re.DOTALL)
+    found = re.findall(
+        rf"```{lang}\n(.*?)```\n\nOutput:\n\n```text\n(.*?)```", page, re.DOTALL
+    )
     return [f"{code.rstrip()}\n@@\n{out.rstrip()}" for code, out in found]
 
 
