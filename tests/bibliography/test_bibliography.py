@@ -159,7 +159,8 @@ def test_changed_generated_file_fails() -> None:
     assert run(root, "--check").returncode == 0
     assert not page.read_text(encoding="utf-8").endswith("x\n")
     source = root / "src" / "m.rs"
-    source.write_text(source.read_text(encoding="utf-8").replace("p. 3", "p. 4"), encoding="utf-8")
+    text = source.read_text(encoding="utf-8").replace("p. 3", "p. 4")
+    source.write_text(text, encoding="utf-8")
     fails(root, "m.rs: differs from the generated text")
 
 
