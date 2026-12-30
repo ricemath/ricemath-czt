@@ -1,0 +1,1 @@
+- Release workflows: `cpan.yml` installs `cpanm` and sets PERL5LIB; `maven.yml` installs Java 25 with `actions/setup-java` in the jar and publish jobs. `release.yml`, `npm.yml`, `wheels.yml` and `nuget.yml` were read and need no change. `tests/release_workflows.rs` checks `$LIB_` names, `cpanm` and Java set-up.
