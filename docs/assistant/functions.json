@@ -1,0 +1,615 @@
+{
+ "library": "pyrmathczt",
+ "groups": [
+  {
+   "id": "transforms",
+   "title": "Chirp z-transforms"
+  },
+  {
+   "id": "bands",
+   "title": "Spectrum of a frequency band"
+  },
+  {
+   "id": "fractional",
+   "title": "Fractional and inverse Fourier sums"
+  },
+  {
+   "id": "uncertainty",
+   "title": "Uncertainty of results"
+  }
+ ],
+ "functions": [
+  {
+   "function": "amplitude_phase_u",
+   "summary": "Uncertainty of the amplitude and of the phase of one spectrum value",
+   "other_names": [
+    "amplitude error",
+    "phase error",
+    "error propagation",
+    "uncertainty of magnitude and angle"
+   ],
+   "group": "uncertainty",
+   "whole_task": false,
+   "inputs": [
+    {
+     "name": "value",
+     "unit": "1",
+     "meaning": "One complex spectrum value."
+    },
+    {
+     "name": "variance",
+     "unit": "1",
+     "meaning": "Its variance triple: variance of the real part, of the imaginary part, and their covariance."
+    },
+    {
+     "name": "precision",
+     "unit": "1",
+     "meaning": "Float width in bits: 64 (default) or 32."
+    }
+   ],
+   "outputs": [
+    {
+     "name": "amplitude_uncertainty",
+     "unit": "1",
+     "meaning": "Standard uncertainty of the amplitude, in the unit of the value."
+    },
+    {
+     "name": "phase_uncertainty",
+     "unit": "rad",
+     "meaning": "Standard uncertainty of the phase, in radians."
+    }
+   ],
+   "forms": [],
+   "example": {
+    "arguments": {
+     "value": 10,
+     "variance": [
+      0.01,
+      0.04,
+      0.0
+     ]
+    },
+    "result": null
+   },
+   "source": "derivation"
+  },
+  {
+   "function": "band_frequencies",
+   "summary": "Equally spaced frequencies of a band, as an axis for a plot",
+   "other_names": [
+    "frequency axis",
+    "frequency grid",
+    "linspace",
+    "frequency bins",
+    "x axis of a spectrum"
+   ],
+   "group": "bands",
+   "whole_task": false,
+   "inputs": [
+    {
+     "name": "low",
+     "unit": "Hz",
+     "meaning": "First frequency of the band (the unit of low and high is the same)."
+    },
+    {
+     "name": "high",
+     "unit": "Hz",
+     "meaning": "Last frequency of the band."
+    },
+    {
+     "name": "include_high",
+     "unit": "1",
+     "meaning": "True when the last point must be exactly high."
+    },
+    {
+     "name": "m",
+     "unit": "1",
+     "meaning": "Number of points."
+    },
+    {
+     "name": "precision",
+     "unit": "1",
+     "meaning": "Float width in bits: 64 (default) or 32."
+    }
+   ],
+   "outputs": [
+    {
+     "name": "frequencies",
+     "unit": "Hz",
+     "meaning": "The m frequencies, from low towards high."
+    }
+   ],
+   "forms": [],
+   "example": {
+    "arguments": {
+     "low": 1.0,
+     "high": 3.0,
+     "include_high": true,
+     "m": 3
+    },
+    "result": null
+   },
+   "source": "definition"
+  },
+  {
+   "function": "czt",
+   "summary": "Spectrum of a signal at chosen frequencies, fast",
+   "other_names": [
+    "chirp z-transform",
+    "CZT",
+    "Bluestein",
+    "spectrum at selected frequencies",
+    "fast zoom transform"
+   ],
+   "group": "transforms",
+   "whole_task": true,
+   "inputs": [
+    {
+     "name": "x",
+     "unit": "1",
+     "meaning": "The samples, one number each, real or complex."
+    },
+    {
+     "name": "start",
+     "unit": "cycles/sample",
+     "meaning": "First frequency, from -1 to 1."
+    },
+    {
+     "name": "step",
+     "unit": "cycles/sample",
+     "meaning": "Gap between two frequencies, from -1 to 1."
+    },
+    {
+     "name": "m",
+     "unit": "1",
+     "meaning": "Number of output frequencies."
+    },
+    {
+     "name": "precision",
+     "unit": "1",
+     "meaning": "Float width in bits: 64 (default) or 32."
+    },
+    {
+     "name": "std_dev",
+     "unit": "1",
+     "meaning": "Optional standard uncertainty of the samples; when given, the result also holds variances."
+    }
+   ],
+   "outputs": [
+    {
+     "name": "spectrum",
+     "unit": "1",
+     "meaning": "Complex value for each frequency; with std_dev, a pair of values and variances."
+    }
+   ],
+   "forms": [
+    "czt_u",
+    "czt_batch"
+   ],
+   "example": {
+    "arguments": {
+     "x": [
+      1,
+      1
+     ],
+     "start": 0.0,
+     "step": 0.5,
+     "m": 2
+    },
+    "result": null
+   },
+   "source": "bluestein1970"
+  },
+  {
+   "function": "czt_direct",
+   "summary": "Spectrum of a signal at chosen frequencies by the plain sum",
+   "other_names": [
+    "slow DFT",
+    "direct Fourier sum",
+    "DTFT at chosen frequencies",
+    "reference spectrum",
+    "naive transform"
+   ],
+   "group": "transforms",
+   "whole_task": true,
+   "inputs": [
+    {
+     "name": "x",
+     "unit": "1",
+     "meaning": "The samples, one number each, real or complex."
+    },
+    {
+     "name": "start",
+     "unit": "cycles/sample",
+     "meaning": "First frequency, from -1 to 1."
+    },
+    {
+     "name": "step",
+     "unit": "cycles/sample",
+     "meaning": "Gap between two frequencies, from -1 to 1."
+    },
+    {
+     "name": "m",
+     "unit": "1",
+     "meaning": "Number of output frequencies."
+    },
+    {
+     "name": "precision",
+     "unit": "1",
+     "meaning": "Float width in bits: 64 (default) or 32."
+    }
+   ],
+   "outputs": [
+    {
+     "name": "spectrum",
+     "unit": "1",
+     "meaning": "Complex value for each frequency."
+    }
+   ],
+   "forms": [],
+   "example": {
+    "arguments": {
+     "x": [
+      1,
+      1
+     ],
+     "start": 0.0,
+     "step": 0.5,
+     "m": 2
+    },
+    "result": null
+   },
+   "source": "rabiner1969"
+  },
+  {
+   "function": "czt_scratch_len",
+   "summary": "Length of the work buffer that czt needs",
+   "other_names": [
+    "scratch size",
+    "work buffer size",
+    "buffer length",
+    "workspace length"
+   ],
+   "group": "transforms",
+   "whole_task": false,
+   "inputs": [
+    {
+     "name": "n",
+     "unit": "1",
+     "meaning": "Number of input samples."
+    },
+    {
+     "name": "m",
+     "unit": "1",
+     "meaning": "Number of output values."
+    }
+   ],
+   "outputs": [
+    {
+     "name": "length",
+     "unit": "1",
+     "meaning": "Buffer length in complex items, or None when it is not defined."
+    }
+   ],
+   "forms": [],
+   "example": {
+    "arguments": {
+     "n": 5,
+     "m": 4
+    },
+    "result": null
+   },
+   "source": "definition"
+  },
+  {
+   "function": "czt_spiral",
+   "summary": "Spectrum of a signal at points on a spiral off the unit circle",
+   "other_names": [
+    "z-transform on a spiral",
+    "growing or decaying signal spectrum",
+    "Laplace-like contour",
+    "spiral contour",
+    "z-transform"
+   ],
+   "group": "transforms",
+   "whole_task": true,
+   "inputs": [
+    {
+     "name": "x",
+     "unit": "1",
+     "meaning": "The samples, one number each, real or complex."
+    },
+    {
+     "name": "a",
+     "unit": "1",
+     "meaning": "First point of the spiral, a nonzero complex number."
+    },
+    {
+     "name": "w",
+     "unit": "1",
+     "meaning": "Step factor of the spiral, a nonzero complex number."
+    },
+    {
+     "name": "m",
+     "unit": "1",
+     "meaning": "Number of output points."
+    },
+    {
+     "name": "precision",
+     "unit": "1",
+     "meaning": "Float width in bits: 64 (default) or 32."
+    }
+   ],
+   "outputs": [
+    {
+     "name": "spectrum",
+     "unit": "1",
+     "meaning": "Complex value at each spiral point."
+    }
+   ],
+   "forms": [],
+   "example": {
+    "arguments": {
+     "x": [
+      1,
+      1
+     ],
+     "a": 1,
+     "w": 0.5,
+     "m": 2
+    },
+    "result": null
+   },
+   "source": "rabiner1969"
+  },
+  {
+   "function": "dtft_band",
+   "summary": "Spectrum of real or complex samples at equally spaced frequencies",
+   "other_names": [
+    "DTFT",
+    "discrete-time Fourier transform",
+    "spectrum over a band",
+    "frequency response",
+    "spectrum of a real signal"
+   ],
+   "group": "bands",
+   "whole_task": true,
+   "inputs": [
+    {
+     "name": "x",
+     "unit": "1",
+     "meaning": "The samples, one number each, real or complex."
+    },
+    {
+     "name": "start",
+     "unit": "cycles/sample",
+     "meaning": "First frequency, from -1 to 1."
+    },
+    {
+     "name": "step",
+     "unit": "cycles/sample",
+     "meaning": "Gap between frequencies, from -1 to 1."
+    },
+    {
+     "name": "m",
+     "unit": "1",
+     "meaning": "Number of output frequencies."
+    },
+    {
+     "name": "precision",
+     "unit": "1",
+     "meaning": "Float width in bits: 64 (default) or 32."
+    },
+    {
+     "name": "std_dev",
+     "unit": "1",
+     "meaning": "Optional standard uncertainty of the samples; when given, the result also holds variances."
+    }
+   ],
+   "outputs": [
+    {
+     "name": "spectrum",
+     "unit": "1",
+     "meaning": "Complex value for each frequency; with std_dev, a pair of values and variances."
+    }
+   ],
+   "forms": [
+    "dtft_band_u"
+   ],
+   "example": {
+    "arguments": {
+     "x": [
+      1.0,
+      1.0
+     ],
+     "start": 0.0,
+     "step": 0.5,
+     "m": 2
+    },
+    "result": null
+   },
+   "source": "definition"
+  },
+  {
+   "function": "frft",
+   "summary": "Spectrum with one frequency step alpha, as in the fractional Fourier sum",
+   "other_names": [
+    "fractional Fourier transform",
+    "FRFT",
+    "fractional DFT",
+    "Bailey Swarztrauber",
+    "FFT with fractional step"
+   ],
+   "group": "fractional",
+   "whole_task": true,
+   "inputs": [
+    {
+     "name": "x",
+     "unit": "1",
+     "meaning": "The samples, one number each, real or complex."
+    },
+    {
+     "name": "alpha",
+     "unit": "cycles/sample",
+     "meaning": "Frequency step, from -1 to 1; 1/n gives the usual DFT."
+    },
+    {
+     "name": "precision",
+     "unit": "1",
+     "meaning": "Float width in bits: 64 (default) or 32."
+    },
+    {
+     "name": "std_dev",
+     "unit": "1",
+     "meaning": "Optional standard uncertainty of the samples; when given, the result also holds variances."
+    }
+   ],
+   "outputs": [
+    {
+     "name": "spectrum",
+     "unit": "1",
+     "meaning": "Complex values, as many as samples; with std_dev, a pair of values and variances."
+    }
+   ],
+   "forms": [
+    "frft_u"
+   ],
+   "example": {
+    "arguments": {
+     "x": [
+      1,
+      1
+     ],
+     "alpha": 0.5
+    },
+    "result": null
+   },
+   "source": "bailey1991"
+  },
+  {
+   "function": "frft_inverse",
+   "summary": "Signal that goes back from a spectrum, the inverse DFT",
+   "other_names": [
+    "inverse DFT",
+    "IFFT",
+    "inverse Fourier transform",
+    "spectrum to signal",
+    "ifft"
+   ],
+   "group": "fractional",
+   "whole_task": true,
+   "inputs": [
+    {
+     "name": "x",
+     "unit": "1",
+     "meaning": "The samples, one number each, real or complex."
+    },
+    {
+     "name": "precision",
+     "unit": "1",
+     "meaning": "Float width in bits: 64 (default) or 32."
+    }
+   ],
+   "outputs": [
+    {
+     "name": "signal",
+     "unit": "1",
+     "meaning": "Complex samples, as many as in the spectrum."
+    }
+   ],
+   "forms": [],
+   "example": {
+    "arguments": {
+     "x": [
+      2,
+      0
+     ]
+    },
+    "result": null
+   },
+   "source": "bailey1991"
+  },
+  {
+   "function": "zoom_fft",
+   "summary": "Spectrum of a real signal in a narrow band, with as many points as you want",
+   "other_names": [
+    "zoom FFT",
+    "zoom transform",
+    "band-limited spectrum",
+    "spectrum between two frequencies",
+    "magnify spectrum"
+   ],
+   "group": "bands",
+   "whole_task": true,
+   "inputs": [
+    {
+     "name": "x",
+     "unit": "1",
+     "meaning": "The real samples."
+    },
+    {
+     "name": "low",
+     "unit": "Hz",
+     "meaning": "First frequency of the band."
+    },
+    {
+     "name": "high",
+     "unit": "Hz",
+     "meaning": "Last frequency of the band, not above the rate."
+    },
+    {
+     "name": "rate",
+     "unit": "Hz",
+     "meaning": "Sampling rate."
+    },
+    {
+     "name": "include_high",
+     "unit": "1",
+     "meaning": "True when the last point must be at high."
+    },
+    {
+     "name": "m",
+     "unit": "1",
+     "meaning": "Number of output points."
+    },
+    {
+     "name": "precision",
+     "unit": "1",
+     "meaning": "Float width in bits: 64 (default) or 32."
+    },
+    {
+     "name": "std_dev",
+     "unit": "1",
+     "meaning": "Optional standard uncertainty of the samples; when given, the result also holds variances."
+    }
+   ],
+   "outputs": [
+    {
+     "name": "spectrum",
+     "unit": "1",
+     "meaning": "Complex value for each point of the band; with std_dev, a pair of values and variances."
+    }
+   ],
+   "forms": [
+    "zoom_fft_u"
+   ],
+   "example": {
+    "arguments": {
+     "x": [
+      1.0,
+      0.0,
+      0.0,
+      0.0
+     ],
+     "low": 0.0,
+     "high": 1.0,
+     "rate": 4.0,
+     "include_high": false,
+     "m": 3
+    },
+    "result": null
+   },
+   "source": "bluestein1970"
+  }
+ ]
+}
