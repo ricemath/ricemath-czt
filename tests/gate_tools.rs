@@ -12,7 +12,10 @@ fn run(path: &str, tools: &str) -> (bool, String) {
         .current_dir(root)
         .output()
         .expect("bash runs");
-    (out.status.success(), String::from_utf8_lossy(&out.stderr).into_owned())
+    (
+        out.status.success(),
+        String::from_utf8_lossy(&out.stderr).into_owned(),
+    )
 }
 
 #[test]
