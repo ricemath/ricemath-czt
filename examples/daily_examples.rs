@@ -12,7 +12,8 @@ fn main() -> Result<(), Box<dyn core::error::Error>> {
         .map(|i| (2.0 * core::f64::consts::PI * 50.0 * f64::from(i) / rate).sin())
         .collect();
     let mut out = [Complex::ZERO; 11];
-    let mut scratch = vec![Complex::ZERO; czt_scratch_len(x.len(), out.len()).ok_or("size")? + x.len()];
+    let mut scratch =
+        vec![Complex::ZERO; czt_scratch_len(x.len(), out.len()).ok_or("size")? + x.len()];
     zoom_fft(&x, 45.0, 55.0, rate, true, &mut out, &mut scratch)?;
     let mut freq = [0.0_f64; 11];
     band_frequencies(45.0, 55.0, true, &mut freq)?;
@@ -32,7 +33,8 @@ fn main() -> Result<(), Box<dyn core::error::Error>> {
         .map(|i| 2.0 * (2.0 * core::f64::consts::PI * 0.05 * f64::from(i)).sin())
         .collect();
     let mut one = [Complex::ZERO; 1];
-    let mut work = vec![Complex::ZERO; czt_scratch_len(volts.len(), 1).ok_or("size")? + volts.len()];
+    let mut work =
+        vec![Complex::ZERO; czt_scratch_len(volts.len(), 1).ok_or("size")? + volts.len()];
     dtft_band(&volts, 0.05, 0.01, &mut one, &mut work)?;
     let amplitude = 2.0 * one[0].re.hypot(one[0].im) / 100.0;
     writeln!(stdout, "mains amplitude: {amplitude:.3} V")?;
