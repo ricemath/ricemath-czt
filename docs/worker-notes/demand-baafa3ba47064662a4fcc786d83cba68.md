@@ -1,1 +1,2 @@
 Plan: add tools/check_basics.py, make_sbom.py, c_pkg_config.py; fix findings; run edit_workflows once from tmp; gate.d steps.
+- 2026-12-30T18:19:53Z launcher: no commit for 60 s; 181 s elapsed. Files changed so far: .github/workflows/c-release.yml, .github/workflows/release.yml, .zenodo.json, CHANGELOG.d/repository-basics.md, docs/ada.md, docs/worker-notes/demand-baafa3ba47064662a4fcc786d83cba68.md, rust-toolchain.toml, tools/c_pkg_config.py, tools/check_basics.py, tools/gate.d/10-basics.sh, tools/gate.d/20-c-package.sh, tools/make_sbom.py.
