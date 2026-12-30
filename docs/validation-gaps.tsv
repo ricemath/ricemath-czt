@@ -1,0 +1,10 @@
+# function	reason
+czt_scratch_len	helper: gives a length, no reference values
+czt_batch	checked by bit equality with czt in tests/fast.rs
+dtft_band	checked against the DFT and by a property in tests/properties.rs
+dtft_band_real	checked by bit equality with dtft_band on real input
+frft	checked against the DFT and by a property in tests/properties.rs
+frft_inverse	checked as the inverse of frft in tests/properties.rs
+amplitude_phase_u	checked by a seeded Monte Carlo run
+status_message	gives a text
+new	constructor of Complex: stores two numbers, bits compared in tests/plain_api.rs

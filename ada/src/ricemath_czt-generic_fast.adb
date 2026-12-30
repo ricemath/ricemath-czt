@@ -357,8 +357,13 @@ is
          Fft (Scratch (A0 .. A0 + Len - 1), False);
          for K in 0 .. M - 1 loop
             Value := Scratch (A0 + K) * Scratch (Out_Base + K);
-            Output (Output'First + Row * M + K) :=
-              (Re => Value.Re * Inverse, Im => Value.Im * Inverse);
+            Value := (Re => Value.Re * Inverse, Im => Value.Im * Inverse);
+            if not (Help.Is_Finite (Value.Re)
+                    and then Help.Is_Finite (Value.Im))
+            then
+               return Failed (Overflow_Error ("czt_batch"));
+            end if;
+            Output (Output'First + Row * M + K) := Value;
          end loop;
       end loop;
       return Success;
