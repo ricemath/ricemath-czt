@@ -27,7 +27,8 @@ fn plain_functions() -> BTreeSet<String> {
         .flatten()
         .filter_map(|file| fs::read_to_string(file.ok()?.path()).ok())
         .collect();
-    let register_folder = Path::new(env!("CARGO_MANIFEST_DIR")).join("docs/bibliography/functions.d");
+    let register_folder =
+        Path::new(env!("CARGO_MANIFEST_DIR")).join("docs/bibliography/functions.d");
     let register: String = fs::read_dir(register_folder)
         .into_iter()
         .flatten()
@@ -46,9 +47,10 @@ fn plain_functions() -> BTreeSet<String> {
         .filter(|name| words(name).count() == 1)
         .collect();
     let second = |name: &str| {
-        FORMS
-            .iter()
-            .any(|form| name.strip_suffix(form).is_some_and(|base| all.contains(base)))
+        FORMS.iter().any(|form| {
+            name.strip_suffix(form)
+                .is_some_and(|base| all.contains(base))
+        })
     };
     all.iter()
         .filter(|name| !second(name))

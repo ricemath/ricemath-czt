@@ -168,28 +168,121 @@ fn empty_lists_and_wrong_lengths() {
     r("czt", &[], czt(&x, 0.1, 0.2, &mut [], &mut []));
     r("czt_direct", &[], czt_direct(&[], 0.1, 0.2, &mut out));
     r("czt_direct", &[], czt_direct(&x, 0.1, 0.2, &mut []));
-    r("czt_batch", &[], czt_batch(&x, 0, 0.1, 0.2, &mut out, &mut scratch));
-    r("czt_batch", &[], czt_batch(&x, 3, 0.1, 0.2, &mut out, &mut scratch));
-    r("czt_batch", &[], czt_batch(&[], 1, 0.1, 0.2, &mut [], &mut []));
-    r("czt_batch", &[], czt_batch(&x, usize::MAX, 0.1, 0.2, &mut out, &mut scratch));
-    r("czt_spiral", &[], czt_spiral(&[], c(1.0, 0.0), c(0.9, 0.1), &mut out, &mut scratch));
-    r("czt_spiral", &[], czt_spiral(&x, c(1.0, 0.0), c(0.9, 0.1), &mut out, &mut []));
+    r(
+        "czt_batch",
+        &[],
+        czt_batch(&x, 0, 0.1, 0.2, &mut out, &mut scratch),
+    );
+    r(
+        "czt_batch",
+        &[],
+        czt_batch(&x, 3, 0.1, 0.2, &mut out, &mut scratch),
+    );
+    r(
+        "czt_batch",
+        &[],
+        czt_batch(&[], 1, 0.1, 0.2, &mut [], &mut []),
+    );
+    r(
+        "czt_batch",
+        &[],
+        czt_batch(&x, usize::MAX, 0.1, 0.2, &mut out, &mut scratch),
+    );
+    r(
+        "czt_spiral",
+        &[],
+        czt_spiral(&[], c(1.0, 0.0), c(0.9, 0.1), &mut out, &mut scratch),
+    );
+    r(
+        "czt_spiral",
+        &[],
+        czt_spiral(&x, c(1.0, 0.0), c(0.9, 0.1), &mut out, &mut []),
+    );
     r("frft", &[], frft(&[], 0.2, &mut out, &mut scratch));
-    r("frft_inverse", &[], frft_inverse(&[], &mut [], &mut scratch));
-    r("frft_inverse", &[], frft_inverse(&x, &mut out, &mut scratch));
-    r("dtft_band", &[], dtft_band::<f64, f64>(&[], 0.1, 0.2, &mut out, &mut scratch));
-    r("dtft_band", &[], dtft_band(&[1.0], 0.1, 0.2, &mut out, &mut []));
-    r("band_frequencies", &[], band_frequencies(1.0, 3.0, true, &mut []));
-    r("band_frequencies", &[], band_frequencies(1.0, 3.0, true, &mut [0.0]));
-    r("zoom_fft", &[], zoom_fft(&[], 1.0, 3.0, 8.0, true, &mut out, &mut scratch));
-    r("zoom_fft", &[], zoom_fft(&[1.0], 1.0, 3.0, 8.0, true, &mut out, &mut []));
+    r(
+        "frft_inverse",
+        &[],
+        frft_inverse(&[], &mut [], &mut scratch),
+    );
+    r(
+        "frft_inverse",
+        &[],
+        frft_inverse(&x, &mut out, &mut scratch),
+    );
+    r(
+        "dtft_band",
+        &[],
+        dtft_band::<f64, f64>(&[], 0.1, 0.2, &mut out, &mut scratch),
+    );
+    r(
+        "dtft_band",
+        &[],
+        dtft_band(&[1.0], 0.1, 0.2, &mut out, &mut []),
+    );
+    r(
+        "band_frequencies",
+        &[],
+        band_frequencies(1.0, 3.0, true, &mut []),
+    );
+    r(
+        "band_frequencies",
+        &[],
+        band_frequencies(1.0, 3.0, true, &mut [0.0]),
+    );
+    r(
+        "zoom_fft",
+        &[],
+        zoom_fft(&[], 1.0, 3.0, 8.0, true, &mut out, &mut scratch),
+    );
+    r(
+        "zoom_fft",
+        &[],
+        zoom_fft(&[1.0], 1.0, 3.0, 8.0, true, &mut out, &mut []),
+    );
     let mut v = [var(0.0, 0.0, 0.0); 2];
     let sd = [c(0.1, 0.1); 3];
-    r("czt_u", &[], czt_u(&x, &sd, 0.1, 0.2, &mut out, &mut v, &mut scratch));
-    r("czt_u", &[], czt_u(&x, &[], 0.1, 0.2, &mut out, &mut v, &mut scratch));
-    r("frft_u", &[], frft_u(&x, &sd, 0.2, &mut out, &mut v, &mut scratch));
-    r("dtft_band_u", &[], dtft_band_u(&[1.0, 2.0], &[0.1; 3], 0.1, 0.2, &mut out, &mut v, &mut scratch));
-    r("zoom_fft_u", &[], zoom_fft_u(&[1.0], &[], 1.0, 3.0, 8.0, true, (&mut out, &mut v), &mut scratch));
+    r(
+        "czt_u",
+        &[],
+        czt_u(&x, &sd, 0.1, 0.2, &mut out, &mut v, &mut scratch),
+    );
+    r(
+        "czt_u",
+        &[],
+        czt_u(&x, &[], 0.1, 0.2, &mut out, &mut v, &mut scratch),
+    );
+    r(
+        "frft_u",
+        &[],
+        frft_u(&x, &sd, 0.2, &mut out, &mut v, &mut scratch),
+    );
+    r(
+        "dtft_band_u",
+        &[],
+        dtft_band_u(
+            &[1.0, 2.0],
+            &[0.1; 3],
+            0.1,
+            0.2,
+            &mut out,
+            &mut v,
+            &mut scratch,
+        ),
+    );
+    r(
+        "zoom_fft_u",
+        &[],
+        zoom_fft_u(
+            &[1.0],
+            &[],
+            1.0,
+            3.0,
+            8.0,
+            true,
+            (&mut out, &mut v),
+            &mut scratch,
+        ),
+    );
     assert_eq!(czt_scratch_len(0, 0), czt_scratch_len(0, 0));
     for n in [0, 1, usize::MAX, usize::MAX / 2 + 1] {
         for m in [0, 1, usize::MAX] {

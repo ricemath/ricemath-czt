@@ -115,7 +115,11 @@ fn first_calls() -> Vec<(&'static str, String)> {
 
 fn other_calls() -> Vec<(&'static str, String)> {
     let sd = |n: usize| -> Vec<Complex<f64>> {
-        sds().iter().take(n).map(|&s| Complex::new(s, s * 0.5)).collect()
+        sds()
+            .iter()
+            .take(n)
+            .map(|&s| Complex::new(s, s * 0.5))
+            .collect()
     };
     pins! {
         with(&[Z; 4], |out| with(&[zv(); 4], |v| czt_u(&xs(), &sd(6), 0.0137, 0.0731, out, v, &mut [Z; 64])));

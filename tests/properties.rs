@@ -59,7 +59,13 @@ fn within(what: &str, got: Complex<f64>, want: Complex<f64>, bound: f64) {
 fn fast_czt_equals_the_direct_sum() {
     law(
         11,
-        [(-5.0, 5.0), (-5.0, 5.0), (-5.0, 5.0), (-1.0, 1.0), (-0.3, 0.3)],
+        [
+            (-5.0, 5.0),
+            (-5.0, 5.0),
+            (-5.0, 5.0),
+            (-1.0, 1.0),
+            (-0.3, 0.3),
+        ],
         |[a, b, c, start, step]| {
             let x = samples([a, b, c, 0.7]);
             let (mut fast, mut direct) = ([Z; 11], [Z; 11]);
@@ -91,16 +97,25 @@ fn a_step_of_one_over_n_is_the_dft_and_frft_inverse_undoes_it() {
 
 #[test]
 fn the_transform_is_linear_and_scales() {
-    law(17, [(-5.0, 5.0), (-5.0, 5.0), (0.1, 4.0), (-1.0, 1.0)], |[a, b, k, start]| {
-        let x = samples([a, b, 1.3, 0.4]);
-        let scaled: Vec<_> = x.iter().map(|v| Complex::new(v.re * k, v.im * k)).collect();
-        let (mut y, mut ys) = ([Z; 6], [Z; 6]);
-        czt(&x, start, 0.137, &mut y, &mut [Z; 128]).unwrap();
-        czt(&scaled, start, 0.137, &mut ys, &mut [Z; 128]).unwrap();
-        for (p, q) in y.iter().zip(&ys) {
-            within("scale", *q, Complex::new(p.re * k, p.im * k), 1e-11 * k * scale(&x));
-        }
-    });
+    law(
+        17,
+        [(-5.0, 5.0), (-5.0, 5.0), (0.1, 4.0), (-1.0, 1.0)],
+        |[a, b, k, start]| {
+            let x = samples([a, b, 1.3, 0.4]);
+            let scaled: Vec<_> = x.iter().map(|v| Complex::new(v.re * k, v.im * k)).collect();
+            let (mut y, mut ys) = ([Z; 6], [Z; 6]);
+            czt(&x, start, 0.137, &mut y, &mut [Z; 128]).unwrap();
+            czt(&scaled, start, 0.137, &mut ys, &mut [Z; 128]).unwrap();
+            for (p, q) in y.iter().zip(&ys) {
+                within(
+                    "scale",
+                    *q,
+                    Complex::new(p.re * k, p.im * k),
+                    1e-11 * k * scale(&x),
+                );
+            }
+        },
+    );
 }
 
 #[test]
@@ -141,24 +156,51 @@ fn zoom_fft_of_a_constant_is_the_constant_at_zero() {
 
 #[test]
 fn a_unit_circle_spiral_equals_the_czt() {
-    law(31, [(-5.0, 5.0), (-5.0, 5.0), (-0.9, 0.9), (-0.3, 0.3)], |[a, b, start, step]| {
-        let x = samples([a, b, 0.9, 0.2]);
-        let (mut y, mut s) = ([Z; 6], [Z; 6]);
-        czt(&x, start, step, &mut y, &mut [Z; 128]).unwrap();
-        let (sa, ca) = (start * core::f64::consts::TAU).sin_cos();
-        let (sw, cw) = (step * core::f64::consts::TAU).sin_cos();
-        czt_spiral(&x, Complex::new(ca, sa), Complex::new(cw, -sw), &mut s, &mut [Z; 128]).unwrap();
-        for (p, q) in y.iter().zip(&s) {
-            within("spiral", *q, *p, 1e-9 * scale(&x));
-        }
-    });
+    law(
+        31,
+        [(-5.0, 5.0), (-5.0, 5.0), (-0.9, 0.9), (-0.3, 0.3)],
+        |[a, b, start, step]| {
+            let x = samples([a, b, 0.9, 0.2]);
+            let (mut y, mut s) = ([Z; 6], [Z; 6]);
+            czt(&x, start, step, &mut y, &mut [Z; 128]).unwrap();
+            let (sa, ca) = (start * core::f64::consts::TAU).sin_cos();
+            let (sw, cw) = (step * core::f64::consts::TAU).sin_cos();
+            czt_spiral(
+                &x,
+                Complex::new(ca, sa),
+                Complex::new(cw, -sw),
+                &mut s,
+                &mut [Z; 128],
+            )
+            .unwrap();
+            for (p, q) in y.iter().zip(&s) {
+                within("spiral", *q, *p, 1e-9 * scale(&x));
+            }
+        },
+    );
 }
 
 #[test]
 fn uncertainty_is_the_square_of_the_scaled_sample_deviation() {
     law(37, [(0.01, 1.0), (-5.0, 5.0)], |[sd, value]| {
-        let (mut y, mut v) = ([Z; 1], [Variance { re: 0.0, im: 0.0, cov: 0.0 }; 1]);
-        czt_u(&[Complex::new(value, 0.0)], &[Complex::new(sd, sd)], 0.0, 0.1, &mut y, &mut v, &mut [Z; 8]).unwrap();
+        let (mut y, mut v) = (
+            [Z; 1],
+            [Variance {
+                re: 0.0,
+                im: 0.0,
+                cov: 0.0,
+            }; 1],
+        );
+        czt_u(
+            &[Complex::new(value, 0.0)],
+            &[Complex::new(sd, sd)],
+            0.0,
+            0.1,
+            &mut y,
+            &mut v,
+            &mut [Z; 8],
+        )
+        .unwrap();
         close("variance", v[0].re, sd * sd, 1e-12);
         close("variance", v[0].im, sd * sd, 1e-12);
     });
@@ -167,7 +209,11 @@ fn uncertainty_is_the_square_of_the_scaled_sample_deviation() {
 #[test]
 fn amplitude_deviation_scales_with_the_inverse_amplitude() {
     law(41, [(1.0, 5.0), (1.0, 5.0), (0.01, 0.2)], |[re, im, sd]| {
-        let var = Variance { re: sd * sd, im: sd * sd, cov: 0.0 };
+        let var = Variance {
+            re: sd * sd,
+            im: sd * sd,
+            cov: 0.0,
+        };
         let (a, p) = amplitude_phase_u(Complex::new(re, im), var).unwrap();
         let (a2, p2) = amplitude_phase_u(Complex::new(2.0 * re, 2.0 * im), var).unwrap();
         close("amplitude", a, sd, 1e-9);
