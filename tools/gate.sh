@@ -167,14 +167,13 @@ step "crate package: unpack it and run its tests as a user gets them"
 PKG_TMP=$(python3 -I -c 'import tempfile; print(tempfile.mkdtemp(prefix="czt-package-"))')
 PKG_BIN="$PKG_TMP/bin"
 mkdir -p "$PKG_BIN" "$PKG_TMP/unpacked"
-NUMCORE_PATCH="patch.crates-io.ricemath-core.path='$PWD_GATE/vendor/generated/num-core'"
-cargo package --no-verify --allow-dirty --offline $J --config "$NUMCORE_PATCH"
+cargo package --no-verify --allow-dirty --offline $J
 PKG_CRATES=(target/package/ricemath-czt-*.crate)
 if [ "${#PKG_CRATES[@]}" -ne 1 ] || [ ! -f "${PKG_CRATES[0]}" ]; then echo "FAILED: expected exactly one .crate file"; exit 1; fi
 python3 -I -c 'import sys, tarfile; tarfile.open(sys.argv[1]).extractall(sys.argv[2], filter="data")' "${PKG_CRATES[0]}" "$PKG_TMP/unpacked"
 # TMPDIR is under target/, so the unpacked crate sits inside the checkout workspace. The unpacked
 # manifest becomes its own workspace root; the .crate payload is not changed.
-printf '\n[workspace]\n' >> "$PKG_TMP"/unpacked/ricemath-czt-*/Cargo.toml
+printf '\n[workspace]\n\n[patch.crates-io]\nricemath-core = { path = "%s/vendor/generated/num-core" }\n' "$PWD_GATE" >> "$PKG_TMP"/unpacked/ricemath-czt-*/Cargo.toml
 for tool in cargo rustc cc gcc ld as ar; do
   tool_path=$(command -v "$tool" 2>/dev/null || true)
   if [ -n "$tool_path" ]; then ln -s "$tool_path" "$PKG_BIN/$tool"; fi
@@ -185,7 +184,7 @@ for tool in python3 node git; do
 done
 PKG_OUT="$PKG_TMP/test.out"
 PKG_STATUS=0
-(cd "$PKG_TMP"/unpacked/ricemath-czt-* && PATH="$PKG_BIN" CARGO_TARGET_DIR="$PWD_GATE/target/package-test" cargo test --offline --config "$NUMCORE_PATCH") > "$PKG_OUT" 2>&1 || PKG_STATUS=$?
+(cd "$PKG_TMP"/unpacked/ricemath-czt-* && PATH="$PKG_BIN" CARGO_TARGET_DIR="$PWD_GATE/target/package-test" cargo test --offline) > "$PKG_OUT" 2>&1 || PKG_STATUS=$?
 if [ "$PKG_STATUS" -ne 0 ]; then cat "$PKG_OUT"; fi
 PKG_TOTAL=$(python3 -I -c 'import re, sys; print(sum(int(n) for n in re.findall(r"^test result: ok\. (\d+) passed", open(sys.argv[1]).read(), re.M)))' "$PKG_OUT")
 python3 -I -c 'import shutil, sys; shutil.rmtree(sys.argv[1])' "$PKG_TMP"
