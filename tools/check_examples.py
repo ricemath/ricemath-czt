@@ -16,8 +16,12 @@ MIN_EXAMPLES = 3
 
 def programs(text: str) -> list[str]:
     """Return the code between the example markers, one indent level removed."""
-    found = re.findall(r"// example:start \d+\n(.*?)// example:end \d+", text, re.DOTALL)
-    return ["\n".join(ln.removeprefix("    ") for ln in code.rstrip().split("\n")) for code in found]
+    pattern = r"// example:start \d+\n(.*?)// example:end \d+"
+    found = re.findall(pattern, text, re.DOTALL)
+    return [
+        "\n".join(ln.removeprefix("    ") for ln in code.rstrip().split("\n"))
+        for code in found
+    ]
 
 
 def blocks(page: str) -> list[tuple[str, str]]:
