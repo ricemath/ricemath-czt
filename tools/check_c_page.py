@@ -4,9 +4,9 @@ Usage: check_c_page.py LIBRARY_DIRECTORY
 A complete program is a ```c block with `int main`; the ```text block after it is its output.
 """
 
+import asyncio
 import os
 import re
-import subprocess
 import sys
 import tempfile
 from pathlib import Path
@@ -21,20 +21,32 @@ def programs(text: str) -> list[tuple[str, str | None]]:
     return [(code, out) for code, out in BLOCK.findall(text) if "int main" in code]
 
 
+def execute(words: list[str]) -> tuple[int, str, str]:
+    """Run a program; return its exit code, output and error text."""
+
+    async def go() -> tuple[int, str, str]:
+        pipe = asyncio.subprocess.PIPE
+        task = await asyncio.create_subprocess_exec(*words, stdout=pipe, stderr=pipe)
+        out, err = await task.communicate()
+        return task.returncode or 0, out.decode(errors="replace"), err.decode(errors="replace")
+
+    return asyncio.run(go())
+
+
 def run(library: Path, code: str, expected: str | None, tmp: Path, index: int) -> list[str]:
     """Build and run one program; return the faults."""
     source, binary = tmp / f"p{index}.c", tmp / f"p{index}"
     source.write_text(code, encoding="utf-8")
     command = ["cc", *FLAGS, f"-I{ROOT / 'capi/include'}", str(source), f"-L{library}"]
     command += ["-lricemath_czt_capi", f"-Wl,-rpath,{library}", "-lm", "-o", str(binary)]
-    built = subprocess.run(command, capture_output=True, text=True, check=False)
-    if built.returncode:
-        return [f"program {index}: compile fault: {built.stderr}"]
-    done = subprocess.run([str(binary)], capture_output=True, text=True, check=False)
+    code_, _, fault = execute(command)
+    if code_:
+        return [f"program {index}: compile fault: {fault}"]
+    _, output, _ = execute([str(binary)])
     if expected is None:
         return [f"program {index}: no output block"]
-    if done.stdout != expected:
-        return [f"program {index}: output differs:\n{done.stdout}\n--- page:\n{expected}"]
+    if output != expected:
+        return [f"program {index}: output differs:\n{output}\n--- page:\n{expected}"]
     return []
 
 
