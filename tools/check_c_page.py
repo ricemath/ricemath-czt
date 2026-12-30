@@ -27,10 +27,10 @@ def run(library: Path, code: str, expected: str | None, tmp: Path, index: int) -
     source.write_text(code, encoding="utf-8")
     command = ["cc", *FLAGS, f"-I{ROOT / 'capi/include'}", str(source), f"-L{library}"]
     command += ["-lricemath_czt_capi", f"-Wl,-rpath,{library}", "-lm", "-o", str(binary)]
-    built = subprocess.run(command, capture_output=True, text=True, check=False)  # noqa: S603
+    built = subprocess.run(command, capture_output=True, text=True, check=False)
     if built.returncode:
         return [f"program {index}: compile fault: {built.stderr}"]
-    done = subprocess.run([str(binary)], capture_output=True, text=True, check=False)  # noqa: S603
+    done = subprocess.run([str(binary)], capture_output=True, text=True, check=False)
     if expected is None:
         return [f"program {index}: no output block"]
     if done.stdout != expected:
