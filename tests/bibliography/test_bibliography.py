@@ -152,7 +152,7 @@ def test_direct_ref_without_locator_fails() -> None:
 
 
 def test_changed_generated_file_fails() -> None:
-    """Given a changed file of the doc comments, the check fails; the files not in git are written again."""
+    """Given a changed doc comment, the check fails; files not in git are written again."""
     root = sample(DEF_ALPHA + DEF_BETA)
     page = root / "docs" / "pages" / "bibliography.md"
     page.write_text(page.read_text(encoding="utf-8") + "x\n", encoding="utf-8")
