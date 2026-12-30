@@ -6,6 +6,13 @@ set -euo pipefail
 export PATH="$HOME/.local/bin:$HOME/.cargo/bin:$HOME/.local/rlang/bin:$PATH"
 if [ -d "$HOME/.local/opt/gnatcheck/gate-bin" ]; then export PATH="$HOME/.local/opt/gnatcheck/gate-bin:$PATH"; fi
 cd "$(dirname "$0")/.."
+export PATH="${RICEMATH_JS_TOOLS:-$HOME/.local/share/ricemath-js-tools}/node_modules/.bin:$HOME/.local/go/bin:$HOME/go/bin:$HOME/perl5/bin:$PATH"
+# shellcheck source=tools/gate_tools.sh
+. tools/gate_tools.sh
+# One check at the start: a run with a missing tool fails in its first seconds and names all of them.
+GATE_TOOLS="python3 cargo rustc rustup gcc g++ cc clang-tidy cppcheck pkg-config node tsc eslint prettier ruff mypy Rscript R go gofumpt goimports staticcheck perl podchecker perltidy prove wine mh_style mh_lint mh_metric mkoctfile octave"
+# shellcheck disable=SC2086
+require_tools $GATE_TOOLS || { echo "FAILED: install the tools above and run the gate again"; exit 1; }
 # A review names the base commit of the change: the steps of the languages that the change does not
 # touch are left out first. When a step of this shorter gate fails, the whole gate decides.
 if [ "$#" -eq 0 ] && [ -n "${SKYBUILD_REVIEW_BASE:-}" ]; then
@@ -42,7 +49,7 @@ cargo fmt --all --check
 step "cargo clippy -D warnings"
 cargo clippy --offline --locked $J --workspace --all-targets -- -D warnings
 
-have() { command -v "$1" >/dev/null 2>&1 || { echo "SKIPPED: $1 is not installed"; return 1; }; }
+have() { require_tools "$1" || exit 1; }
 step "lint standard v1"
 python3 -I tools/lint/check_lints.py
 python3 -I tools/lint/check_lints.py --self-test
@@ -55,7 +62,7 @@ python3 -I tools/gen_capi.py --check
 
 step "C lint v1"
 C_INC="-I capi/include"; C_HEADERS="capi/include/*.h"; C_FILES=$(find capi -name '*.c' 2>/dev/null | sort || true)
-if [ -z "$C_FILES" ]; then echo "SKIPPED: no C files"
+if [ -z "$C_FILES" ]; then echo "no C files in this repository: step not needed"
 elif have gcc; then
   W="-Wall -Wextra -Wpedantic -Werror"
   cargo build --offline --locked $J --release --manifest-path capi/Cargo.toml
@@ -70,7 +77,7 @@ elif have gcc; then
 fi
 step "JavaScript lint v1"
 JS_FILES=$(find wasm js tools \( -name '*.js' -o -name '*.mjs' \) 2>/dev/null | sort || true)
-if [ -z "$JS_FILES" ]; then echo "SKIPPED: no JavaScript files"; fi
+if [ -z "$JS_FILES" ]; then echo "no JavaScript files in this repository: step not needed"; fi
 for f in $JS_FILES; do if have node; then node --check "$f"; fi; done
 if [ -n "$(find wasm/js -name '*.js' 2>/dev/null || true)" ] && have tsc; then tsc -p tools/lint/tsconfig.lint.json; fi
 step "WebAssembly package, strict types and Node fixtures"
@@ -86,7 +93,7 @@ cargo build --offline --locked $J --release --manifest-path capi/Cargo.toml
 cp target/release/libricemath_czt_capi.so python/pyrmathczt/ 2>/dev/null || true
 cp NOTICE LICENSE-MIT LICENSE-APACHE python/
 if have ruff; then ruff check --config python/ruff.toml python; fi
-if command -v mypy >/dev/null 2>&1; then mypy --config-file python/pyproject.toml python/pyrmathczt; else echo "FAILED: mypy is not installed"; exit 1; fi
+mypy --config-file python/pyproject.toml python/pyrmathczt
 python3 -I python/tests/test_czt.py
 python3 -I python/tests/test_wheel_contract.py
 
@@ -100,7 +107,7 @@ fi
 
 step "Fortran module (fpm, both precisions and C comparisons)"
 for tool in gfortran fpm; do
-  command -v "$tool" >/dev/null 2>&1 || { echo "ERROR: required tool $tool is not installed"; exit 1; }
+  command -v "$tool" >/dev/null 2>&1 || { echo "MISSING TOOL: $tool" >&2; exit 1; }
 done
 cargo build --offline --locked $J --release --manifest-path capi/Cargo.toml
 (
@@ -111,7 +118,7 @@ cargo build --offline --locked $J --release --manifest-path capi/Cargo.toml
 )
 
 step "COBOL (GnuCOBOL 3 or later: copybooks, fixtures, C comparisons, example)"
-command -v cobc >/dev/null 2>&1 || { echo "ERROR: required tool cobc is not installed"; exit 1; }
+command -v cobc >/dev/null 2>&1 || { echo "MISSING TOOL: cobc" >&2; exit 1; }
 COBC_MAJOR="$(cobc --version | sed -n '1s/.* \([0-9][0-9]*\)\..*/\1/p')"
 [ "${COBC_MAJOR:-0}" -ge 3 ] || { echo "ERROR: cobc is GnuCOBOL $COBC_MAJOR; version 3 or later is required"; exit 1; }
 cargo build --offline --locked $J --release --manifest-path capi/Cargo.toml
@@ -119,7 +126,7 @@ bash cobol/build.sh target/cobol
 
 step "Java package com.ricemath.czt (javac, tests, javadoc)"
 for tool in javac java javadoc; do
-  command -v "$tool" >/dev/null 2>&1 || { echo "ERROR: required tool $tool is not installed"; exit 1; }
+  command -v "$tool" >/dev/null 2>&1 || { echo "MISSING TOOL: $tool" >&2; exit 1; }
 done
 cargo build --offline --locked $J --release --manifest-path capi/Cargo.toml
 JAVA_OUT=target/java
@@ -130,7 +137,7 @@ java -cp "$JAVA_OUT/classes:$JAVA_OUT/test" com.ricemath.czt.NativeTest
 # Jar for this platform: classes plus native/<os>-<arch>/<file>. The replay runs from the jar alone.
 case "$(uname -s)" in Darwin) JAR_OS=macos; JAR_EXT=dylib ;; *) JAR_OS=linux; JAR_EXT=so ;; esac
 case "$(uname -m)" in arm64|aarch64) JAR_ARCH=aarch64 ;; *) JAR_ARCH=x86_64 ;; esac
-command -v jar >/dev/null 2>&1 || { echo "ERROR: required tool jar is not installed"; exit 1; }
+command -v jar >/dev/null 2>&1 || { echo "MISSING TOOL: jar" >&2; exit 1; }
 JAR_STAGE="$JAVA_OUT/jar-stage"
 mkdir -p "$JAR_STAGE/native/$JAR_OS-$JAR_ARCH"
 cp "target/release/libricemath_czt_capi.$JAR_EXT" "$JAR_STAGE/native/$JAR_OS-$JAR_ARCH/"
@@ -141,7 +148,7 @@ JAVADOC_LOG="$(javadoc -Xdoclint:all -d "$JAVA_OUT/doc" -sourcepath java/src/mai
 if printf '%s\n' "$JAVADOC_LOG" | grep -qi 'warning'; then printf '%s\n' "$JAVADOC_LOG"; exit 1; fi
 
 step "C# assembly RiceMath.Czt (dotnet build, format, tests)"
-command -v dotnet >/dev/null 2>&1 || { echo "ERROR: required tool dotnet is not installed"; exit 1; }
+command -v dotnet >/dev/null 2>&1 || { echo "MISSING TOOL: dotnet" >&2; exit 1; }
 cargo build --offline --locked $J --release --manifest-path capi/Cargo.toml
 case "$(uname -s)" in Darwin) CS_EXT=dylib ;; *) CS_EXT=so ;; esac
 # The nuget.config of csharp/ lists no package source, so the restore needs no network.
@@ -206,11 +213,10 @@ step "cargo doc, warnings are errors"
 RUSTDOCFLAGS="-D warnings" cargo doc --offline --locked $J --workspace --no-deps
 
 step "no_std build for a microcontroller target (thumbv7em-none-eabihf)"
-if rustup target list --installed 2>/dev/null | grep -qx thumbv7em-none-eabihf; then
-  cargo build --offline --locked $J --no-default-features --target thumbv7em-none-eabihf
-else
-  echo "SKIPPED: rust target thumbv7em-none-eabihf is not installed on this host"
+if ! rustup target list --installed 2>/dev/null | grep -qx thumbv7em-none-eabihf; then
+  echo "MISSING TOOL: rust target thumbv7em-none-eabihf" >&2; exit 1
 fi
+cargo build --offline --locked $J --no-default-features --target thumbv7em-none-eabihf
 
 PATH="$PATH:$HOME/perl5/bin"; export PERL5LIB="$HOME/perl5/lib/perl5${PERL5LIB:+:$PERL5LIB}"
 PERL_FILES="$(find perl -type f \( -name '*.pm' -o -name '*.t' -o -name '*.pl' -o -name 'Makefile.PL' \) | sort)"
@@ -230,18 +236,12 @@ fi
 echo "perlcritic runs in the step of tools/lint.sh"
 
 step "Perl: perltidy -st shows no change"
-if command -v perltidy >/dev/null 2>&1; then
-  for f in $PERL_FILES; do perltidy --profile=perl/.perltidyrc -st "$f" | diff -u "$f" -; done
-else
-  echo "SKIPPED: perltidy is not installed on this host"
-fi
+for f in $PERL_FILES; do perltidy --profile=perl/.perltidyrc -st "$f" | diff -u "$f" -; done
 
 step "Perl: tests under prove"
-if ! perl -MFFI::Platypus=2.00 -e1 2>/dev/null; then
-  echo "SKIPPED: perl module FFI::Platypus 2.00 is not installed on this host"
-elif ! perl -MTest2::V0 -e1 2>/dev/null; then
-  echo "SKIPPED: perl module Test2::V0 is not installed on this host"
-else
+perl -MFFI::Platypus=2.00 -e1 2>/dev/null || { echo "MISSING TOOL: perl module FFI::Platypus 2.00" >&2; exit 1; }
+perl -MTest2::V0 -e1 2>/dev/null || { echo "MISSING TOOL: perl module Test2::V0" >&2; exit 1; }
+{
   cargo build --offline --locked $J --release -p ricemath-czt-capi
   mkdir -p target/perl
   if [ -f wasm/examples/fixture_results.rs ]; then
@@ -250,13 +250,13 @@ else
     : > target/perl/fixture_results.tsv
   fi
   RICEMATH_CZT_LIB="$PWD/target/release/libricemath_czt_capi.so" RICEMATH_CZT_RESULTS="$PWD/target/perl/fixture_results.tsv" prove -I perl/lib -r perl/t
-fi
+}
 
 JS_TOOLS="${RICEMATH_JS_TOOLS:-$HOME/.local/share/ricemath-js-tools}"; PATH="$JS_TOOLS/node_modules/.bin:$PATH"
-need() { command -v "$1" >/dev/null 2>&1 || { echo "FAILED: $1 is required and is not installed"; exit 1; }; }
+need() { command -v "$1" >/dev/null 2>&1 || { echo "MISSING TOOL: $1" >&2; exit 1; }; }
 
 step "Excel: functions.json matches the JSDoc"
-if [ -f excel/tools/addin.mjs ]; then need node; node excel/tools/addin.mjs functions-json --check; else echo "SKIPPED: excel/tools/addin.mjs does not exist yet"; fi
+if [ -f excel/tools/addin.mjs ]; then need node; node excel/tools/addin.mjs functions-json --check; else echo "excel/tools/addin.mjs does not exist yet: step not needed"; fi
 
 step "Excel: tsc --strict --noEmit"
 need tsc
@@ -276,21 +276,21 @@ if grep -rnE 'eslint-disable' excel --include='*.ts' --include='*.mjs' | grep -v
 fi
 
 step "Excel: manifest check"
-if [ -f excel/manifest.xml ]; then need node; node excel/tools/addin.mjs check-manifest; else echo "SKIPPED: excel/manifest.xml does not exist yet"; fi
+if [ -f excel/manifest.xml ]; then need node; node excel/tools/addin.mjs check-manifest; else echo "excel/manifest.xml does not exist yet: step not needed"; fi
 
 step "Excel: custom functions under Node over the wasm module"
 need node
 RICEMATH_CZT_WASM="$PWD/wasm/js/ricemath_czt.wasm" RICEMATH_CZT_RESULTS="$PWD/target/wasm/fixture_results.tsv" node --experimental-strip-types --test excel/tests/*.test.ts
 
 step "Excel: add-in build"
-if [ -f excel/tools/addin.mjs ]; then need tsc; node excel/tools/addin.mjs build target/excel/dist; else echo "SKIPPED: excel/tools/addin.mjs does not exist yet"; fi
+if [ -f excel/tools/addin.mjs ]; then need tsc; node excel/tools/addin.mjs build target/excel/dist; else echo "excel/tools/addin.mjs does not exist yet: step not needed"; fi
 
 export PATH="$PATH:$HOME/.local/go/bin:$HOME/.local/bin:$HOME/go/bin"
 export GOTOOLCHAIN=local GOPROXY=off GOWORK=off GOFLAGS=
 have_go() {
   if command -v go >/dev/null 2>&1; then return 0; fi
-  echo "SKIPPED: go is not installed; $1"
-  return 1
+  echo "MISSING TOOL: go ($1)" >&2
+  exit 1
 }
 
 if have_go "Go build and vet"; then
@@ -303,28 +303,21 @@ fi
 if have_go "Go format check"; then
   step "Go: gofumpt -l and goimports -l print nothing"
   for tool in gofumpt goimports; do
-    if ! command -v "$tool" >/dev/null 2>&1; then
-      echo "SKIPPED: $tool is not installed"
-    else
-      out=$("$tool" -l go)
-      if [ -n "$out" ]; then echo "FAILED: $tool lists:"; echo "$out"; exit 1; fi
-    fi
+    require_tools "$tool" || exit 1
+    out=$("$tool" -l go)
+    if [ -n "$out" ]; then echo "FAILED: $tool lists:"; echo "$out"; exit 1; fi
   done
 fi
 
 if have_go "Go lint"; then
   step "Go: staticcheck and golangci-lint"
-  if command -v staticcheck >/dev/null 2>&1; then (cd go && staticcheck ./...); else echo "SKIPPED: staticcheck is not installed"; fi
+  (cd go && staticcheck ./...)
 fi
 
 if have_go "Go tests"; then
   step "Go: tests with the race detector, benchmarks once"
-  if command -v cc >/dev/null 2>&1; then
-    (cd go && CGO_ENABLED=1 go test -race -count=1 ./... && CGO_ENABLED=1 go test -run '^$' -bench . -benchtime 1x ./...)
-  else
-    echo "SKIPPED: cc is not installed; Go race detector and cgo package"
-    (cd go && CGO_ENABLED=0 go test -count=1 ./... && CGO_ENABLED=0 go test -run '^$' -bench . -benchtime 1x ./...)
-  fi
+  require_tools cc || exit 1
+  (cd go && CGO_ENABLED=1 go test -race -count=1 ./... && CGO_ENABLED=1 go test -run '^$' -bench . -benchtime 1x ./...)
 fi
 
 if have_go "Go cross builds"; then
@@ -340,7 +333,7 @@ fi
 # Ada: every tool is required. A missing tool fails the gate with its name.
 step "Ada: required tools"
 for tool in gnat gprbuild gnatformat gnatcheck gnatprove; do
-  command -v "$tool" >/dev/null 2>&1 || { echo "MISSING TOOL: $tool is required by the Ada steps" >&2; exit 1; }
+  command -v "$tool" >/dev/null 2>&1 || { echo "MISSING TOOL: $tool" >&2; exit 1; }
 done
 ADA_GPR_PATH="${GPR_PROJECT_PATH:-}:/usr/share/gpr"
 if ! (IFS=:; for d in $ADA_GPR_PATH; do [ -n "$d" ] && [ -f "$d/aunit.gpr" ] && exit 0; done; exit 1); then
@@ -376,8 +369,8 @@ XLL_TARGET=x86_64-pc-windows-gnu
 XLL_LIB="target/$XLL_TARGET/release/libricemath_czt_capi.a"
 XLL_FLAGS="-std=c11 -O2 -Wall -Wextra -Wpedantic -Wconversion -Wsign-conversion -Wshadow -Wstrict-prototypes -Wmissing-prototypes -Wcast-qual -Wcast-align -Wformat=2 -Wundef -Wnull-dereference -Wdouble-promotion -Wvla -Werror -Icapi/include -Iexcel-xll/src"
 xll_need() {
-  command -v "$XLL_CC" >/dev/null 2>&1 || { echo "FAILED: $XLL_CC is required and is not installed"; exit 1; }
-  rustup target list --installed 2>/dev/null | grep -qx "$XLL_TARGET" || { echo "FAILED: the Rust target $XLL_TARGET is required and is not installed"; exit 1; }
+  command -v "$XLL_CC" >/dev/null 2>&1 || { echo "MISSING TOOL: $XLL_CC" >&2; exit 1; }
+  rustup target list --installed 2>/dev/null | grep -qx "$XLL_TARGET" || { echo "MISSING TOOL: rust target $XLL_TARGET" >&2; exit 1; }
 }
 
 step "XLL: capi static library (windows-gnu)"
