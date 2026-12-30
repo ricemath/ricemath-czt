@@ -1,0 +1,1 @@
+- Reviews run only the gate steps of the languages that changed (SKYBUILD_REVIEW_BASE); the merge gate runs every step.
