@@ -4,6 +4,7 @@ Linux reads /proc/cpuinfo. Windows asks IsProcessorFeaturePresent. Other systems
 """
 
 import ctypes
+import os
 import sys
 from pathlib import Path
 
@@ -40,7 +41,7 @@ def main() -> int:
     """Print the level."""
     if sys.platform.startswith("linux"):
         print(level_from_flags(linux_flags()))
-    elif sys.platform == "win32":
+    elif os.name == "nt":
         print(windows_level())
     else:
         print("x86-64")
