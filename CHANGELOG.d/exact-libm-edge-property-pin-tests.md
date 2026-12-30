@@ -1,0 +1,2 @@
+- Tests: `tests/plain_api.rs` pins the bits of the plain calls (`tests/data/plain_api.tsv`), `tests/edge_inputs.rs` sweeps NaN, infinity, -0.0, subnormal and largest numbers, `tests/properties.rs` checks laws with a fixed seed, and `tests/api_names.rs` checks that each plain function is in the pins, the edge test and the validation report or `docs/validation-gaps.tsv`. `libm` is the exact version `=0.2.16`.
+- Fix: `czt_batch` gave NaN with no error when a result overflowed. It now returns `Error::Overflow`.
