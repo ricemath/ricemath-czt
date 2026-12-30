@@ -1,0 +1,2 @@
+- Repository basics: `tools/check_basics.py` checks the needed files, one version, workflows, links, words and the crate file, and runs in the gate. The toolchain is the exact version 1.100.1, and `.zenodo.json` is new.
+- Releases: the crate file and the C archives get a parts list (SBOM) and a build proof, the C archives get a pkg-config file, and `wheels.yml` publishes only for tags `py-v*`.

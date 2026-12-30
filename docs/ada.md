@@ -1049,7 +1049,7 @@ The project file sets `-ffp-contract=off`, so that the compiler does not fuse a 
 ## Help
 
 - The page for each function in plain words: [functions.md](pages/functions.md).
-- The other languages: [Go](go.md), [C](c-api.md), [Rust](../README.md).
+- The other languages: [Go](../go/README.md), [C](c-api.md), [Rust](../README.md).
 - The web page: <https://ricemath.com/czt>.
 - A mistake or a question: open an issue in the repository, or write to info@ricemath.com.
 
