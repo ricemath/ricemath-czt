@@ -152,11 +152,15 @@ def test_direct_ref_without_locator_fails() -> None:
 
 
 def test_changed_generated_file_fails() -> None:
-    """Given a generated file that was changed, the check fails."""
+    """Given a changed file of the doc comments, the check fails; the files not in git are written again."""
     root = sample(DEF_ALPHA + DEF_BETA)
     page = root / "docs" / "pages" / "bibliography.md"
     page.write_text(page.read_text(encoding="utf-8") + "x\n", encoding="utf-8")
-    fails(root, "bibliography.md: differs from the generated text")
+    assert run(root, "--check").returncode == 0
+    assert not page.read_text(encoding="utf-8").endswith("x\n")
+    source = root / "src" / "m.rs"
+    source.write_text(source.read_text(encoding="utf-8").replace("p. 3", "p. 4"), encoding="utf-8")
+    fails(root, "m.rs: differs from the generated text")
 
 
 def test_spec_read_stronger_than_register_fails() -> None:
