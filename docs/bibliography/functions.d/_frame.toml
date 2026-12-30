@@ -64,4 +64,3 @@ method = "docs/methods/complex.md#complexnew"
 ["amplitude_phase_u"]
 kind = "derived"
 method = "docs/methods/uncertainty.md#amplitude_phase_u"
-

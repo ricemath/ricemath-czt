@@ -147,7 +147,12 @@ fn given_release_files_when_read_then_version_is_0_1_0_and_root_may_publish() {
     assert!(cargo.contains("include = [\"/src/**\""));
     let lock = fs::read_to_string(root().join("Cargo.lock")).unwrap();
     assert!(!lock.contains("version = \"0.0.0\""));
-    let log = fs::read_to_string(root().join("CHANGELOG.md")).unwrap();
+    let shown = Command::new("python3")
+        .args(["-I", "tools/parts.py", "--show", "CHANGELOG.md"])
+        .current_dir(root())
+        .output()
+        .unwrap();
+    let log = String::from_utf8_lossy(&shown.stdout);
     assert!(log.contains("## 0.1.0 - 2026-12-24"));
 }
 

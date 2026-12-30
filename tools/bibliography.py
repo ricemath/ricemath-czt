@@ -2,7 +2,8 @@
 
 Run as `python3 -I tools/bibliography.py --check` or `--write`.
 `--write` makes docs/bibliography/works.bib, docs/pages/bibliography.md, the `# References` part of
-each rustdoc, a Sources line for each function in docs/pages/functions.md and one README line.
+each rustdoc and a Sources line for each function in docs/pages/functions.md.
+works.bib and bibliography.md are not in git: `--check` writes them and does not compare them.
 `--check` fails, with the name and what to write, when the register is not true or not complete.
 The root can be set with `--root DIR` (the tests use it on a small sample).
 """
@@ -20,7 +21,7 @@ RANK = {"none": 0, "via": 1, "direct": 2}
 PUB_FN = re.compile(r"^(\s*)pub\s+(?:const\s+)?fn\s+([A-Za-z_]\w*)")
 IMPL = re.compile(r"^impl(?:<[^>]*>)?\s+([A-Za-z_]\w*)")
 PUB_TYPE = re.compile(r"^pub\s+(?:struct|enum|trait)\s+([A-Za-z_]\w*)", re.MULTILINE)
-README_MARK = "<!-- bibliography-line -->"
+MADE = ("docs/bibliography/works.bib", "docs/pages/bibliography.md")
 SOURCES_MARK = "**Sources:**"
 
 
@@ -439,9 +440,6 @@ def written_files(root: Path, d: dict, names: dict) -> dict[Path, str]:
     page = root / "docs" / "pages" / "functions.md"
     if page.is_file():
         out[page] = functions_page(page.read_text(encoding="utf-8"), d, names)
-    readme = root / "README.md"
-    if readme.is_file():
-        out[readme] = readme_text(readme.read_text(encoding="utf-8"), d, names)
     return out
 
 
@@ -479,33 +477,12 @@ def functions_page(text: str, d: dict, names: dict) -> str:
     return re.sub(r"\n{3,}", "\n\n", "\n".join(out)) + "\n"
 
 
-def counts(d: dict, names: dict) -> tuple[int, int, int]:
-    """Total public functions, complete ones and gaps."""
-    done = sum(1 for n in names if n not in d["gaps"] and entry_of(d["functions"], n) is not None)
-    return len(names), done, len(d["gaps"])
-
-
-def readme_text(text: str, d: dict, names: dict) -> str:
-    """Put one line with the true counts into README.md."""
-    total, done, gaps = counts(d, names)
-    line = (
-        f"{README_MARK} Sources: {done} of {total} public functions show their method and sources; "
-        f"{gaps} are open gaps. See the [bibliography](docs/pages/bibliography.md)."
-    )
-    lines = [x for x in text.splitlines() if not x.startswith(README_MARK)]
-    for i, x in enumerate(lines):
-        if x.startswith("See the [library page]"):
-            lines[i + 1 : i + 1] = ["", line]
-            break
-    else:
-        lines += ["", line]
-    return re.sub(r"\n{3,}", "\n\n", "\n".join(lines)) + "\n"
-
-
 def check_written(root: Path, d: dict, names: dict) -> list[str]:
     """Find written files that differ from what --write gives."""
     out = []
     for path, text in written_files(root, d, names).items():
+        if path.relative_to(root).as_posix() in MADE:
+            continue
         have = path.read_text(encoding="utf-8") if path.is_file() else None
         if have != text:
             out.append(
@@ -513,6 +490,16 @@ def check_written(root: Path, d: dict, names: dict) -> list[str]:
                 " Run tools/bibliography.py --write"
             )
     return out
+
+
+def write_made(root: Path) -> None:
+    """Write the files that are not in git (the check does not compare them)."""
+    if not (root / "docs" / "bibliography" / "works.toml").is_file():
+        return
+    for path, text in written_files(root, load(root), public_names(root)).items():
+        if path.relative_to(root).as_posix() in MADE:
+            path.parent.mkdir(parents=True, exist_ok=True)
+            path.write_text(text, encoding="utf-8")
 
 
 def main(argv: list[str]) -> int:
@@ -528,6 +515,7 @@ def main(argv: list[str]) -> int:
                 path.write_text(text, encoding="utf-8")
         return 0
     if "--check" in argv:
+        write_made(root)
         problems = check(root)
         for p in problems:
             print(f"FAILED: {p}")

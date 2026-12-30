@@ -17,7 +17,7 @@ It is a [chirp z-transform](https://en.wikipedia.org/wiki/Chirp_Z-transform) for
 
 See the [library page](docs/pages/functions.md) for plain-words explanations, drawings and the details of each function.
 
-<!-- bibliography-line --> Sources: 11 of 16 public functions show their method and sources; 5 are open gaps. See the [bibliography](docs/pages/bibliography.md).
+The [bibliography](docs/pages/bibliography.md) names the source of each function.
 
 ## Install
 
