@@ -1,0 +1,1 @@
+- C archives: add `x86-64-v3` and `x86-64-v4` archives for Linux and Windows x86_64 (built with `-C target-feature=-fma`, fixtures replayed before packing), and a processor level tool `tools/cpu_level.py`; Windows on ARM stays in the matrix.

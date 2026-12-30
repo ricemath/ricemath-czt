@@ -30,6 +30,16 @@ archives and attaches them to the release.
    `cc -std=c99 -I pkg/include prog.c pkg/lib/libricemath_czt_capi.a -lm -ldl -lpthread -o prog`.
    On Windows link `ricemath_czt_capi.dll.lib` and keep the DLL next to the program.
 
+| Archive name ends with | Platform | Processor | Format |
+|---|---|---|---|
+| `<target>` (normal, recommended) | each target below | any processor of the target | `.tar.gz` or `.zip` |
+| `x86_64-unknown-linux-gnu-x86-64-v3` | Linux x86_64 | x86-64-v3 (AVX2) | `.tar.gz` |
+| `x86_64-unknown-linux-gnu-x86-64-v4` | Linux x86_64 | x86-64-v4 (AVX-512) | `.tar.gz` |
+| `x86_64-pc-windows-msvc-x86-64-v3` | Windows x86_64 | x86-64-v3 (AVX2) | `.zip` |
+| `x86_64-pc-windows-msvc-x86-64-v4` | Windows x86_64 | x86-64-v4 (AVX-512) | `.zip` |
+
+The normal archives are first and recommended. Each one is built for the baseline of its target:
+
 | Platform | Target | Archive |
 |---|---|---|
 | Linux x86_64 | `x86_64-unknown-linux-gnu` | `.tar.gz` |
@@ -38,6 +48,17 @@ archives and attaches them to the release.
 | macOS aarch64 | `aarch64-apple-darwin` | `.tar.gz` |
 | Windows x86_64 | `x86_64-pc-windows-msvc` | `.zip` |
 | Windows aarch64 | `aarch64-pc-windows-msvc` | `.zip` |
+
+The release has 10 archives. The level archives use `-C target-cpu=<level> -C target-feature=-fma`, so no fused
+multiply-add changes a result bit. The build replays the fixtures on each level library before it packs the archive;
+the bits equal those of the normal archive. When the build machine has no v4, the archive is built but not run, and the
+release text says so.
+
+To see the level of your processor:
+
+- Linux: `grep -o -w -E 'avx2|avx512f' /proc/cpuinfo | sort -u`. `avx2` (with `bmi2` and `fma`) means v3; `avx512f` means v4.
+- Windows: run `python tools/cpu_level.py` from a checkout, or look for AVX2 and AVX-512 in your processor data sheet.
+- Any system: `python3 -I tools/cpu_level.py` prints `x86-64`, `x86-64-v3` or `x86-64-v4`.
 
 ## Rules for all functions
 
