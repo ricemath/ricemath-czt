@@ -21,13 +21,14 @@ let mut scratch =
 zoom_fft(&x, 45.0, 55.0, rate, true, &mut out, &mut scratch)?;
 let mut freq = [0.0_f64; 11];
 band_frequencies(45.0, 55.0, true, &mut freq)?;
-let mut best = 0;
-for (k, v) in out.iter().enumerate() {
-    if v.re.hypot(v.im) > out[best].re.hypot(out[best].im) {
-        best = k;
+let mut best = (0.0_f64, 0.0_f64);
+for (f, v) in freq.iter().zip(&out) {
+    let size = v.re.hypot(v.im);
+    if size > best.1 {
+        best = (*f, size);
     }
 }
-writeln!(stdout, "strongest line: {:.1} Hz", freq[best])?;
+writeln!(stdout, "strongest line: {:.1} Hz", best.0)?;
 ```
 
 Output:
@@ -51,7 +52,7 @@ let mut one = [Complex::ZERO; 1];
 let mut work =
     vec![Complex::ZERO; czt_scratch_len(volts.len(), 1).ok_or("size")? + volts.len()];
 dtft_band(&volts, 0.05, 0.01, &mut one, &mut work)?;
-let amplitude = 2.0 * one[0].re.hypot(one[0].im) / 100.0;
+let amplitude = 2.0 * one.iter().map(|v| v.re.hypot(v.im)).sum::<f64>() / 100.0;
 writeln!(stdout, "mains amplitude: {amplitude:.3} V")?;
 ```
 
