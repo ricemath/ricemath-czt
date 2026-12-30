@@ -6,7 +6,12 @@ import sys
 
 ROOT = pathlib.Path(__file__).resolve().parent.parent
 MARK = "<!-- user-page -->"
-NEEDED = ("README.md", "docs/pages/functions.md", "docs/pages/under-construction.md")
+NEEDED = (
+    "README.md",
+    "docs/pages/functions.md",
+    "docs/pages/under-construction.md",
+    "docs/pages/examples.md",
+)
 FOLDERS = {
     "capi": ("docs/c-api.md",),
     "wasm": ("wasm/js/README.md",),

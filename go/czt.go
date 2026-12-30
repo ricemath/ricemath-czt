@@ -1,6 +1,3 @@
-// Package czt is a pure Go port of the Rust crate ricemath-czt of this
-// repository. It follows the units of src/lib.rs and uses only the Go
-// standard library.
 package czt
 
 // Version is the version of the port. It equals the crate version.
