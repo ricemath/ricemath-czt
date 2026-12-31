@@ -22,6 +22,8 @@ The [bibliography](docs/pages/bibliography.md) names the source of each function
 
 ## Install
 
+See the [task guides](docs/guide/index.md) to choose a function and run an example.
+
 Add the crate to your project:
 
 ```sh
