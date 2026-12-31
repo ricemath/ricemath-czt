@@ -19,10 +19,13 @@ FLAGS = ["-std=c99", "-Wall", "-Wextra", "-Werror", "-pedantic"]
 def programs(text: str) -> list[tuple[str, str | None]]:
     """Return each C block with its checked output."""
     found = []
-    for code, out in BLOCK.findall(text):
+    for body, expected in BLOCK.findall(text):
+        code, out = body, expected
         if "int main" not in code:
-            code = ('#include <stdio.h>\n#include <math.h>\n#include "ricemath_czt.h"\n'
-                    'int main(void) {\n' + code + '\nreturn 0;\n}\n')
+            code = (
+                '#include <stdio.h>\n#include <math.h>\n#include "ricemath_czt.h"\n'
+                "int main(void) {\n" + code + "\nreturn 0;\n}\n"
+            )
             out = "amplitude 2.000 +- 0.707\n"
         found.append((code, out))
     return found
@@ -34,7 +37,7 @@ def execute(words: list[str]) -> tuple[int, str, str]:
     async def go() -> tuple[int, str, str]:
         pipe = asyncio.subprocess.PIPE
         task = await asyncio.create_subprocess_exec(*words, stdout=pipe, stderr=pipe)
-        out, err = await task.communicate()
+        out, err = await asyncio.wait_for(task.communicate(), timeout=10)
         return task.returncode or 0, out.decode(errors="replace"), err.decode(errors="replace")
 
     return asyncio.run(go())

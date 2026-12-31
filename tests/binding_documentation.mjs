@@ -26,3 +26,6 @@ test('normal Node package test compares all four extracted examples', () => {
 test('normal Go example tests', () => {
   run('go', ['-C', 'go', 'test', '-count=1', '-run', '^Example', './...']);
 });
+test('Rust document contract', () => {
+  assert.match(run('cargo', ['test', '--offline', '--test', 'document_names']), /1 passed/);
+});
