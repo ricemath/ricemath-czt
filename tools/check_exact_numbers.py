@@ -57,8 +57,7 @@ def code_lines(text: str) -> list[tuple[str, str]]:
         line += value.count("\n")
         position = end
     return [
-        (code, comments.get(index, ""))
-        for index, code in enumerate("".join(masked).splitlines())
+        (code, comments.get(index, "")) for index, code in enumerate("".join(masked).splitlines())
     ]
 
 
@@ -143,12 +142,24 @@ def self_test() -> None:
         "// cited: source\n1.0",
     )
     failures = (
-        "0.3333333333333333", "0.1_f64", "0.1f32", "1e-7", "2.5e-3",
-        "3.1_41", "1_000.1", "1.1e0", "0.1; // cited:", "0.1; // exact-ok:",
-        "// cited-begin:", "// cited-begin: source\n// cited-end\n0.1",
-        "0.1; // note: cited: x", "// exact-ok-begin:",
-        "// exact-ok-begin: formula\n// exact-ok-end\n0.1", "1..0.1",
-        '"// cited: x"; 0.1', "/* // cited: x */ 0.1",
+        "0.3333333333333333",
+        "0.1_f64",
+        "0.1f32",
+        "1e-7",
+        "2.5e-3",
+        "3.1_41",
+        "1_000.1",
+        "1.1e0",
+        "0.1; // cited:",
+        "0.1; // exact-ok:",
+        "// cited-begin:",
+        "// cited-begin: source\n// cited-end\n0.1",
+        "0.1; // note: cited: x",
+        "// exact-ok-begin:",
+        "// exact-ok-begin: formula\n// exact-ok-end\n0.1",
+        "1..0.1",
+        '"// cited: x"; 0.1',
+        "/* // cited: x */ 0.1",
         'r#"#[cfg(test)]"#;\n0.1',
         "// cited: source\n0.1",
         "/* first\n/* nested */\n*/ 0.1",
