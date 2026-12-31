@@ -74,3 +74,11 @@ After a merge of the base that stops in a joined file or in a `_frame` file: tak
 git), and put the lines that your branch added into your own part. In src/MODULE.rs of your module take the side of your branch.
 
 A Rust test that reads a joined file gets the text at run time from `python3 -I tools/parts.py --show NAME` (`std::process::Command`, `current_dir` `CARGO_MANIFEST_DIR`); it uses no `include_str!` and no `read_to_string` of a joined file, so `cargo test --offline` also passes in a fresh clone.
+
+## Number forms
+
+Each public function with real numbers has the forms `name` (`f64`), `name_f32`, `name_u` (measured numbers) and `name_ratio`
+(integers of 32 and 64 bits and exact ratios). `tools/gen_number_forms.py --write MODULE` writes `name_f32` and `name_ratio` to
+src/generated/ and the list to docs/number-forms/MODULE.tsv. Edit only the columns formula, example and reason of that list. Never
+edit a generated file. When you change a public function, run `--write` for its module, then `--join` when
+docs/number-forms.tsv exists.
