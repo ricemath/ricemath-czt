@@ -63,9 +63,17 @@ fn czt_agrees_with_czt_direct_for_lengths_1_to_70() {
             let mut slow = vec![Complex::ZERO; m];
             czt_direct(&x, start, step, &mut slow).unwrap();
             let scale = x.iter().map(|v| v.re.hypot(v.im)).sum();
-            let limit = budget::limit::<f64>("czt_direct", n, m, scale).min(1e-11);
+            let limit = budget::limit::<f64>("czt", n, m, scale).min(1e-11);
             for (f, s) in fast.iter().zip(&slow) {
-                assert!((f.re - s.re).abs() < limit && (f.im - s.im).abs() < limit);
+                assert!(
+                    (f.re - s.re).abs() < limit && (f.im - s.im).abs() < limit,
+                    "n={}, m={}, re={}, im={}, limit={}",
+                    x.len(),
+                    fast.len(),
+                    (f.re - s.re).abs(),
+                    (f.im - s.im).abs(),
+                    limit
+                );
             }
         }
     }
@@ -83,7 +91,15 @@ fn czt_keeps_the_phase_for_n_4096() {
     let scale = x.iter().map(|v| v.re.hypot(v.im)).sum();
     let limit = budget::limit::<f64>("czt_direct", x.len(), slow.len(), scale).min(1e-9);
     for (f, s) in fast[4093..].iter().zip(&slow) {
-        assert!((f.re - s.re).abs() < limit && (f.im - s.im).abs() < limit);
+        assert!(
+            (f.re - s.re).abs() < limit && (f.im - s.im).abs() < limit,
+            "n={}, m={}, re={}, im={}, limit={}",
+            x.len(),
+            fast.len(),
+            (f.re - s.re).abs(),
+            (f.im - s.im).abs(),
+            limit
+        );
     }
 }
 
