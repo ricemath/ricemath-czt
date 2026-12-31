@@ -28,6 +28,34 @@ No new external input is required to record this recheck verdict.
 | D7.3 | The specs provide no numeric upper bound. Fixed property budgets and fresh-point padding have no proved ordering against every fixture rule. | A justified ordering for every retained test budget. A passing replay or an unrelated citation does not establish it. Do not weaken a check. |
 | D7.10 | C, Python, pure Go and cgo numeric outputs have independent fresh evidence. Other extension tests still use same-library or related-call references. | Independent extension variance and phase references at each remaining boundary listed below. Preserve the distinction between boundary properties and independent mathematics. |
 
+D7.3 evidence for the budget-order repair:
+
+- `tests/budget_order.rs::each_function_and_size_uses_its_fixture_rule`
+  compares both types, rectangular sizes, and scales below one. The rules come
+  from `tests/direct.rs`, `tests/fast.rs`, `tests/spiral.rs`, and `tests/zoom.rs`.
+  The fractional and band value rules follow `spec/frft.yaml`: the CZT rule
+  applies to those functions. This is a test-policy relation, not an algorithm
+  error bound.
+- `tests/budget_order.rs::widened_budget_copy_fails_and_names_the_function`
+  rejects the next larger f64 budget. `tools/sverif/budget_order.mjs` also
+  compiles an unchanged helper copy and a copy with twice the fast multiplier.
+  The first copy must pass. The second must fail and name
+  `copied_czt_property_budget_order`.
+- The transform branch of the fresh replay has no extra input-count padding.
+  It uses the direct, fast, spiral, or zoom rule for the actual input and output
+  lengths. The frequency grid uses `4 epsilon high`, with no unit scale floor.
+  Fixed transform tolerances in `tests/properties.rs` now use checked budgets.
+  Fast/direct and zoom-bin regressions retain their old absolute caps as well.
+- This does not close all of D7.3. `spec/uncertainty.yaml` says `fixture: none`.
+  It gives no fixture rule for component variances or amplitude and phase.
+  Their retained fresh padding and fixed property tolerances still need an
+  operation-count derivation. Statistical spread tests need a separate
+  statistical argument. No transform multiplier proves these bounds.
+- Other retained SVERIF budgets and the extension and binding budgets in the
+  report inventory still need order checks or derivations. This repair does
+  not certify them. No tolerance or fixture was widened. No check was removed.
+  Thus the finding cannot be marked fully repaired by this evidence.
+
 D7.10 retains these named boundaries: Fortran and COBOL shims; Java, C#, R,
 Excel and XLL extensions; Perl extension properties beyond its separate sums;
 Ada extension properties; MATLAB/MEX, Kotlin, PHP, Swift and VB extensions;

@@ -1,0 +1,1 @@
+- Tighten fresh transform and Rust property budgets to checked per-function fixture rules. Keep existing absolute caps. Add order tests and widened-copy negative controls. Record the remaining D7.3 proof gaps.

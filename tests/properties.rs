@@ -50,7 +50,7 @@ fn samples([a, b, c, d]: [f64; 4]) -> Vec<Complex<f64>> {
 
 /// The size of the largest sample part, for an error scale.
 fn scale(x: &[Complex<f64>]) -> f64 {
-    x.iter().map(|v| v.re.abs() + v.im.abs()).sum::<f64>()
+    x.iter().map(|v| v.re.hypot(v.im)).sum::<f64>()
 }
 
 fn within(what: &str, got: Complex<f64>, want: Complex<f64>, bound: f64) {
