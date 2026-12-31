@@ -75,8 +75,6 @@ jobs:
           read -r -a extra <<< "$EXTRA_ARGS"
           cargo test --release --locked -j 2 --workspace --exclude "$CRATE_NAME" --exclude "$WASM_PACKAGE" --lib "${extra[@]}"
           cargo test --release --locked -j 2 -p "$C_LIBRARY_PACKAGE" --test contract --test extensions --test fixtures --test soname "${extra[@]}"
-      - name: Build C library
-        run: cargo build --release --locked -j 2 -p "$C_LIBRARY_PACKAGE"
       - name: C smoke on Linux and macOS
         if: runner.os != 'Windows'
         run: |

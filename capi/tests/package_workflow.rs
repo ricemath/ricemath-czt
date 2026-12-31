@@ -57,6 +57,25 @@ fn given_native_and_alpine_when_read_then_exactly_one_crate_file_is_checked() {
 }
 
 #[test]
+fn given_platform_jobs_when_read_then_c_library_build_precedes_soname_tests() {
+    let text = workflow("platform-tests.yml");
+    for name in ["native", "musl"] {
+        let body = job(&text, name);
+        let build = body.find("cargo build --release --locked -j 2 -p").unwrap();
+        let test = body.find("--test soname").unwrap();
+        assert!(build < test, "{name} builds C library before soname test");
+    }
+    let emulated = job(&text, "emulated");
+    let build = emulated
+        .find("cross build --release --locked -j 2 --target")
+        .unwrap();
+    let test = emulated
+        .find("cross test --release --locked -j 2 --target")
+        .unwrap();
+    assert!(build < test, "emulated builds C library before soname test");
+}
+
+#[test]
 fn given_the_windows_path_when_read_then_it_goes_through_cygpath() {
     assert!(job(&workflow("platform-tests.yml"), "native").contains("cygpath -u"));
 }
