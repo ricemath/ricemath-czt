@@ -146,7 +146,8 @@ func rustPublicFunctions(t *testing.T) []string {
 			body = body[i+2:]
 		}
 		for _, n := range regexp.MustCompile(`[A-Za-z_][A-Za-z0-9_]*`).FindAllString(body, -1) {
-			if !skip[n] {
+			// The tool writes the `_f32` and `_ratio` forms; the Go ports do not name them.
+			if !skip[n] && !strings.HasSuffix(n, "_ratio") && !strings.HasSuffix(n, "_f32") {
 				names = append(names, n)
 			}
 		}
