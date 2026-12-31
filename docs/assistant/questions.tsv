@@ -1,0 +1,20 @@
+how do I get the spectrum of a signal at chosen frequencies quickly	czt
+fast chirp transform with Bluestein	czt
+spectrum of a signal by the plain slow sum	czt_direct
+how long must the work buffer be	czt_scratch_len
+spectrum on a spiral for a decaying signal	czt_spiral
+discrete-time Fourier transform of real samples over a band	dtft_band
+fractional Fourier transform with a step alpha	frft
+go from a spectrum back to the signal	frft_inverse
+zoom into a narrow band of a real signal	zoom_fft
+make the frequency axis for a plot	band_frequencies
+error of the amplitude and phase of a spectrum value	amplitude_phase_u
+inverse FFT	frft_inverse
+linspace of frequencies	band_frequencies
+scratch size	czt_scratch_len
+phase uncertainty in radians	amplitude_phase_u
+spectrum between two frequencies	zoom_fft
+reference spectrum to check a fast transform	czt_direct
+z-transform off the unit circle	czt_spiral
+frequency response of a sampled signal	dtft_band
+magnify a part of the spectrum	zoom_fft
