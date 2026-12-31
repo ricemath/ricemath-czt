@@ -1,4 +1,4 @@
 function	f64	f32	uncertain	ratio	integer	formula	example	reason
 frft	yes	native	yes	rounded	yes		&[Complex::new(1.0, 0.0); 2], 0.5, &mut [Complex::ZERO; 2], &mut [Complex::ZERO; 8]	
 frft_inverse	yes	native	-	-	-			uncertain: to do; ratio: the function takes complex or slice input with no real-number parameter; integer: the function takes complex or slice input with no real-number parameter
-dtft_band	yes	native	yes	rounded	yes		&[1.0, 1.0], 0.0, 0.5, &mut [Complex::ZERO; 2], &mut [Complex::ZERO; 10]	
+dtft_band	yes	native	yes	-	-		&[1.0, 1.0], 0.0, 0.5, &mut [Complex::ZERO; 2], &mut [Complex::ZERO; 10]	ratio: the generic sample type S has no generated form; integer: the generic sample type S has no generated form

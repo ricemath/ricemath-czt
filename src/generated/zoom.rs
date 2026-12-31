@@ -4,19 +4,6 @@
 use super::{Complex};
 use crate::{Error, ExactNumber, number};
 
-/// [`band_frequencies`](super::band_frequencies) with exact numbers: integers and ratios. It rounds each ratio one time to `f64` and gives the result of the plain form.
-///
-/// # Errors
-/// As the plain form, `Invalid` for a ratio with the denominator 0, and `Invalid` for an integer that `f64` cannot hold (it is not rounded).
-pub fn band_frequencies_ratio(
-    low: impl ExactNumber,
-    high: impl ExactNumber,
-    include_high: bool,
-    out: &mut [f64],
-) -> Result<(), Error> {
-    super::band_frequencies(number::real(low, "low")?, number::real(high, "high")?, include_high, out)
-}
-
 /// [`zoom_fft`](super::zoom_fft) with exact numbers: integers and ratios. It rounds each ratio one time to `f64` and gives the result of the plain form.
 /// `work` has a place for each number of the lists.
 ///
@@ -39,14 +26,6 @@ pub fn zoom_fft_ratio(
 #[cfg(test)]
 mod tests {
     use super::*;
-
-    #[test]
-    fn band_frequencies_forms() {
-        let (mut out_f64, mut out_f32) = ([0.0; 3], [0.0; 3]);
-        assert_eq!(band_frequencies_ratio(1_i64, 3_i64, true, &mut out_f64), super::super::band_frequencies(1.0, 3.0, true, &mut out_f64));
-        let big = band_frequencies_ratio(9_007_199_254_740_993_i64, 3_i64, true, &mut out_f64);
-        assert_eq!(big.err(), Some(number::refused("low")));
-    }
 
     #[test]
     fn zoom_fft_forms() {

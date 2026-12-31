@@ -17,20 +17,6 @@ pub fn frft_ratio(
     super::frft(x, number::real(alpha, "alpha")?, out, scratch)
 }
 
-/// [`dtft_band`](super::dtft_band) with exact numbers: integers and ratios. It rounds each ratio one time to `f64` and gives the result of the plain form.
-///
-/// # Errors
-/// As the plain form, `Invalid` for a ratio with the denominator 0, and `Invalid` for an integer that `f64` cannot hold (it is not rounded).
-pub fn dtft_band_ratio(
-    x: &[S],
-    start: impl ExactNumber,
-    step: impl ExactNumber,
-    out: &mut [Complex<f64>],
-    scratch: &mut [Complex<f64>],
-) -> Result<(), Error> {
-    super::dtft_band(x, number::real(start, "start")?, number::real(step, "step")?, out, scratch)
-}
-
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -40,12 +26,5 @@ mod tests {
         assert_eq!(frft_ratio(&[Complex::new(1.0, 0.0); 2], (1, 2), &mut [Complex::ZERO; 2], &mut [Complex::ZERO; 8]), super::super::frft(&[Complex::new(1.0, 0.0); 2], 0.5, &mut [Complex::ZERO; 2], &mut [Complex::ZERO; 8]));
         let big = frft_ratio(&[Complex::new(1.0, 0.0); 2], 9_007_199_254_740_993_i64, &mut [Complex::ZERO; 2], &mut [Complex::ZERO; 8]);
         assert_eq!(big.err(), Some(number::refused("alpha")));
-    }
-
-    #[test]
-    fn dtft_band_forms() {
-        assert_eq!(dtft_band_ratio(&[1.0, 1.0], 0_i64, (1, 2), &mut [Complex::ZERO; 2], &mut [Complex::ZERO; 10]), super::super::dtft_band(&[1.0, 1.0], 0.0, 0.5, &mut [Complex::ZERO; 2], &mut [Complex::ZERO; 10]));
-        let big = dtft_band_ratio(&[1.0, 1.0], 9_007_199_254_740_993_i64, (1, 2), &mut [Complex::ZERO; 2], &mut [Complex::ZERO; 10]);
-        assert_eq!(big.err(), Some(number::refused("start")));
     }
 }
