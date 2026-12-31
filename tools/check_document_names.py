@@ -206,9 +206,14 @@ def name_faults(path: str, text: str, have: dict[str, set[str]]) -> list[str]:
             if path == "docs/excel.md" and fence == "js":
                 fence = "excel"
         elif fence in have:
-            line = re.sub(r"https?://\S+|\[[^\]]*\]\([^)]*\)", "", raw)
-            line = re.sub(r"(?:import|from|package|use|with) [^;]+", "", line)
-            chunks = [line] if in_code else re.findall(r"`([^`]+)`", line)
+            line = re.sub(r"\[([^\]]*)\]\([^)]*\)", r"\1", raw)
+            line = re.sub(r"https?://\S+", "", line)
+            line = re.sub(r"^\s*(?:import|from|package|use|with) [^;]+", "", line)
+            chunks = (
+                [line]
+                if in_code or path.startswith("spec/") or line.startswith("### ")
+                else re.findall(r"`([^`]+)`", line)
+            )
             for chunk in chunks:
                 errors += chunk_faults(path, number, chunk, fence, have)
     return errors

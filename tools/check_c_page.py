@@ -44,10 +44,11 @@ def number_form_checks(body: str) -> str:
         call = line.split(";", 1)[0]
         buffer = "outf" if "_f32(" in call else "out"
         last = "2.0" if "_i64(" in call else "0.0"
+        epsilon = "FLT_EPSILON" if "_f32(" in call else "DBL_EPSILON"
         lines.append(f"if (({call}) != RM_CZT_STATUS_OK) return 1;")
         lines.append(f"if ({buffer}[0].re != 2.0 || {buffer}[0].im != 0.0) return 2;")
-        lines.append(f"if (fabs({buffer}[1].re - {last}) > 8 * DBL_EPSILON) return 3;")
-        lines.append(f"if (fabs({buffer}[1].im) > 8 * DBL_EPSILON) return 4;")
+        lines.append(f"if (fabs({buffer}[1].re - {last}) > 8 * {epsilon}) return 3;")
+        lines.append(f"if (fabs({buffer}[1].im) > 8 * {epsilon}) return 4;")
     return (
         "#include <stdio.h>\n#include <math.h>\n#include <float.h>\n"
         '#include "ricemath_czt.h"\nint main(void) {\n'
@@ -79,7 +80,7 @@ def run(library: Path, code: str, expected: str | None, tmp: Path, index: int) -
         return [f"program {index}: compile fault: {fault}"]
     status, output, fault = execute([str(binary)])
     if status:
-        return [f"program {index}: run fault: {fault}"]
+        return [f"program {index}: run fault (exit {status}): {fault}"]
     if expected is None:
         return [f"program {index}: no output block"]
     if output != expected:
