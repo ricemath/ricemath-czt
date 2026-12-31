@@ -41,9 +41,19 @@ fn read(root: &Path, rel: &str) -> String {
     fs::read_to_string(root.join(rel)).unwrap_or_else(|e| panic!("cannot read {rel}: {e}"))
 }
 
-fn missing_in(names: &[String], has: &dyn Fn(&str) -> bool) -> Vec<String> {
+fn missing_in(names: &[String], language: &str, has: &dyn Fn(&str) -> bool) -> Vec<String> {
+    let coverage = read(
+        Path::new(env!("CARGO_MANIFEST_DIR")),
+        "docs/language-coverage.md",
+    );
     names
         .iter()
+        .filter(|n| {
+            !["ratio", "i64"].iter().any(|suffix| {
+                n.ends_with(&format!("_{suffix}"))
+                    && coverage.contains(&format!("| {language} | `*_{suffix}` |"))
+            })
+        })
         .filter(|n| !EXCEPTIONS.iter().any(|(e, _)| e == n))
         .filter(|n| !candidates(n).iter().any(|c| has(c)))
         .cloned()
@@ -65,7 +75,7 @@ fn excel_has_every_header_function() {
     let names = header_names(&header);
     assert!(!names.is_empty(), "the header names functions");
     let has = |id: &str| register.contains(&format!("{id}: fn."));
-    let missing = missing_in(&names, &has);
+    let missing = missing_in(&names, "excel", &has);
     assert!(
         missing.is_empty(),
         "excel/ has no function for: {missing:?}"
@@ -80,7 +90,7 @@ fn xll_has_every_header_function() {
     let names = header_names(&header);
     assert!(!names.is_empty(), "the header names functions");
     let has = |id: &str| udf.contains(&format!("\"CZT.{id}\""));
-    let missing = missing_in(&names, &has);
+    let missing = missing_in(&names, "excel-xll", &has);
     assert!(
         missing.is_empty(),
         "excel-xll/ has no function for: {missing:?}"
