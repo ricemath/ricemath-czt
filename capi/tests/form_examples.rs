@@ -14,21 +14,20 @@ fn frft_f32_index_example() {
         Ok(())
     );
     // SAFETY: live, disjoint arrays have their exact lengths.
-    assert_eq!(
-        unsafe {
-            rm_czt_frft_f32(
-                x.as_ptr(),
-                x.len(),
-                0.5,
-                out.as_mut_ptr(),
-                out.len(),
-                scratch.as_mut_ptr(),
-                scratch.len(),
-                null_mut(),
-            )
-        },
-        STATUS_OK
-    );
+    // SAFETY: live, disjoint arrays have their exact lengths.
+    let status = unsafe {
+        rm_czt_frft_f32(
+            x.as_ptr(),
+            x.len(),
+            0.5,
+            out.as_mut_ptr(),
+            out.len(),
+            scratch.as_mut_ptr(),
+            scratch.len(),
+            null_mut(),
+        )
+    };
+    assert_eq!(status, STATUS_OK);
     assert_eq!(out, expected);
 }
 #[test]
@@ -37,23 +36,22 @@ fn frft_f32_invalid_2() {
     let mut out = [Complex::ZERO; 2];
     let mut scratch = [Complex::ZERO; 8];
     let expected = out;
-    for bad in [f32::INFINITY] {
+    for bad in [f32::INFINITY, f32::NEG_INFINITY] {
         // SAFETY: live, disjoint arrays have their exact lengths.
-        assert_eq!(
-            unsafe {
-                rm_czt_frft_f32(
-                    x.as_ptr(),
-                    x.len(),
-                    bad,
-                    out.as_mut_ptr(),
-                    out.len(),
-                    scratch.as_mut_ptr(),
-                    scratch.len(),
-                    null_mut(),
-                )
-            },
-            STATUS_INVALID_INPUT
-        );
+        // SAFETY: live, disjoint arrays have their exact lengths.
+        let status = unsafe {
+            rm_czt_frft_f32(
+                x.as_ptr(),
+                x.len(),
+                bad,
+                out.as_mut_ptr(),
+                out.len(),
+                scratch.as_mut_ptr(),
+                scratch.len(),
+                null_mut(),
+            )
+        };
+        assert_eq!(status, STATUS_INVALID_INPUT);
         assert_eq!(out, expected);
     }
 }
@@ -64,37 +62,35 @@ fn frft_ratio_index_example() {
     let mut scratch = [Complex::ZERO; 8];
     let mut expected = out;
     // SAFETY: live, disjoint arrays have their exact lengths.
-    assert_eq!(
-        unsafe {
-            rm_czt_frft(
-                x.as_ptr(),
-                x.len(),
-                0.5,
-                expected.as_mut_ptr(),
-                out.len(),
-                scratch.as_mut_ptr(),
-                scratch.len(),
-                null_mut(),
-            )
-        },
-        STATUS_OK
-    );
     // SAFETY: live, disjoint arrays have their exact lengths.
-    assert_eq!(
-        unsafe {
-            rm_czt_frft_ratio(
-                x.as_ptr(),
-                x.len(),
-                Ratio { num: 1, den: 2 },
-                out.as_mut_ptr(),
-                out.len(),
-                scratch.as_mut_ptr(),
-                scratch.len(),
-                null_mut(),
-            )
-        },
-        STATUS_OK
-    );
+    let status = unsafe {
+        rm_czt_frft(
+            x.as_ptr(),
+            x.len(),
+            0.5,
+            expected.as_mut_ptr(),
+            out.len(),
+            scratch.as_mut_ptr(),
+            scratch.len(),
+            null_mut(),
+        )
+    };
+    assert_eq!(status, STATUS_OK);
+    // SAFETY: live, disjoint arrays have their exact lengths.
+    // SAFETY: live, disjoint arrays have their exact lengths.
+    let status = unsafe {
+        rm_czt_frft_ratio(
+            x.as_ptr(),
+            x.len(),
+            Ratio { num: 1, den: 2 },
+            out.as_mut_ptr(),
+            out.len(),
+            scratch.as_mut_ptr(),
+            scratch.len(),
+            null_mut(),
+        )
+    };
+    assert_eq!(status, STATUS_OK);
     assert_eq!(out, expected);
 }
 #[test]
@@ -119,21 +115,20 @@ fn frft_ratio_invalid_2() {
         },
     ] {
         // SAFETY: live, disjoint arrays have their exact lengths.
-        assert_eq!(
-            unsafe {
-                rm_czt_frft_ratio(
-                    x.as_ptr(),
-                    x.len(),
-                    bad,
-                    out.as_mut_ptr(),
-                    out.len(),
-                    scratch.as_mut_ptr(),
-                    scratch.len(),
-                    null_mut(),
-                )
-            },
-            STATUS_INVALID_INPUT
-        );
+        // SAFETY: live, disjoint arrays have their exact lengths.
+        let status = unsafe {
+            rm_czt_frft_ratio(
+                x.as_ptr(),
+                x.len(),
+                bad,
+                out.as_mut_ptr(),
+                out.len(),
+                scratch.as_mut_ptr(),
+                scratch.len(),
+                null_mut(),
+            )
+        };
+        assert_eq!(status, STATUS_INVALID_INPUT);
         assert_eq!(out, expected);
     }
 }
@@ -144,37 +139,35 @@ fn frft_i64_index_example() {
     let mut scratch = [Complex::ZERO; 8];
     let mut expected = out;
     // SAFETY: live, disjoint arrays have their exact lengths.
-    assert_eq!(
-        unsafe {
-            rm_czt_frft(
-                x.as_ptr(),
-                x.len(),
-                0.0,
-                expected.as_mut_ptr(),
-                out.len(),
-                scratch.as_mut_ptr(),
-                scratch.len(),
-                null_mut(),
-            )
-        },
-        STATUS_OK
-    );
     // SAFETY: live, disjoint arrays have their exact lengths.
-    assert_eq!(
-        unsafe {
-            rm_czt_frft_i64(
-                x.as_ptr(),
-                x.len(),
-                0,
-                out.as_mut_ptr(),
-                out.len(),
-                scratch.as_mut_ptr(),
-                scratch.len(),
-                null_mut(),
-            )
-        },
-        STATUS_OK
-    );
+    let status = unsafe {
+        rm_czt_frft(
+            x.as_ptr(),
+            x.len(),
+            0.0,
+            expected.as_mut_ptr(),
+            out.len(),
+            scratch.as_mut_ptr(),
+            scratch.len(),
+            null_mut(),
+        )
+    };
+    assert_eq!(status, STATUS_OK);
+    // SAFETY: live, disjoint arrays have their exact lengths.
+    // SAFETY: live, disjoint arrays have their exact lengths.
+    let status = unsafe {
+        rm_czt_frft_i64(
+            x.as_ptr(),
+            x.len(),
+            0,
+            out.as_mut_ptr(),
+            out.len(),
+            scratch.as_mut_ptr(),
+            scratch.len(),
+            null_mut(),
+        )
+    };
+    assert_eq!(status, STATUS_OK);
     assert_eq!(out, expected);
 }
 #[test]
@@ -185,21 +178,20 @@ fn frft_i64_invalid_2() {
     let expected = out;
     for bad in [9_007_199_254_740_993_i64, -9_007_199_254_740_993_i64] {
         // SAFETY: live, disjoint arrays have their exact lengths.
-        assert_eq!(
-            unsafe {
-                rm_czt_frft_i64(
-                    x.as_ptr(),
-                    x.len(),
-                    bad,
-                    out.as_mut_ptr(),
-                    out.len(),
-                    scratch.as_mut_ptr(),
-                    scratch.len(),
-                    null_mut(),
-                )
-            },
-            STATUS_INVALID_INPUT
-        );
+        // SAFETY: live, disjoint arrays have their exact lengths.
+        let status = unsafe {
+            rm_czt_frft_i64(
+                x.as_ptr(),
+                x.len(),
+                bad,
+                out.as_mut_ptr(),
+                out.len(),
+                scratch.as_mut_ptr(),
+                scratch.len(),
+                null_mut(),
+            )
+        };
+        assert_eq!(status, STATUS_INVALID_INPUT);
         assert_eq!(out, expected);
     }
 }
@@ -214,22 +206,21 @@ fn dtft_band_real_f32_index_example() {
         Ok(())
     );
     // SAFETY: live, disjoint arrays have their exact lengths.
-    assert_eq!(
-        unsafe {
-            rm_czt_dtft_band_real_f32(
-                x.as_ptr(),
-                x.len(),
-                0.0,
-                0.5,
-                out.as_mut_ptr(),
-                out.len(),
-                scratch.as_mut_ptr(),
-                scratch.len(),
-                null_mut(),
-            )
-        },
-        STATUS_OK
-    );
+    // SAFETY: live, disjoint arrays have their exact lengths.
+    let status = unsafe {
+        rm_czt_dtft_band_real_f32(
+            x.as_ptr(),
+            x.len(),
+            0.0,
+            0.5,
+            out.as_mut_ptr(),
+            out.len(),
+            scratch.as_mut_ptr(),
+            scratch.len(),
+            null_mut(),
+        )
+    };
+    assert_eq!(status, STATUS_OK);
     assert_eq!(out, expected);
 }
 #[test]
@@ -238,24 +229,23 @@ fn dtft_band_real_f32_invalid_2() {
     let mut out = [Complex::ZERO; 2];
     let mut scratch = [Complex::ZERO; 10];
     let expected = out;
-    for bad in [f32::INFINITY] {
+    for bad in [f32::INFINITY, f32::NEG_INFINITY] {
         // SAFETY: live, disjoint arrays have their exact lengths.
-        assert_eq!(
-            unsafe {
-                rm_czt_dtft_band_real_f32(
-                    x.as_ptr(),
-                    x.len(),
-                    bad,
-                    0.5,
-                    out.as_mut_ptr(),
-                    out.len(),
-                    scratch.as_mut_ptr(),
-                    scratch.len(),
-                    null_mut(),
-                )
-            },
-            STATUS_INVALID_INPUT
-        );
+        // SAFETY: live, disjoint arrays have their exact lengths.
+        let status = unsafe {
+            rm_czt_dtft_band_real_f32(
+                x.as_ptr(),
+                x.len(),
+                bad,
+                0.5,
+                out.as_mut_ptr(),
+                out.len(),
+                scratch.as_mut_ptr(),
+                scratch.len(),
+                null_mut(),
+            )
+        };
+        assert_eq!(status, STATUS_INVALID_INPUT);
         assert_eq!(out, expected);
     }
 }
@@ -265,24 +255,23 @@ fn dtft_band_real_f32_invalid_3() {
     let mut out = [Complex::ZERO; 2];
     let mut scratch = [Complex::ZERO; 10];
     let expected = out;
-    for bad in [f32::INFINITY] {
+    for bad in [f32::INFINITY, f32::NEG_INFINITY] {
         // SAFETY: live, disjoint arrays have their exact lengths.
-        assert_eq!(
-            unsafe {
-                rm_czt_dtft_band_real_f32(
-                    x.as_ptr(),
-                    x.len(),
-                    0.0,
-                    bad,
-                    out.as_mut_ptr(),
-                    out.len(),
-                    scratch.as_mut_ptr(),
-                    scratch.len(),
-                    null_mut(),
-                )
-            },
-            STATUS_INVALID_INPUT
-        );
+        // SAFETY: live, disjoint arrays have their exact lengths.
+        let status = unsafe {
+            rm_czt_dtft_band_real_f32(
+                x.as_ptr(),
+                x.len(),
+                0.0,
+                bad,
+                out.as_mut_ptr(),
+                out.len(),
+                scratch.as_mut_ptr(),
+                scratch.len(),
+                null_mut(),
+            )
+        };
+        assert_eq!(status, STATUS_INVALID_INPUT);
         assert_eq!(out, expected);
     }
 }
@@ -296,20 +285,19 @@ fn czt_direct_f32_index_example() {
         Ok(())
     );
     // SAFETY: live, disjoint arrays have their exact lengths.
-    assert_eq!(
-        unsafe {
-            rm_czt_czt_direct_f32(
-                x.as_ptr(),
-                x.len(),
-                0.0,
-                0.5,
-                out.as_mut_ptr(),
-                out.len(),
-                null_mut(),
-            )
-        },
-        STATUS_OK
-    );
+    // SAFETY: live, disjoint arrays have their exact lengths.
+    let status = unsafe {
+        rm_czt_czt_direct_f32(
+            x.as_ptr(),
+            x.len(),
+            0.0,
+            0.5,
+            out.as_mut_ptr(),
+            out.len(),
+            null_mut(),
+        )
+    };
+    assert_eq!(status, STATUS_OK);
     assert_eq!(out, expected);
 }
 #[test]
@@ -317,22 +305,21 @@ fn czt_direct_f32_invalid_2() {
     let x = [Complex::new(1.0, 0.0); 2];
     let mut out = [Complex::ZERO; 2];
     let expected = out;
-    for bad in [f32::INFINITY] {
+    for bad in [f32::INFINITY, f32::NEG_INFINITY] {
         // SAFETY: live, disjoint arrays have their exact lengths.
-        assert_eq!(
-            unsafe {
-                rm_czt_czt_direct_f32(
-                    x.as_ptr(),
-                    x.len(),
-                    bad,
-                    0.5,
-                    out.as_mut_ptr(),
-                    out.len(),
-                    null_mut(),
-                )
-            },
-            STATUS_INVALID_INPUT
-        );
+        // SAFETY: live, disjoint arrays have their exact lengths.
+        let status = unsafe {
+            rm_czt_czt_direct_f32(
+                x.as_ptr(),
+                x.len(),
+                bad,
+                0.5,
+                out.as_mut_ptr(),
+                out.len(),
+                null_mut(),
+            )
+        };
+        assert_eq!(status, STATUS_INVALID_INPUT);
         assert_eq!(out, expected);
     }
 }
@@ -341,22 +328,21 @@ fn czt_direct_f32_invalid_3() {
     let x = [Complex::new(1.0, 0.0); 2];
     let mut out = [Complex::ZERO; 2];
     let expected = out;
-    for bad in [f32::INFINITY] {
+    for bad in [f32::INFINITY, f32::NEG_INFINITY] {
         // SAFETY: live, disjoint arrays have their exact lengths.
-        assert_eq!(
-            unsafe {
-                rm_czt_czt_direct_f32(
-                    x.as_ptr(),
-                    x.len(),
-                    0.0,
-                    bad,
-                    out.as_mut_ptr(),
-                    out.len(),
-                    null_mut(),
-                )
-            },
-            STATUS_INVALID_INPUT
-        );
+        // SAFETY: live, disjoint arrays have their exact lengths.
+        let status = unsafe {
+            rm_czt_czt_direct_f32(
+                x.as_ptr(),
+                x.len(),
+                0.0,
+                bad,
+                out.as_mut_ptr(),
+                out.len(),
+                null_mut(),
+            )
+        };
+        assert_eq!(status, STATUS_INVALID_INPUT);
         assert_eq!(out, expected);
     }
 }
@@ -366,35 +352,33 @@ fn czt_direct_ratio_index_example() {
     let mut out = [Complex::ZERO; 2];
     let mut expected = out;
     // SAFETY: live, disjoint arrays have their exact lengths.
-    assert_eq!(
-        unsafe {
-            rm_czt_czt_direct(
-                x.as_ptr(),
-                x.len(),
-                0.0,
-                0.5,
-                expected.as_mut_ptr(),
-                out.len(),
-                null_mut(),
-            )
-        },
-        STATUS_OK
-    );
     // SAFETY: live, disjoint arrays have their exact lengths.
-    assert_eq!(
-        unsafe {
-            rm_czt_czt_direct_ratio(
-                x.as_ptr(),
-                x.len(),
-                Ratio { num: 0, den: 1 },
-                Ratio { num: 1, den: 2 },
-                out.as_mut_ptr(),
-                out.len(),
-                null_mut(),
-            )
-        },
-        STATUS_OK
-    );
+    let status = unsafe {
+        rm_czt_czt_direct(
+            x.as_ptr(),
+            x.len(),
+            0.0,
+            0.5,
+            expected.as_mut_ptr(),
+            out.len(),
+            null_mut(),
+        )
+    };
+    assert_eq!(status, STATUS_OK);
+    // SAFETY: live, disjoint arrays have their exact lengths.
+    // SAFETY: live, disjoint arrays have their exact lengths.
+    let status = unsafe {
+        rm_czt_czt_direct_ratio(
+            x.as_ptr(),
+            x.len(),
+            Ratio { num: 0, den: 1 },
+            Ratio { num: 1, den: 2 },
+            out.as_mut_ptr(),
+            out.len(),
+            null_mut(),
+        )
+    };
+    assert_eq!(status, STATUS_OK);
     assert_eq!(out, expected);
 }
 #[test]
@@ -418,20 +402,19 @@ fn czt_direct_ratio_invalid_2() {
         },
     ] {
         // SAFETY: live, disjoint arrays have their exact lengths.
-        assert_eq!(
-            unsafe {
-                rm_czt_czt_direct_ratio(
-                    x.as_ptr(),
-                    x.len(),
-                    bad,
-                    Ratio { num: 1, den: 2 },
-                    out.as_mut_ptr(),
-                    out.len(),
-                    null_mut(),
-                )
-            },
-            STATUS_INVALID_INPUT
-        );
+        // SAFETY: live, disjoint arrays have their exact lengths.
+        let status = unsafe {
+            rm_czt_czt_direct_ratio(
+                x.as_ptr(),
+                x.len(),
+                bad,
+                Ratio { num: 1, den: 2 },
+                out.as_mut_ptr(),
+                out.len(),
+                null_mut(),
+            )
+        };
+        assert_eq!(status, STATUS_INVALID_INPUT);
         assert_eq!(out, expected);
     }
 }
@@ -456,20 +439,19 @@ fn czt_direct_ratio_invalid_3() {
         },
     ] {
         // SAFETY: live, disjoint arrays have their exact lengths.
-        assert_eq!(
-            unsafe {
-                rm_czt_czt_direct_ratio(
-                    x.as_ptr(),
-                    x.len(),
-                    Ratio { num: 0, den: 1 },
-                    bad,
-                    out.as_mut_ptr(),
-                    out.len(),
-                    null_mut(),
-                )
-            },
-            STATUS_INVALID_INPUT
-        );
+        // SAFETY: live, disjoint arrays have their exact lengths.
+        let status = unsafe {
+            rm_czt_czt_direct_ratio(
+                x.as_ptr(),
+                x.len(),
+                Ratio { num: 0, den: 1 },
+                bad,
+                out.as_mut_ptr(),
+                out.len(),
+                null_mut(),
+            )
+        };
+        assert_eq!(status, STATUS_INVALID_INPUT);
         assert_eq!(out, expected);
     }
 }
@@ -479,35 +461,33 @@ fn czt_direct_i64_index_example() {
     let mut out = [Complex::ZERO; 2];
     let mut expected = out;
     // SAFETY: live, disjoint arrays have their exact lengths.
-    assert_eq!(
-        unsafe {
-            rm_czt_czt_direct(
-                x.as_ptr(),
-                x.len(),
-                0.0,
-                0.0,
-                expected.as_mut_ptr(),
-                out.len(),
-                null_mut(),
-            )
-        },
-        STATUS_OK
-    );
     // SAFETY: live, disjoint arrays have their exact lengths.
-    assert_eq!(
-        unsafe {
-            rm_czt_czt_direct_i64(
-                x.as_ptr(),
-                x.len(),
-                0,
-                0,
-                out.as_mut_ptr(),
-                out.len(),
-                null_mut(),
-            )
-        },
-        STATUS_OK
-    );
+    let status = unsafe {
+        rm_czt_czt_direct(
+            x.as_ptr(),
+            x.len(),
+            0.0,
+            0.0,
+            expected.as_mut_ptr(),
+            out.len(),
+            null_mut(),
+        )
+    };
+    assert_eq!(status, STATUS_OK);
+    // SAFETY: live, disjoint arrays have their exact lengths.
+    // SAFETY: live, disjoint arrays have their exact lengths.
+    let status = unsafe {
+        rm_czt_czt_direct_i64(
+            x.as_ptr(),
+            x.len(),
+            0,
+            0,
+            out.as_mut_ptr(),
+            out.len(),
+            null_mut(),
+        )
+    };
+    assert_eq!(status, STATUS_OK);
     assert_eq!(out, expected);
 }
 #[test]
@@ -517,20 +497,19 @@ fn czt_direct_i64_invalid_2() {
     let expected = out;
     for bad in [9_007_199_254_740_993_i64, -9_007_199_254_740_993_i64] {
         // SAFETY: live, disjoint arrays have their exact lengths.
-        assert_eq!(
-            unsafe {
-                rm_czt_czt_direct_i64(
-                    x.as_ptr(),
-                    x.len(),
-                    bad,
-                    0,
-                    out.as_mut_ptr(),
-                    out.len(),
-                    null_mut(),
-                )
-            },
-            STATUS_INVALID_INPUT
-        );
+        // SAFETY: live, disjoint arrays have their exact lengths.
+        let status = unsafe {
+            rm_czt_czt_direct_i64(
+                x.as_ptr(),
+                x.len(),
+                bad,
+                0,
+                out.as_mut_ptr(),
+                out.len(),
+                null_mut(),
+            )
+        };
+        assert_eq!(status, STATUS_INVALID_INPUT);
         assert_eq!(out, expected);
     }
 }
@@ -541,20 +520,19 @@ fn czt_direct_i64_invalid_3() {
     let expected = out;
     for bad in [9_007_199_254_740_993_i64, -9_007_199_254_740_993_i64] {
         // SAFETY: live, disjoint arrays have their exact lengths.
-        assert_eq!(
-            unsafe {
-                rm_czt_czt_direct_i64(
-                    x.as_ptr(),
-                    x.len(),
-                    0,
-                    bad,
-                    out.as_mut_ptr(),
-                    out.len(),
-                    null_mut(),
-                )
-            },
-            STATUS_INVALID_INPUT
-        );
+        // SAFETY: live, disjoint arrays have their exact lengths.
+        let status = unsafe {
+            rm_czt_czt_direct_i64(
+                x.as_ptr(),
+                x.len(),
+                0,
+                bad,
+                out.as_mut_ptr(),
+                out.len(),
+                null_mut(),
+            )
+        };
+        assert_eq!(status, STATUS_INVALID_INPUT);
         assert_eq!(out, expected);
     }
 }
@@ -569,22 +547,21 @@ fn czt_f32_index_example() {
         Ok(())
     );
     // SAFETY: live, disjoint arrays have their exact lengths.
-    assert_eq!(
-        unsafe {
-            rm_czt_czt_f32(
-                x.as_ptr(),
-                x.len(),
-                0.0,
-                0.5,
-                out.as_mut_ptr(),
-                out.len(),
-                scratch.as_mut_ptr(),
-                scratch.len(),
-                null_mut(),
-            )
-        },
-        STATUS_OK
-    );
+    // SAFETY: live, disjoint arrays have their exact lengths.
+    let status = unsafe {
+        rm_czt_czt_f32(
+            x.as_ptr(),
+            x.len(),
+            0.0,
+            0.5,
+            out.as_mut_ptr(),
+            out.len(),
+            scratch.as_mut_ptr(),
+            scratch.len(),
+            null_mut(),
+        )
+    };
+    assert_eq!(status, STATUS_OK);
     assert_eq!(out, expected);
 }
 #[test]
@@ -593,24 +570,23 @@ fn czt_f32_invalid_2() {
     let mut out = [Complex::ZERO; 2];
     let mut scratch = [Complex::ZERO; 8];
     let expected = out;
-    for bad in [f32::INFINITY] {
+    for bad in [f32::INFINITY, f32::NEG_INFINITY] {
         // SAFETY: live, disjoint arrays have their exact lengths.
-        assert_eq!(
-            unsafe {
-                rm_czt_czt_f32(
-                    x.as_ptr(),
-                    x.len(),
-                    bad,
-                    0.5,
-                    out.as_mut_ptr(),
-                    out.len(),
-                    scratch.as_mut_ptr(),
-                    scratch.len(),
-                    null_mut(),
-                )
-            },
-            STATUS_INVALID_INPUT
-        );
+        // SAFETY: live, disjoint arrays have their exact lengths.
+        let status = unsafe {
+            rm_czt_czt_f32(
+                x.as_ptr(),
+                x.len(),
+                bad,
+                0.5,
+                out.as_mut_ptr(),
+                out.len(),
+                scratch.as_mut_ptr(),
+                scratch.len(),
+                null_mut(),
+            )
+        };
+        assert_eq!(status, STATUS_INVALID_INPUT);
         assert_eq!(out, expected);
     }
 }
@@ -620,24 +596,23 @@ fn czt_f32_invalid_3() {
     let mut out = [Complex::ZERO; 2];
     let mut scratch = [Complex::ZERO; 8];
     let expected = out;
-    for bad in [f32::INFINITY] {
+    for bad in [f32::INFINITY, f32::NEG_INFINITY] {
         // SAFETY: live, disjoint arrays have their exact lengths.
-        assert_eq!(
-            unsafe {
-                rm_czt_czt_f32(
-                    x.as_ptr(),
-                    x.len(),
-                    0.0,
-                    bad,
-                    out.as_mut_ptr(),
-                    out.len(),
-                    scratch.as_mut_ptr(),
-                    scratch.len(),
-                    null_mut(),
-                )
-            },
-            STATUS_INVALID_INPUT
-        );
+        // SAFETY: live, disjoint arrays have their exact lengths.
+        let status = unsafe {
+            rm_czt_czt_f32(
+                x.as_ptr(),
+                x.len(),
+                0.0,
+                bad,
+                out.as_mut_ptr(),
+                out.len(),
+                scratch.as_mut_ptr(),
+                scratch.len(),
+                null_mut(),
+            )
+        };
+        assert_eq!(status, STATUS_INVALID_INPUT);
         assert_eq!(out, expected);
     }
 }
@@ -648,39 +623,37 @@ fn czt_ratio_index_example() {
     let mut scratch = [Complex::ZERO; 8];
     let mut expected = out;
     // SAFETY: live, disjoint arrays have their exact lengths.
-    assert_eq!(
-        unsafe {
-            rm_czt_czt(
-                x.as_ptr(),
-                x.len(),
-                0.0,
-                0.5,
-                expected.as_mut_ptr(),
-                out.len(),
-                scratch.as_mut_ptr(),
-                scratch.len(),
-                null_mut(),
-            )
-        },
-        STATUS_OK
-    );
     // SAFETY: live, disjoint arrays have their exact lengths.
-    assert_eq!(
-        unsafe {
-            rm_czt_czt_ratio(
-                x.as_ptr(),
-                x.len(),
-                Ratio { num: 0, den: 1 },
-                Ratio { num: 1, den: 2 },
-                out.as_mut_ptr(),
-                out.len(),
-                scratch.as_mut_ptr(),
-                scratch.len(),
-                null_mut(),
-            )
-        },
-        STATUS_OK
-    );
+    let status = unsafe {
+        rm_czt_czt(
+            x.as_ptr(),
+            x.len(),
+            0.0,
+            0.5,
+            expected.as_mut_ptr(),
+            out.len(),
+            scratch.as_mut_ptr(),
+            scratch.len(),
+            null_mut(),
+        )
+    };
+    assert_eq!(status, STATUS_OK);
+    // SAFETY: live, disjoint arrays have their exact lengths.
+    // SAFETY: live, disjoint arrays have their exact lengths.
+    let status = unsafe {
+        rm_czt_czt_ratio(
+            x.as_ptr(),
+            x.len(),
+            Ratio { num: 0, den: 1 },
+            Ratio { num: 1, den: 2 },
+            out.as_mut_ptr(),
+            out.len(),
+            scratch.as_mut_ptr(),
+            scratch.len(),
+            null_mut(),
+        )
+    };
+    assert_eq!(status, STATUS_OK);
     assert_eq!(out, expected);
 }
 #[test]
@@ -705,22 +678,21 @@ fn czt_ratio_invalid_2() {
         },
     ] {
         // SAFETY: live, disjoint arrays have their exact lengths.
-        assert_eq!(
-            unsafe {
-                rm_czt_czt_ratio(
-                    x.as_ptr(),
-                    x.len(),
-                    bad,
-                    Ratio { num: 1, den: 2 },
-                    out.as_mut_ptr(),
-                    out.len(),
-                    scratch.as_mut_ptr(),
-                    scratch.len(),
-                    null_mut(),
-                )
-            },
-            STATUS_INVALID_INPUT
-        );
+        // SAFETY: live, disjoint arrays have their exact lengths.
+        let status = unsafe {
+            rm_czt_czt_ratio(
+                x.as_ptr(),
+                x.len(),
+                bad,
+                Ratio { num: 1, den: 2 },
+                out.as_mut_ptr(),
+                out.len(),
+                scratch.as_mut_ptr(),
+                scratch.len(),
+                null_mut(),
+            )
+        };
+        assert_eq!(status, STATUS_INVALID_INPUT);
         assert_eq!(out, expected);
     }
 }
@@ -746,22 +718,21 @@ fn czt_ratio_invalid_3() {
         },
     ] {
         // SAFETY: live, disjoint arrays have their exact lengths.
-        assert_eq!(
-            unsafe {
-                rm_czt_czt_ratio(
-                    x.as_ptr(),
-                    x.len(),
-                    Ratio { num: 0, den: 1 },
-                    bad,
-                    out.as_mut_ptr(),
-                    out.len(),
-                    scratch.as_mut_ptr(),
-                    scratch.len(),
-                    null_mut(),
-                )
-            },
-            STATUS_INVALID_INPUT
-        );
+        // SAFETY: live, disjoint arrays have their exact lengths.
+        let status = unsafe {
+            rm_czt_czt_ratio(
+                x.as_ptr(),
+                x.len(),
+                Ratio { num: 0, den: 1 },
+                bad,
+                out.as_mut_ptr(),
+                out.len(),
+                scratch.as_mut_ptr(),
+                scratch.len(),
+                null_mut(),
+            )
+        };
+        assert_eq!(status, STATUS_INVALID_INPUT);
         assert_eq!(out, expected);
     }
 }
@@ -772,39 +743,37 @@ fn czt_i64_index_example() {
     let mut scratch = [Complex::ZERO; 8];
     let mut expected = out;
     // SAFETY: live, disjoint arrays have their exact lengths.
-    assert_eq!(
-        unsafe {
-            rm_czt_czt(
-                x.as_ptr(),
-                x.len(),
-                0.0,
-                0.0,
-                expected.as_mut_ptr(),
-                out.len(),
-                scratch.as_mut_ptr(),
-                scratch.len(),
-                null_mut(),
-            )
-        },
-        STATUS_OK
-    );
     // SAFETY: live, disjoint arrays have their exact lengths.
-    assert_eq!(
-        unsafe {
-            rm_czt_czt_i64(
-                x.as_ptr(),
-                x.len(),
-                0,
-                0,
-                out.as_mut_ptr(),
-                out.len(),
-                scratch.as_mut_ptr(),
-                scratch.len(),
-                null_mut(),
-            )
-        },
-        STATUS_OK
-    );
+    let status = unsafe {
+        rm_czt_czt(
+            x.as_ptr(),
+            x.len(),
+            0.0,
+            0.0,
+            expected.as_mut_ptr(),
+            out.len(),
+            scratch.as_mut_ptr(),
+            scratch.len(),
+            null_mut(),
+        )
+    };
+    assert_eq!(status, STATUS_OK);
+    // SAFETY: live, disjoint arrays have their exact lengths.
+    // SAFETY: live, disjoint arrays have their exact lengths.
+    let status = unsafe {
+        rm_czt_czt_i64(
+            x.as_ptr(),
+            x.len(),
+            0,
+            0,
+            out.as_mut_ptr(),
+            out.len(),
+            scratch.as_mut_ptr(),
+            scratch.len(),
+            null_mut(),
+        )
+    };
+    assert_eq!(status, STATUS_OK);
     assert_eq!(out, expected);
 }
 #[test]
@@ -815,22 +784,21 @@ fn czt_i64_invalid_2() {
     let expected = out;
     for bad in [9_007_199_254_740_993_i64, -9_007_199_254_740_993_i64] {
         // SAFETY: live, disjoint arrays have their exact lengths.
-        assert_eq!(
-            unsafe {
-                rm_czt_czt_i64(
-                    x.as_ptr(),
-                    x.len(),
-                    bad,
-                    0,
-                    out.as_mut_ptr(),
-                    out.len(),
-                    scratch.as_mut_ptr(),
-                    scratch.len(),
-                    null_mut(),
-                )
-            },
-            STATUS_INVALID_INPUT
-        );
+        // SAFETY: live, disjoint arrays have their exact lengths.
+        let status = unsafe {
+            rm_czt_czt_i64(
+                x.as_ptr(),
+                x.len(),
+                bad,
+                0,
+                out.as_mut_ptr(),
+                out.len(),
+                scratch.as_mut_ptr(),
+                scratch.len(),
+                null_mut(),
+            )
+        };
+        assert_eq!(status, STATUS_INVALID_INPUT);
         assert_eq!(out, expected);
     }
 }
@@ -842,22 +810,21 @@ fn czt_i64_invalid_3() {
     let expected = out;
     for bad in [9_007_199_254_740_993_i64, -9_007_199_254_740_993_i64] {
         // SAFETY: live, disjoint arrays have their exact lengths.
-        assert_eq!(
-            unsafe {
-                rm_czt_czt_i64(
-                    x.as_ptr(),
-                    x.len(),
-                    0,
-                    bad,
-                    out.as_mut_ptr(),
-                    out.len(),
-                    scratch.as_mut_ptr(),
-                    scratch.len(),
-                    null_mut(),
-                )
-            },
-            STATUS_INVALID_INPUT
-        );
+        // SAFETY: live, disjoint arrays have their exact lengths.
+        let status = unsafe {
+            rm_czt_czt_i64(
+                x.as_ptr(),
+                x.len(),
+                0,
+                bad,
+                out.as_mut_ptr(),
+                out.len(),
+                scratch.as_mut_ptr(),
+                scratch.len(),
+                null_mut(),
+            )
+        };
+        assert_eq!(status, STATUS_INVALID_INPUT);
         assert_eq!(out, expected);
     }
 }
@@ -872,23 +839,22 @@ fn czt_batch_f32_index_example() {
         Ok(())
     );
     // SAFETY: live, disjoint arrays have their exact lengths.
-    assert_eq!(
-        unsafe {
-            rm_czt_czt_batch_f32(
-                x.as_ptr(),
-                x.len(),
-                2,
-                0.0,
-                0.5,
-                out.as_mut_ptr(),
-                out.len(),
-                scratch.as_mut_ptr(),
-                scratch.len(),
-                null_mut(),
-            )
-        },
-        STATUS_OK
-    );
+    // SAFETY: live, disjoint arrays have their exact lengths.
+    let status = unsafe {
+        rm_czt_czt_batch_f32(
+            x.as_ptr(),
+            x.len(),
+            2,
+            0.0,
+            0.5,
+            out.as_mut_ptr(),
+            out.len(),
+            scratch.as_mut_ptr(),
+            scratch.len(),
+            null_mut(),
+        )
+    };
+    assert_eq!(status, STATUS_OK);
     assert_eq!(out, expected);
 }
 #[test]
@@ -897,25 +863,24 @@ fn czt_batch_f32_invalid_3() {
     let mut out = [Complex::ZERO; 4];
     let mut scratch = [Complex::ZERO; 12];
     let expected = out;
-    for bad in [f32::INFINITY] {
+    for bad in [f32::INFINITY, f32::NEG_INFINITY] {
         // SAFETY: live, disjoint arrays have their exact lengths.
-        assert_eq!(
-            unsafe {
-                rm_czt_czt_batch_f32(
-                    x.as_ptr(),
-                    x.len(),
-                    2,
-                    bad,
-                    0.5,
-                    out.as_mut_ptr(),
-                    out.len(),
-                    scratch.as_mut_ptr(),
-                    scratch.len(),
-                    null_mut(),
-                )
-            },
-            STATUS_INVALID_INPUT
-        );
+        // SAFETY: live, disjoint arrays have their exact lengths.
+        let status = unsafe {
+            rm_czt_czt_batch_f32(
+                x.as_ptr(),
+                x.len(),
+                2,
+                bad,
+                0.5,
+                out.as_mut_ptr(),
+                out.len(),
+                scratch.as_mut_ptr(),
+                scratch.len(),
+                null_mut(),
+            )
+        };
+        assert_eq!(status, STATUS_INVALID_INPUT);
         assert_eq!(out, expected);
     }
 }
@@ -925,25 +890,24 @@ fn czt_batch_f32_invalid_4() {
     let mut out = [Complex::ZERO; 4];
     let mut scratch = [Complex::ZERO; 12];
     let expected = out;
-    for bad in [f32::INFINITY] {
+    for bad in [f32::INFINITY, f32::NEG_INFINITY] {
         // SAFETY: live, disjoint arrays have their exact lengths.
-        assert_eq!(
-            unsafe {
-                rm_czt_czt_batch_f32(
-                    x.as_ptr(),
-                    x.len(),
-                    2,
-                    0.0,
-                    bad,
-                    out.as_mut_ptr(),
-                    out.len(),
-                    scratch.as_mut_ptr(),
-                    scratch.len(),
-                    null_mut(),
-                )
-            },
-            STATUS_INVALID_INPUT
-        );
+        // SAFETY: live, disjoint arrays have their exact lengths.
+        let status = unsafe {
+            rm_czt_czt_batch_f32(
+                x.as_ptr(),
+                x.len(),
+                2,
+                0.0,
+                bad,
+                out.as_mut_ptr(),
+                out.len(),
+                scratch.as_mut_ptr(),
+                scratch.len(),
+                null_mut(),
+            )
+        };
+        assert_eq!(status, STATUS_INVALID_INPUT);
         assert_eq!(out, expected);
     }
 }
@@ -954,41 +918,39 @@ fn czt_batch_ratio_index_example() {
     let mut scratch = [Complex::ZERO; 12];
     let mut expected = out;
     // SAFETY: live, disjoint arrays have their exact lengths.
-    assert_eq!(
-        unsafe {
-            rm_czt_czt_batch(
-                x.as_ptr(),
-                x.len(),
-                2,
-                0.0,
-                0.5,
-                expected.as_mut_ptr(),
-                out.len(),
-                scratch.as_mut_ptr(),
-                scratch.len(),
-                null_mut(),
-            )
-        },
-        STATUS_OK
-    );
     // SAFETY: live, disjoint arrays have their exact lengths.
-    assert_eq!(
-        unsafe {
-            rm_czt_czt_batch_ratio(
-                x.as_ptr(),
-                x.len(),
-                2,
-                Ratio { num: 0, den: 1 },
-                Ratio { num: 1, den: 2 },
-                out.as_mut_ptr(),
-                out.len(),
-                scratch.as_mut_ptr(),
-                scratch.len(),
-                null_mut(),
-            )
-        },
-        STATUS_OK
-    );
+    let status = unsafe {
+        rm_czt_czt_batch(
+            x.as_ptr(),
+            x.len(),
+            2,
+            0.0,
+            0.5,
+            expected.as_mut_ptr(),
+            out.len(),
+            scratch.as_mut_ptr(),
+            scratch.len(),
+            null_mut(),
+        )
+    };
+    assert_eq!(status, STATUS_OK);
+    // SAFETY: live, disjoint arrays have their exact lengths.
+    // SAFETY: live, disjoint arrays have their exact lengths.
+    let status = unsafe {
+        rm_czt_czt_batch_ratio(
+            x.as_ptr(),
+            x.len(),
+            2,
+            Ratio { num: 0, den: 1 },
+            Ratio { num: 1, den: 2 },
+            out.as_mut_ptr(),
+            out.len(),
+            scratch.as_mut_ptr(),
+            scratch.len(),
+            null_mut(),
+        )
+    };
+    assert_eq!(status, STATUS_OK);
     assert_eq!(out, expected);
 }
 #[test]
@@ -1013,23 +975,22 @@ fn czt_batch_ratio_invalid_3() {
         },
     ] {
         // SAFETY: live, disjoint arrays have their exact lengths.
-        assert_eq!(
-            unsafe {
-                rm_czt_czt_batch_ratio(
-                    x.as_ptr(),
-                    x.len(),
-                    2,
-                    bad,
-                    Ratio { num: 1, den: 2 },
-                    out.as_mut_ptr(),
-                    out.len(),
-                    scratch.as_mut_ptr(),
-                    scratch.len(),
-                    null_mut(),
-                )
-            },
-            STATUS_INVALID_INPUT
-        );
+        // SAFETY: live, disjoint arrays have their exact lengths.
+        let status = unsafe {
+            rm_czt_czt_batch_ratio(
+                x.as_ptr(),
+                x.len(),
+                2,
+                bad,
+                Ratio { num: 1, den: 2 },
+                out.as_mut_ptr(),
+                out.len(),
+                scratch.as_mut_ptr(),
+                scratch.len(),
+                null_mut(),
+            )
+        };
+        assert_eq!(status, STATUS_INVALID_INPUT);
         assert_eq!(out, expected);
     }
 }
@@ -1055,23 +1016,22 @@ fn czt_batch_ratio_invalid_4() {
         },
     ] {
         // SAFETY: live, disjoint arrays have their exact lengths.
-        assert_eq!(
-            unsafe {
-                rm_czt_czt_batch_ratio(
-                    x.as_ptr(),
-                    x.len(),
-                    2,
-                    Ratio { num: 0, den: 1 },
-                    bad,
-                    out.as_mut_ptr(),
-                    out.len(),
-                    scratch.as_mut_ptr(),
-                    scratch.len(),
-                    null_mut(),
-                )
-            },
-            STATUS_INVALID_INPUT
-        );
+        // SAFETY: live, disjoint arrays have their exact lengths.
+        let status = unsafe {
+            rm_czt_czt_batch_ratio(
+                x.as_ptr(),
+                x.len(),
+                2,
+                Ratio { num: 0, den: 1 },
+                bad,
+                out.as_mut_ptr(),
+                out.len(),
+                scratch.as_mut_ptr(),
+                scratch.len(),
+                null_mut(),
+            )
+        };
+        assert_eq!(status, STATUS_INVALID_INPUT);
         assert_eq!(out, expected);
     }
 }
@@ -1082,41 +1042,39 @@ fn czt_batch_i64_index_example() {
     let mut scratch = [Complex::ZERO; 12];
     let mut expected = out;
     // SAFETY: live, disjoint arrays have their exact lengths.
-    assert_eq!(
-        unsafe {
-            rm_czt_czt_batch(
-                x.as_ptr(),
-                x.len(),
-                2,
-                0.0,
-                0.0,
-                expected.as_mut_ptr(),
-                out.len(),
-                scratch.as_mut_ptr(),
-                scratch.len(),
-                null_mut(),
-            )
-        },
-        STATUS_OK
-    );
     // SAFETY: live, disjoint arrays have their exact lengths.
-    assert_eq!(
-        unsafe {
-            rm_czt_czt_batch_i64(
-                x.as_ptr(),
-                x.len(),
-                2,
-                0,
-                0,
-                out.as_mut_ptr(),
-                out.len(),
-                scratch.as_mut_ptr(),
-                scratch.len(),
-                null_mut(),
-            )
-        },
-        STATUS_OK
-    );
+    let status = unsafe {
+        rm_czt_czt_batch(
+            x.as_ptr(),
+            x.len(),
+            2,
+            0.0,
+            0.0,
+            expected.as_mut_ptr(),
+            out.len(),
+            scratch.as_mut_ptr(),
+            scratch.len(),
+            null_mut(),
+        )
+    };
+    assert_eq!(status, STATUS_OK);
+    // SAFETY: live, disjoint arrays have their exact lengths.
+    // SAFETY: live, disjoint arrays have their exact lengths.
+    let status = unsafe {
+        rm_czt_czt_batch_i64(
+            x.as_ptr(),
+            x.len(),
+            2,
+            0,
+            0,
+            out.as_mut_ptr(),
+            out.len(),
+            scratch.as_mut_ptr(),
+            scratch.len(),
+            null_mut(),
+        )
+    };
+    assert_eq!(status, STATUS_OK);
     assert_eq!(out, expected);
 }
 #[test]
@@ -1127,23 +1085,22 @@ fn czt_batch_i64_invalid_3() {
     let expected = out;
     for bad in [9_007_199_254_740_993_i64, -9_007_199_254_740_993_i64] {
         // SAFETY: live, disjoint arrays have their exact lengths.
-        assert_eq!(
-            unsafe {
-                rm_czt_czt_batch_i64(
-                    x.as_ptr(),
-                    x.len(),
-                    2,
-                    bad,
-                    0,
-                    out.as_mut_ptr(),
-                    out.len(),
-                    scratch.as_mut_ptr(),
-                    scratch.len(),
-                    null_mut(),
-                )
-            },
-            STATUS_INVALID_INPUT
-        );
+        // SAFETY: live, disjoint arrays have their exact lengths.
+        let status = unsafe {
+            rm_czt_czt_batch_i64(
+                x.as_ptr(),
+                x.len(),
+                2,
+                bad,
+                0,
+                out.as_mut_ptr(),
+                out.len(),
+                scratch.as_mut_ptr(),
+                scratch.len(),
+                null_mut(),
+            )
+        };
+        assert_eq!(status, STATUS_INVALID_INPUT);
         assert_eq!(out, expected);
     }
 }
@@ -1155,23 +1112,22 @@ fn czt_batch_i64_invalid_4() {
     let expected = out;
     for bad in [9_007_199_254_740_993_i64, -9_007_199_254_740_993_i64] {
         // SAFETY: live, disjoint arrays have their exact lengths.
-        assert_eq!(
-            unsafe {
-                rm_czt_czt_batch_i64(
-                    x.as_ptr(),
-                    x.len(),
-                    2,
-                    0,
-                    bad,
-                    out.as_mut_ptr(),
-                    out.len(),
-                    scratch.as_mut_ptr(),
-                    scratch.len(),
-                    null_mut(),
-                )
-            },
-            STATUS_INVALID_INPUT
-        );
+        // SAFETY: live, disjoint arrays have their exact lengths.
+        let status = unsafe {
+            rm_czt_czt_batch_i64(
+                x.as_ptr(),
+                x.len(),
+                2,
+                0,
+                bad,
+                out.as_mut_ptr(),
+                out.len(),
+                scratch.as_mut_ptr(),
+                scratch.len(),
+                null_mut(),
+            )
+        };
+        assert_eq!(status, STATUS_INVALID_INPUT);
         assert_eq!(out, expected);
     }
 }
@@ -1184,26 +1140,24 @@ fn band_frequencies_f32_index_example() {
         Ok(())
     );
     // SAFETY: live, disjoint arrays have their exact lengths.
-    assert_eq!(
-        unsafe {
-            rm_czt_band_frequencies_f32(1.0, 3.0, 1, out.as_mut_ptr(), out.len(), null_mut())
-        },
-        STATUS_OK
-    );
+    // SAFETY: live, disjoint arrays have their exact lengths.
+    let status = unsafe {
+        rm_czt_band_frequencies_f32(1.0, 3.0, 1, out.as_mut_ptr(), out.len(), null_mut())
+    };
+    assert_eq!(status, STATUS_OK);
     assert_eq!(out, expected);
 }
 #[test]
 fn band_frequencies_f32_invalid_0() {
     let mut out = [0.0; 3];
     let expected = out;
-    for bad in [f32::INFINITY] {
+    for bad in [f32::INFINITY, f32::NEG_INFINITY] {
         // SAFETY: live, disjoint arrays have their exact lengths.
-        assert_eq!(
-            unsafe {
-                rm_czt_band_frequencies_f32(bad, 3.0, 1, out.as_mut_ptr(), out.len(), null_mut())
-            },
-            STATUS_INVALID_INPUT
-        );
+        // SAFETY: live, disjoint arrays have their exact lengths.
+        let status = unsafe {
+            rm_czt_band_frequencies_f32(bad, 3.0, 1, out.as_mut_ptr(), out.len(), null_mut())
+        };
+        assert_eq!(status, STATUS_INVALID_INPUT);
         assert_eq!(out, expected);
     }
 }
@@ -1211,14 +1165,13 @@ fn band_frequencies_f32_invalid_0() {
 fn band_frequencies_f32_invalid_1() {
     let mut out = [0.0; 3];
     let expected = out;
-    for bad in [f32::INFINITY] {
+    for bad in [f32::INFINITY, f32::NEG_INFINITY] {
         // SAFETY: live, disjoint arrays have their exact lengths.
-        assert_eq!(
-            unsafe {
-                rm_czt_band_frequencies_f32(1.0, bad, 1, out.as_mut_ptr(), out.len(), null_mut())
-            },
-            STATUS_INVALID_INPUT
-        );
+        // SAFETY: live, disjoint arrays have their exact lengths.
+        let status = unsafe {
+            rm_czt_band_frequencies_f32(1.0, bad, 1, out.as_mut_ptr(), out.len(), null_mut())
+        };
+        assert_eq!(status, STATUS_INVALID_INPUT);
         assert_eq!(out, expected);
     }
 }
@@ -1233,12 +1186,39 @@ fn zoom_fft_f32_index_example() {
         Ok(())
     );
     // SAFETY: live, disjoint arrays have their exact lengths.
-    assert_eq!(
-        unsafe {
+    // SAFETY: live, disjoint arrays have their exact lengths.
+    let status = unsafe {
+        rm_czt_zoom_fft_f32(
+            x.as_ptr(),
+            x.len(),
+            1.0,
+            3.0,
+            8.0,
+            1,
+            out.as_mut_ptr(),
+            out.len(),
+            scratch.as_mut_ptr(),
+            scratch.len(),
+            null_mut(),
+        )
+    };
+    assert_eq!(status, STATUS_OK);
+    assert_eq!(out, expected);
+}
+#[test]
+fn zoom_fft_f32_invalid_2() {
+    let x = [1.0, 0.0];
+    let mut out = [Complex::ZERO; 3];
+    let mut scratch = [Complex::ZERO; 16];
+    let expected = out;
+    for bad in [f32::INFINITY, f32::NEG_INFINITY] {
+        // SAFETY: live, disjoint arrays have their exact lengths.
+        // SAFETY: live, disjoint arrays have their exact lengths.
+        let status = unsafe {
             rm_czt_zoom_fft_f32(
                 x.as_ptr(),
                 x.len(),
-                1.0,
+                bad,
                 3.0,
                 8.0,
                 1,
@@ -1248,37 +1228,8 @@ fn zoom_fft_f32_index_example() {
                 scratch.len(),
                 null_mut(),
             )
-        },
-        STATUS_OK
-    );
-    assert_eq!(out, expected);
-}
-#[test]
-fn zoom_fft_f32_invalid_2() {
-    let x = [1.0, 0.0];
-    let mut out = [Complex::ZERO; 3];
-    let mut scratch = [Complex::ZERO; 16];
-    let expected = out;
-    for bad in [f32::INFINITY] {
-        // SAFETY: live, disjoint arrays have their exact lengths.
-        assert_eq!(
-            unsafe {
-                rm_czt_zoom_fft_f32(
-                    x.as_ptr(),
-                    x.len(),
-                    bad,
-                    3.0,
-                    8.0,
-                    1,
-                    out.as_mut_ptr(),
-                    out.len(),
-                    scratch.as_mut_ptr(),
-                    scratch.len(),
-                    null_mut(),
-                )
-            },
-            STATUS_INVALID_INPUT
-        );
+        };
+        assert_eq!(status, STATUS_INVALID_INPUT);
         assert_eq!(out, expected);
     }
 }
@@ -1288,26 +1239,25 @@ fn zoom_fft_f32_invalid_3() {
     let mut out = [Complex::ZERO; 3];
     let mut scratch = [Complex::ZERO; 16];
     let expected = out;
-    for bad in [f32::INFINITY] {
+    for bad in [f32::INFINITY, f32::NEG_INFINITY] {
         // SAFETY: live, disjoint arrays have their exact lengths.
-        assert_eq!(
-            unsafe {
-                rm_czt_zoom_fft_f32(
-                    x.as_ptr(),
-                    x.len(),
-                    1.0,
-                    bad,
-                    8.0,
-                    1,
-                    out.as_mut_ptr(),
-                    out.len(),
-                    scratch.as_mut_ptr(),
-                    scratch.len(),
-                    null_mut(),
-                )
-            },
-            STATUS_INVALID_INPUT
-        );
+        // SAFETY: live, disjoint arrays have their exact lengths.
+        let status = unsafe {
+            rm_czt_zoom_fft_f32(
+                x.as_ptr(),
+                x.len(),
+                1.0,
+                bad,
+                8.0,
+                1,
+                out.as_mut_ptr(),
+                out.len(),
+                scratch.as_mut_ptr(),
+                scratch.len(),
+                null_mut(),
+            )
+        };
+        assert_eq!(status, STATUS_INVALID_INPUT);
         assert_eq!(out, expected);
     }
 }
@@ -1317,26 +1267,25 @@ fn zoom_fft_f32_invalid_4() {
     let mut out = [Complex::ZERO; 3];
     let mut scratch = [Complex::ZERO; 16];
     let expected = out;
-    for bad in [f32::INFINITY] {
+    for bad in [f32::INFINITY, f32::NEG_INFINITY] {
         // SAFETY: live, disjoint arrays have their exact lengths.
-        assert_eq!(
-            unsafe {
-                rm_czt_zoom_fft_f32(
-                    x.as_ptr(),
-                    x.len(),
-                    1.0,
-                    3.0,
-                    bad,
-                    1,
-                    out.as_mut_ptr(),
-                    out.len(),
-                    scratch.as_mut_ptr(),
-                    scratch.len(),
-                    null_mut(),
-                )
-            },
-            STATUS_INVALID_INPUT
-        );
+        // SAFETY: live, disjoint arrays have their exact lengths.
+        let status = unsafe {
+            rm_czt_zoom_fft_f32(
+                x.as_ptr(),
+                x.len(),
+                1.0,
+                3.0,
+                bad,
+                1,
+                out.as_mut_ptr(),
+                out.len(),
+                scratch.as_mut_ptr(),
+                scratch.len(),
+                null_mut(),
+            )
+        };
+        assert_eq!(status, STATUS_INVALID_INPUT);
         assert_eq!(out, expected);
     }
 }
@@ -1347,43 +1296,41 @@ fn zoom_fft_ratio_index_example() {
     let mut scratch = [Complex::ZERO; 16];
     let mut expected = out;
     // SAFETY: live, disjoint arrays have their exact lengths.
-    assert_eq!(
-        unsafe {
-            rm_czt_zoom_fft(
-                x.as_ptr(),
-                x.len(),
-                1.0,
-                3.0,
-                8.0,
-                1,
-                expected.as_mut_ptr(),
-                out.len(),
-                scratch.as_mut_ptr(),
-                scratch.len(),
-                null_mut(),
-            )
-        },
-        STATUS_OK
-    );
     // SAFETY: live, disjoint arrays have their exact lengths.
-    assert_eq!(
-        unsafe {
-            rm_czt_zoom_fft_ratio(
-                x.as_ptr(),
-                x.len(),
-                Ratio { num: 1, den: 1 },
-                Ratio { num: 3, den: 1 },
-                Ratio { num: 8, den: 1 },
-                1,
-                out.as_mut_ptr(),
-                out.len(),
-                scratch.as_mut_ptr(),
-                scratch.len(),
-                null_mut(),
-            )
-        },
-        STATUS_OK
-    );
+    let status = unsafe {
+        rm_czt_zoom_fft(
+            x.as_ptr(),
+            x.len(),
+            1.0,
+            3.0,
+            8.0,
+            1,
+            expected.as_mut_ptr(),
+            out.len(),
+            scratch.as_mut_ptr(),
+            scratch.len(),
+            null_mut(),
+        )
+    };
+    assert_eq!(status, STATUS_OK);
+    // SAFETY: live, disjoint arrays have their exact lengths.
+    // SAFETY: live, disjoint arrays have their exact lengths.
+    let status = unsafe {
+        rm_czt_zoom_fft_ratio(
+            x.as_ptr(),
+            x.len(),
+            Ratio { num: 1, den: 1 },
+            Ratio { num: 3, den: 1 },
+            Ratio { num: 8, den: 1 },
+            1,
+            out.as_mut_ptr(),
+            out.len(),
+            scratch.as_mut_ptr(),
+            scratch.len(),
+            null_mut(),
+        )
+    };
+    assert_eq!(status, STATUS_OK);
     assert_eq!(out, expected);
 }
 #[test]
@@ -1408,24 +1355,23 @@ fn zoom_fft_ratio_invalid_2() {
         },
     ] {
         // SAFETY: live, disjoint arrays have their exact lengths.
-        assert_eq!(
-            unsafe {
-                rm_czt_zoom_fft_ratio(
-                    x.as_ptr(),
-                    x.len(),
-                    bad,
-                    Ratio { num: 3, den: 1 },
-                    Ratio { num: 8, den: 1 },
-                    1,
-                    out.as_mut_ptr(),
-                    out.len(),
-                    scratch.as_mut_ptr(),
-                    scratch.len(),
-                    null_mut(),
-                )
-            },
-            STATUS_INVALID_INPUT
-        );
+        // SAFETY: live, disjoint arrays have their exact lengths.
+        let status = unsafe {
+            rm_czt_zoom_fft_ratio(
+                x.as_ptr(),
+                x.len(),
+                bad,
+                Ratio { num: 3, den: 1 },
+                Ratio { num: 8, den: 1 },
+                1,
+                out.as_mut_ptr(),
+                out.len(),
+                scratch.as_mut_ptr(),
+                scratch.len(),
+                null_mut(),
+            )
+        };
+        assert_eq!(status, STATUS_INVALID_INPUT);
         assert_eq!(out, expected);
     }
 }
@@ -1451,24 +1397,23 @@ fn zoom_fft_ratio_invalid_3() {
         },
     ] {
         // SAFETY: live, disjoint arrays have their exact lengths.
-        assert_eq!(
-            unsafe {
-                rm_czt_zoom_fft_ratio(
-                    x.as_ptr(),
-                    x.len(),
-                    Ratio { num: 1, den: 1 },
-                    bad,
-                    Ratio { num: 8, den: 1 },
-                    1,
-                    out.as_mut_ptr(),
-                    out.len(),
-                    scratch.as_mut_ptr(),
-                    scratch.len(),
-                    null_mut(),
-                )
-            },
-            STATUS_INVALID_INPUT
-        );
+        // SAFETY: live, disjoint arrays have their exact lengths.
+        let status = unsafe {
+            rm_czt_zoom_fft_ratio(
+                x.as_ptr(),
+                x.len(),
+                Ratio { num: 1, den: 1 },
+                bad,
+                Ratio { num: 8, den: 1 },
+                1,
+                out.as_mut_ptr(),
+                out.len(),
+                scratch.as_mut_ptr(),
+                scratch.len(),
+                null_mut(),
+            )
+        };
+        assert_eq!(status, STATUS_INVALID_INPUT);
         assert_eq!(out, expected);
     }
 }
@@ -1494,24 +1439,23 @@ fn zoom_fft_ratio_invalid_4() {
         },
     ] {
         // SAFETY: live, disjoint arrays have their exact lengths.
-        assert_eq!(
-            unsafe {
-                rm_czt_zoom_fft_ratio(
-                    x.as_ptr(),
-                    x.len(),
-                    Ratio { num: 1, den: 1 },
-                    Ratio { num: 3, den: 1 },
-                    bad,
-                    1,
-                    out.as_mut_ptr(),
-                    out.len(),
-                    scratch.as_mut_ptr(),
-                    scratch.len(),
-                    null_mut(),
-                )
-            },
-            STATUS_INVALID_INPUT
-        );
+        // SAFETY: live, disjoint arrays have their exact lengths.
+        let status = unsafe {
+            rm_czt_zoom_fft_ratio(
+                x.as_ptr(),
+                x.len(),
+                Ratio { num: 1, den: 1 },
+                Ratio { num: 3, den: 1 },
+                bad,
+                1,
+                out.as_mut_ptr(),
+                out.len(),
+                scratch.as_mut_ptr(),
+                scratch.len(),
+                null_mut(),
+            )
+        };
+        assert_eq!(status, STATUS_INVALID_INPUT);
         assert_eq!(out, expected);
     }
 }
@@ -1522,43 +1466,41 @@ fn zoom_fft_i64_index_example() {
     let mut scratch = [Complex::ZERO; 16];
     let mut expected = out;
     // SAFETY: live, disjoint arrays have their exact lengths.
-    assert_eq!(
-        unsafe {
-            rm_czt_zoom_fft(
-                x.as_ptr(),
-                x.len(),
-                1.0,
-                3.0,
-                8.0,
-                1,
-                expected.as_mut_ptr(),
-                out.len(),
-                scratch.as_mut_ptr(),
-                scratch.len(),
-                null_mut(),
-            )
-        },
-        STATUS_OK
-    );
     // SAFETY: live, disjoint arrays have their exact lengths.
-    assert_eq!(
-        unsafe {
-            rm_czt_zoom_fft_i64(
-                x.as_ptr(),
-                x.len(),
-                1,
-                3,
-                8,
-                1,
-                out.as_mut_ptr(),
-                out.len(),
-                scratch.as_mut_ptr(),
-                scratch.len(),
-                null_mut(),
-            )
-        },
-        STATUS_OK
-    );
+    let status = unsafe {
+        rm_czt_zoom_fft(
+            x.as_ptr(),
+            x.len(),
+            1.0,
+            3.0,
+            8.0,
+            1,
+            expected.as_mut_ptr(),
+            out.len(),
+            scratch.as_mut_ptr(),
+            scratch.len(),
+            null_mut(),
+        )
+    };
+    assert_eq!(status, STATUS_OK);
+    // SAFETY: live, disjoint arrays have their exact lengths.
+    // SAFETY: live, disjoint arrays have their exact lengths.
+    let status = unsafe {
+        rm_czt_zoom_fft_i64(
+            x.as_ptr(),
+            x.len(),
+            1,
+            3,
+            8,
+            1,
+            out.as_mut_ptr(),
+            out.len(),
+            scratch.as_mut_ptr(),
+            scratch.len(),
+            null_mut(),
+        )
+    };
+    assert_eq!(status, STATUS_OK);
     assert_eq!(out, expected);
 }
 #[test]
@@ -1569,24 +1511,23 @@ fn zoom_fft_i64_invalid_2() {
     let expected = out;
     for bad in [9_007_199_254_740_993_i64, -9_007_199_254_740_993_i64] {
         // SAFETY: live, disjoint arrays have their exact lengths.
-        assert_eq!(
-            unsafe {
-                rm_czt_zoom_fft_i64(
-                    x.as_ptr(),
-                    x.len(),
-                    bad,
-                    3,
-                    8,
-                    1,
-                    out.as_mut_ptr(),
-                    out.len(),
-                    scratch.as_mut_ptr(),
-                    scratch.len(),
-                    null_mut(),
-                )
-            },
-            STATUS_INVALID_INPUT
-        );
+        // SAFETY: live, disjoint arrays have their exact lengths.
+        let status = unsafe {
+            rm_czt_zoom_fft_i64(
+                x.as_ptr(),
+                x.len(),
+                bad,
+                3,
+                8,
+                1,
+                out.as_mut_ptr(),
+                out.len(),
+                scratch.as_mut_ptr(),
+                scratch.len(),
+                null_mut(),
+            )
+        };
+        assert_eq!(status, STATUS_INVALID_INPUT);
         assert_eq!(out, expected);
     }
 }
@@ -1598,24 +1539,23 @@ fn zoom_fft_i64_invalid_3() {
     let expected = out;
     for bad in [9_007_199_254_740_993_i64, -9_007_199_254_740_993_i64] {
         // SAFETY: live, disjoint arrays have their exact lengths.
-        assert_eq!(
-            unsafe {
-                rm_czt_zoom_fft_i64(
-                    x.as_ptr(),
-                    x.len(),
-                    1,
-                    bad,
-                    8,
-                    1,
-                    out.as_mut_ptr(),
-                    out.len(),
-                    scratch.as_mut_ptr(),
-                    scratch.len(),
-                    null_mut(),
-                )
-            },
-            STATUS_INVALID_INPUT
-        );
+        // SAFETY: live, disjoint arrays have their exact lengths.
+        let status = unsafe {
+            rm_czt_zoom_fft_i64(
+                x.as_ptr(),
+                x.len(),
+                1,
+                bad,
+                8,
+                1,
+                out.as_mut_ptr(),
+                out.len(),
+                scratch.as_mut_ptr(),
+                scratch.len(),
+                null_mut(),
+            )
+        };
+        assert_eq!(status, STATUS_INVALID_INPUT);
         assert_eq!(out, expected);
     }
 }
@@ -1627,24 +1567,23 @@ fn zoom_fft_i64_invalid_4() {
     let expected = out;
     for bad in [9_007_199_254_740_993_i64, -9_007_199_254_740_993_i64] {
         // SAFETY: live, disjoint arrays have their exact lengths.
-        assert_eq!(
-            unsafe {
-                rm_czt_zoom_fft_i64(
-                    x.as_ptr(),
-                    x.len(),
-                    1,
-                    3,
-                    bad,
-                    1,
-                    out.as_mut_ptr(),
-                    out.len(),
-                    scratch.as_mut_ptr(),
-                    scratch.len(),
-                    null_mut(),
-                )
-            },
-            STATUS_INVALID_INPUT
-        );
+        // SAFETY: live, disjoint arrays have their exact lengths.
+        let status = unsafe {
+            rm_czt_zoom_fft_i64(
+                x.as_ptr(),
+                x.len(),
+                1,
+                3,
+                bad,
+                1,
+                out.as_mut_ptr(),
+                out.len(),
+                scratch.as_mut_ptr(),
+                scratch.len(),
+                null_mut(),
+            )
+        };
+        assert_eq!(status, STATUS_INVALID_INPUT);
         assert_eq!(out, expected);
     }
 }

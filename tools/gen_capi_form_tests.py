@@ -74,7 +74,7 @@ def failures(
                 "Ratio {num: 18_014_398_509_481_986, den: 2}",
             ]
         if suffix == "f32":
-            bads = ["f32::INFINITY"]
+            bads = ["f32::INFINITY", "f32::NEG_INFINITY"]
         args = formed.copy()
         args[index] = "bad"
         out += [
@@ -84,7 +84,7 @@ def failures(
             f"for bad in [{', '.join(bads)}] {{",
             "// SAFETY: live, disjoint arrays have their exact lengths.",
             f"assert_eq!(unsafe {{rm_czt_{name}_{suffix}({', '.join(args)})}},"
-            + " STATUS_INVALID_INPUT);",
+            " STATUS_INVALID_INPUT);",
             "assert_eq!(out, expected);",
             "}",
             "}",
@@ -162,6 +162,15 @@ def build() -> str:
             out += ["}"]
             setup = [line.replace("let mut expected", "let expected") for line in setup]
             out += failures(name, suffix, formed, reals, setup)
+    code = "\n".join(out)
+    code = re.sub(
+        r"assert_eq!\(unsafe \{(.*?)\}, (STATUS_\w+)\);",
+        lambda match: (
+            "// SAFETY: live, disjoint arrays have their exact lengths.\n"
+            f"let status = unsafe {{{match[1]}}};\nassert_eq!(status, {match[2]});"
+        ),
+        code,
+    )
     run = subprocess.run(
         [
             "/usr/bin/env",
@@ -171,7 +180,7 @@ def build() -> str:
             "--edition",
             "2024",
         ],
-        input="\n".join(out),
+        input=code,
         text=True,
         capture_output=True,
         check=True,
