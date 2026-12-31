@@ -1,3 +1,4 @@
 - Audit authored document API names against language declarations. Keep explicit exclusions and test wrong names and machine references.
 - Run all extra C, Python and JavaScript README blocks in the normal binding tests. Compare their results. Keep the real browser checks open.
+- Reuse the Python coverage test class for README examples. Combine C example checks in one list extension.
 - Correct the MATLAB page: C double exports have no `_f64` suffix.

@@ -75,11 +75,8 @@ class Coverage(unittest.TestCase):
     def test_docstring_examples(self) -> None:
         self.assertEqual(doctest.testmod(pyrmathczt).failed, 0)
 
-
-class ReadmeExamples(unittest.TestCase):
-    """Given the README blocks, run the exact source and compare each output."""
-
     def test_all_readme_blocks(self) -> None:
+        """Given the README blocks, run the exact source and compare each output."""
         text = (ROOT / "python/README.md").read_text(encoding="utf-8")
         blocks = re.findall(r"^```python\n(.*?)^```", text, re.MULTILINE | re.DOTALL)
         self.assertEqual(len(blocks), 3)
