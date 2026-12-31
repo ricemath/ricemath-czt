@@ -13,7 +13,7 @@ namespace RiceMath.Czt.Tests;
 public static class Program
 {
     // The functions of the header that have no method, with the reason in csharp/README.md.
-    private static readonly string[] Exceptions = { "rm_czt_status_message" };
+    private static readonly string[] Exceptions = { "rm_czt_status_message", "rm_czt_frft_ratio", "rm_czt_frft_i64", "rm_czt_czt_direct_ratio", "rm_czt_czt_direct_i64", "rm_czt_czt_ratio", "rm_czt_czt_i64", "rm_czt_czt_batch_ratio", "rm_czt_czt_batch_i64", "rm_czt_zoom_fft_ratio", "rm_czt_zoom_fft_i64" };
 
     private static string root = string.Empty;
 

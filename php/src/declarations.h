@@ -1,4 +1,9 @@
 /* Made by tools/gen_php.py from capi/include/ricemath_czt.h. Do not edit. */
+typedef struct rm_ratio {
+    int64_t num;
+    int64_t den;
+} rm_ratio;
+
 typedef struct rm_czt_complex64 {
     double re;
     double im;
@@ -412,4 +417,114 @@ int32_t rm_czt_amplitude_phase_u_f32(
     rm_czt_variance32 variance,
     float *amplitude,
     float *phase,
+    rm_czt_detail *detail);
+
+int32_t rm_czt_frft_ratio(
+    const rm_czt_complex64 *x,
+    size_t x_len,
+    rm_ratio alpha,
+    rm_czt_complex64 *out,
+    size_t out_len,
+    rm_czt_complex64 *scratch,
+    size_t scratch_len,
+    rm_czt_detail *detail);
+
+int32_t rm_czt_frft_i64(
+    const rm_czt_complex64 *x,
+    size_t x_len,
+    int64_t alpha,
+    rm_czt_complex64 *out,
+    size_t out_len,
+    rm_czt_complex64 *scratch,
+    size_t scratch_len,
+    rm_czt_detail *detail);
+
+int32_t rm_czt_czt_direct_ratio(
+    const rm_czt_complex64 *x,
+    size_t x_len,
+    rm_ratio start,
+    rm_ratio step,
+    rm_czt_complex64 *out,
+    size_t out_len,
+    rm_czt_detail *detail);
+
+int32_t rm_czt_czt_direct_i64(
+    const rm_czt_complex64 *x,
+    size_t x_len,
+    int64_t start,
+    int64_t step,
+    rm_czt_complex64 *out,
+    size_t out_len,
+    rm_czt_detail *detail);
+
+int32_t rm_czt_czt_ratio(
+    const rm_czt_complex64 *x,
+    size_t x_len,
+    rm_ratio start,
+    rm_ratio step,
+    rm_czt_complex64 *out,
+    size_t out_len,
+    rm_czt_complex64 *scratch,
+    size_t scratch_len,
+    rm_czt_detail *detail);
+
+int32_t rm_czt_czt_i64(
+    const rm_czt_complex64 *x,
+    size_t x_len,
+    int64_t start,
+    int64_t step,
+    rm_czt_complex64 *out,
+    size_t out_len,
+    rm_czt_complex64 *scratch,
+    size_t scratch_len,
+    rm_czt_detail *detail);
+
+int32_t rm_czt_czt_batch_ratio(
+    const rm_czt_complex64 *x,
+    size_t x_len,
+    size_t n,
+    rm_ratio start,
+    rm_ratio step,
+    rm_czt_complex64 *out,
+    size_t out_len,
+    rm_czt_complex64 *scratch,
+    size_t scratch_len,
+    rm_czt_detail *detail);
+
+int32_t rm_czt_czt_batch_i64(
+    const rm_czt_complex64 *x,
+    size_t x_len,
+    size_t n,
+    int64_t start,
+    int64_t step,
+    rm_czt_complex64 *out,
+    size_t out_len,
+    rm_czt_complex64 *scratch,
+    size_t scratch_len,
+    rm_czt_detail *detail);
+
+int32_t rm_czt_zoom_fft_ratio(
+    const double *x,
+    size_t x_len,
+    rm_ratio low,
+    rm_ratio high,
+    rm_ratio rate,
+    int32_t include_high,
+    rm_czt_complex64 *out,
+    size_t out_len,
+    rm_czt_complex64 *scratch,
+    size_t scratch_len,
+    rm_czt_detail *detail);
+
+int32_t rm_czt_zoom_fft_i64(
+    const double *x,
+    size_t x_len,
+    int64_t low,
+    int64_t high,
+    int64_t rate,
+    int32_t include_high,
+    rm_czt_complex64 *out,
+    size_t out_len,
+    rm_czt_complex64 *scratch,
+    size_t scratch_len,
     rm_czt_detail *detail);

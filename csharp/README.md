@@ -189,3 +189,16 @@ The source folder: https://github.com/ricemath/ricemath-czt/tree/main/csharp
 Copyright (c) 2026 Kevin J. Rice. Licensed under the [MIT licence](https://github.com/ricemath/ricemath-czt/blob/main/LICENSE-MIT) or the [Apache Licence 2.0](https://github.com/ricemath/ricemath-czt/blob/main/LICENSE-APACHE), at your option.
 
 <!-- user-page -->
+
+## C number form coverage
+
+- `rm_czt_frft_ratio`: the forms of this language come with its own task.
+- `rm_czt_frft_i64`: the forms of this language come with its own task.
+- `rm_czt_czt_direct_ratio`: the forms of this language come with its own task.
+- `rm_czt_czt_direct_i64`: the forms of this language come with its own task.
+- `rm_czt_czt_ratio`: the forms of this language come with its own task.
+- `rm_czt_czt_i64`: the forms of this language come with its own task.
+- `rm_czt_czt_batch_ratio`: the forms of this language come with its own task.
+- `rm_czt_czt_batch_i64`: the forms of this language come with its own task.
+- `rm_czt_zoom_fft_ratio`: the forms of this language come with its own task.
+- `rm_czt_zoom_fft_i64`: the forms of this language come with its own task.

@@ -20,7 +20,7 @@ import java.util.regex.Pattern;
 public final class CztTest {
     private static final Path ROOT = Path.of(System.getProperty("repo.root", "."));
     /** The functions of the header that have no Java method, with the reason. */
-    private static final List<String> EXCEPTIONS = List.of("status_message");
+    private static final List<String> EXCEPTIONS = List.of("status_message", "frft_ratio", "frft_i64", "czt_direct_ratio", "czt_direct_i64", "czt_ratio", "czt_i64", "czt_batch_ratio", "czt_batch_i64", "zoom_fft_ratio", "zoom_fft_i64");
 
     private CztTest() {
     }
