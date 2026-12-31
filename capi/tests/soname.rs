@@ -5,28 +5,36 @@
 use std::path::{Path, PathBuf};
 use std::process::Command;
 
-/// The shared library, built in the debug profile of the workspace target folder.
+/// The shared library built by the workspace test command.
 #[cfg(test)]
-fn shared_library() -> PathBuf {
+fn shared_library() -> Option<PathBuf> {
     let manifest = Path::new(env!("CARGO_MANIFEST_DIR"));
-    let target = std::env::var_os("CARGO_TARGET_DIR")
-        .map_or_else(|| manifest.join("..").join("target"), PathBuf::from);
-    let status = Command::new(env!("CARGO"))
-        .args([
-            "build",
-            "--offline",
-            "--locked",
-            "--lib",
-            "-p",
-            "ricemath-czt-capi",
-        ])
-        .current_dir(manifest)
-        .status()
-        .expect("cargo runs");
-    assert!(status.success(), "building the shared library failed");
-    let path = target.join("debug").join("libricemath_czt_capi.so");
-    assert!(path.exists(), "missing {}", path.display());
-    path
+    let target = std::env::var_os("CARGO_TARGET_DIR").map_or_else(
+        || manifest.join("..").join("target"),
+        |path| {
+            let path = PathBuf::from(path);
+            if path.is_absolute() {
+                path
+            } else {
+                manifest.join("..").join(path)
+            }
+        },
+    );
+    let library = "libricemath_czt_capi.so";
+    let target_triple = env!("CZT_BUILD_TARGET");
+    let candidates = [
+        target.join(target_triple).join("debug").join(library),
+        target.join("debug").join(library),
+        target.join(target_triple).join("release").join(library),
+        target.join("release").join(library),
+    ];
+    candidates.into_iter().find(|path| path.exists())
+}
+
+/// Whether this test runs on a target that may lack a shared library.
+#[cfg(test)]
+fn may_skip_missing_library() -> bool {
+    cfg!(target_env = "musl") || env!("CZT_BUILD_HOST") != env!("CZT_BUILD_TARGET")
 }
 
 /// The text of readelf -d for a file.
@@ -54,7 +62,14 @@ fn needed(section: &str) -> Vec<String> {
 
 #[test]
 fn shared_library_has_soname() {
-    let section = dynamic_section(&shared_library());
+    let Some(library) = shared_library() else {
+        if may_skip_missing_library() {
+            eprintln!("shared C library is not available for this target; skipping SONAME check");
+            return;
+        }
+        panic!("shared C library is missing on the build machine");
+    };
+    let section = dynamic_section(&library);
     let soname = section
         .lines()
         .find(|line| line.contains("(SONAME)"))
@@ -67,7 +82,13 @@ fn shared_library_has_soname() {
 
 #[test]
 fn program_linked_by_full_path_needs_short_name() {
-    let library = shared_library();
+    let Some(library) = shared_library() else {
+        if may_skip_missing_library() {
+            eprintln!("shared C library is not available for this target; skipping link check");
+            return;
+        }
+        panic!("shared C library is missing on the build machine");
+    };
     let dir = std::env::temp_dir().join(format!("czt-soname-{}", std::process::id()));
     std::fs::create_dir_all(&dir).expect("temp folder");
     let source = dir.join("main.c");
