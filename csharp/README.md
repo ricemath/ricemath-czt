@@ -18,7 +18,7 @@ Add the package to a .NET project with this command:
 dotnet add package RiceMath.Czt
 ```
 
-If the registry does not have this version, build it from the source: do these steps from the repository root:
+If the registry does not have this version, build it from the source. From the repository root, run these steps:
 
 ```sh
 cargo build --release -p ricemath-czt-capi
