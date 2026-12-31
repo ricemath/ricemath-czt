@@ -56,7 +56,10 @@ def code_lines(text: str) -> list[tuple[str, str]]:
             masked[position:end] = ["\n" if char == "\n" else " " for char in value]
         line += value.count("\n")
         position = end
-    return [(code, comments.get(index, "")) for index, code in enumerate("".join(masked).splitlines())]
+    return [
+        (code, comments.get(index, ""))
+        for index, code in enumerate("".join(masked).splitlines())
+    ]
 
 
 def exact_literal(literal: str) -> bool:
@@ -73,7 +76,11 @@ def decimals(code: str) -> list[str]:
         literal = token.group()
         before = code[: token.start()].rstrip()
         field = before.endswith(".") and not before.endswith("..")
-        if field or literal.startswith(("0x", "0o", "0b")):
+        if (
+            field
+            or literal.startswith(("0x", "0o", "0b"))
+            or re.search(r"[iu](?:8|16|32|64|128|size)$", literal)
+        ):
             continue
         if "." in literal or "e" in literal.lower() or literal.endswith(("f32", "f64")):
             found.append(literal)
@@ -105,11 +112,11 @@ def check_text(text: str, path: str) -> list[str]:
         exempt, empty = line_mark(comment, active)
         if empty:
             errors.append(f"{path}:{line}: mark requires text after the colon")
-        for literal in decimals(code):
-            if not exempt and not exact_literal(literal):
-                errors.append(
-                    f"{path}:{line}: literal {literal} is not exact; use a fraction or mark"
-                )
+        errors.extend(
+            f"{path}:{line}: literal {literal} is not exact; use a fraction or mark"
+            for literal in decimals(code)
+            if not exempt and not exact_literal(literal)
+        )
     return errors
 
 
@@ -131,7 +138,7 @@ def self_test() -> None:
         "fn f<'a>(x: &'a f64) {}",
         "'x'; b'x'; '\\n'; '\\u{30}'; b\"0.1\"; br##\"0.1\"##",
         'r#"line\n0.1"#; /* line\n0.2 */ 1.0',
-        'let s = "\\\"0.1"; 1.0;',
+        'let s = "\\"0.1"; 1.0;',
     )
     failures = (
         "0.3333333333333333", "0.1_f64", "0.1f32", "1e-7", "2.5e-3",
@@ -139,7 +146,7 @@ def self_test() -> None:
         "// cited-begin:", "// cited-begin: source\n// cited-end\n0.1",
         "0.1; // note: cited: x", "// exact-ok-begin:",
         "// exact-ok-begin: formula\n// exact-ok-end\n0.1", "1..0.1",
-        '"// cited: x"; 0.1', '/* // cited: x */ 0.1',
+        '"// cited: x"; 0.1', "/* // cited: x */ 0.1",
         'r#"#[cfg(test)]"#;\n0.1',
     )
     for text in passes:
