@@ -12,22 +12,7 @@ It needs Java 22 or later. It uses no JNI and no other package.
 
 ## Install
 
-The package is not on Maven Central yet.
-
-Until then, build it from the source. Do these steps from the repository root:
-
-```sh
-cargo build --release -p ricemath-czt-capi
-javac --release 22 -d target/java/classes java/src/main/java/com/ricemath/czt/*.java
-jar --create --file target/ricemath-czt.jar -C target/java/classes .
-```
-
-Put `target/ricemath-czt.jar` on the class path of your program.
-Set the system property `ricemath.czt.lib` to the path of the C library file in `target/release/`.
-
-When the package is on Maven Central, this command installs it:
-
-Maven:
+Maven install:
 
 ```xml
 <dependency>
@@ -37,11 +22,22 @@ Maven:
 </dependency>
 ```
 
-Gradle:
+Gradle install:
 
 ```groovy
 implementation 'com.ricemath:ricemath-czt:0.1.0'
 ```
+
+If the registry does not have this version, build it from the source. From the repository root, run these steps:
+
+```sh
+cargo build --release -p ricemath-czt-capi
+javac --release 22 -d target/java/classes java/src/main/java/com/ricemath/czt/*.java
+jar --create --file target/ricemath-czt.jar -C target/java/classes .
+```
+
+Put `target/ricemath-czt.jar` on the class path of your program.
+Set the system property `ricemath.czt.lib` to the path of the C library file in `target/release/`.
 
 The published jar holds the C library for these platforms, in `native/<os>-<arch>/`:
 
@@ -153,7 +149,7 @@ You can call them from more than one thread.
 ## Release notes
 
 - 0.1.0: local package for every C function in both precisions,
-  with error details and the loader order above. Nothing is published.
+  with error details and the loader order above.
 
 ## Source
 

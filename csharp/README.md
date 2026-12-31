@@ -18,10 +18,7 @@ Add the package to a .NET project with this command:
 dotnet add package RiceMath.Czt
 ```
 
-The package is not on nuget.org. This repository builds the package and tests it.
-It does not upload the package.
-
-You can also build from the source. Do these steps from the repository root:
+If the registry does not have this version, build it from the source. From the repository root, run these steps:
 
 ```sh
 cargo build --release -p ricemath-czt-capi
@@ -177,7 +174,7 @@ You can call them from more than one thread.
 
 - 0.1.0: local assembly for every C function in both precisions,
   with error details and the loader order above. The package `RiceMath.Czt` is built and tested here.
-  It is not on nuget.org.
+  The package includes the C library for each listed platform.
 
 ## Source
 

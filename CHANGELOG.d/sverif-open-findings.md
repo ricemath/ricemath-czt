@@ -1,0 +1,1 @@
+- Test the five public binding error surfaces in both precisions. State the pure Go regression bound and reject displaced results. Record the remaining source and verification limits without changing numerical results.

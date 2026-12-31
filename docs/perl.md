@@ -10,7 +10,13 @@ and to find how large the uncertainty of each spectrum value is.
 
 ## Install
 
-The module is not on CPAN. Build it from this repository.
+Install the module with this command:
+
+```sh
+cpanm Math::RiceMath::Czt
+```
+
+If the registry does not have this version, build it from the source:
 
 1. Build the C library: `cargo build --release -p ricemath-czt-capi`.
 2. Install the Perl module `FFI::Platypus` (version 2.00 or later). Tests also need `Test2::V0`.
@@ -624,7 +630,7 @@ The results follow the Rust core. The tests replay every fixture row and compare
 
 ## Release notes
 
-The module is at version 0.1.0 and is not on CPAN.
+The module is at version 0.1.0.
 
 ## Help
 
