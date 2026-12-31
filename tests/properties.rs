@@ -1,5 +1,8 @@
 //! Property tests with a fixed seed: laws, symmetry and round trips. A failure gives the seed case.
 
+#[cfg(test)]
+mod budget;
+
 use ricemath_czt::*;
 
 const CASES: u32 = 2000;
@@ -72,7 +75,7 @@ fn fast_czt_equals_the_direct_sum() {
             czt(&x, start, step, &mut fast, &mut [Z; 128]).unwrap();
             czt_direct(&x, start, step, &mut direct).unwrap();
             for (f, d) in fast.iter().zip(&direct) {
-                within("czt", *f, *d, 1e-11 * scale(&x));
+                within("czt", *f, *d, budget::limit::<f64>("czt_direct", x.len(), 11, scale(&x)));
             }
         },
     );
@@ -89,7 +92,7 @@ fn a_step_of_one_over_n_is_the_dft_and_frft_inverse_undoes_it() {
             frft(&x, 1.0 / 8.0, &mut y, &mut [Z; 128]).unwrap();
             frft_inverse(&y, &mut back, &mut [Z; 128]).unwrap();
             for (b, v) in back.iter().zip(&x) {
-                within("round trip", *b, *v, 1e-12 * scale(&x));
+                within("round trip", *b, *v, budget::limit::<f64>("frft", x.len(), 8, scale(&x)));
             }
         },
     );
@@ -111,7 +114,7 @@ fn the_transform_is_linear_and_scales() {
                     "scale",
                     *q,
                     Complex::new(p.re * k, p.im * k),
-                    1e-11 * k * scale(&x),
+                    budget::limit::<f64>("czt", x.len(), 6, k * scale(&x)),
                 );
             }
         },
@@ -125,7 +128,7 @@ fn a_real_signal_has_a_conjugate_spectrum() {
         let (mut up, mut down) = ([Z; 5], [Z; 5]);
         dtft_band(&x, 0.05, 0.11, &mut up, &mut [Z; 128]).unwrap();
         dtft_band(&x, -0.05, -0.11, &mut down, &mut [Z; 128]).unwrap();
-        let bound = 1e-11 * x.iter().map(|v| v.abs()).sum::<f64>();
+        let bound = budget::limit::<f64>("dtft_band", x.len(), 5, x.iter().map(|v| v.abs()).sum::<f64>());
         for (u, d) in up.iter().zip(&down) {
             within("conjugate", *d, Complex::new(u.re, -u.im), bound);
         }
@@ -150,7 +153,7 @@ fn zoom_fft_of_a_constant_is_the_constant_at_zero() {
         let x = [level; 8];
         let mut out = [Z; 3];
         zoom_fft(&x, 0.0, rate / 16.0, rate, false, &mut out, &mut [Z; 128]).unwrap();
-        close("dc", out[0].re, 8.0 * level, 1e-12);
+        close("dc", out[0].re, 8.0 * level, budget::limit::<f64>("zoom_fft", x.len(), 3, 1.0));
     });
 }
 
@@ -174,7 +177,7 @@ fn a_unit_circle_spiral_equals_the_czt() {
             )
             .unwrap();
             for (p, q) in y.iter().zip(&s) {
-                within("spiral", *q, *p, 1e-9 * scale(&x));
+                within("spiral", *q, *p, budget::limit::<f64>("czt", x.len(), 6, scale(&x)));
             }
         },
     );

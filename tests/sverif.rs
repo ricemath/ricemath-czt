@@ -5,6 +5,8 @@
 
 #[cfg(test)]
 mod common;
+#[cfg(test)]
+mod budget;
 
 use ricemath_czt::{
     Complex, Error, Float, Variance, amplitude_phase_u, band_frequencies, czt, czt_batch,
@@ -123,6 +125,16 @@ fn close<T: Float>(got: &[f64], want: &[f64], n: usize, scale: f64, what: &str) 
     }
 }
 
+/// Compare fresh output with the rule of the same function and dimensions.
+#[cfg(test)]
+fn fixture_close<T: Float>(got: &[f64], want: &[f64], n: usize, scale: f64, function: &str) {
+    assert_eq!(got.len(), want.len(), "{function}");
+    let limit = budget::limit::<T>(function, n, got.len() / 2, scale);
+    for (g, w) in got.iter().zip(want) {
+        assert!((g - w).abs() <= limit, "{function}: {g} {w} {limit}");
+    }
+}
+
 /// Run one fresh point of `function` and give the flat result and the sample count.
 #[cfg(test)]
 fn run<T: Float>(function: &str, p: &Point) -> (Vec<f64>, usize) {
@@ -229,7 +241,11 @@ fn run_extra<T: Float>(function: &str, p: &Point) -> (Vec<f64>, usize) {
 fn replay<T: Float>(function: &str) {
     for p in points(function) {
         let (got, n) = run::<T>(function, &p);
-        close::<T>(&got, &p.oracle, n + 2, p.scale, function);
+        if function == "amplitude_phase_u" {
+            close::<T>(&got, &p.oracle, n, p.scale, function);
+        } else {
+            fixture_close::<T>(&got, &p.oracle, n, p.scale, function);
+        }
     }
 }
 
