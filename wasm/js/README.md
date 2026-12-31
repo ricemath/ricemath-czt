@@ -11,7 +11,7 @@ Install the package with this command:
 npm install @ricemath/czt
 ```
 
-If the registry does not have this version, build it from the source. From the repository root, build the package offline:
+If the registry does not have this version, build it from the source: From the repository root, build the package offline:
 
 ```sh
 bash wasm/build.sh

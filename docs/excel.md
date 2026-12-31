@@ -14,7 +14,7 @@ Install the package with this command:
 npm install ricemath-czt-excel
 ```
 
-If the registry does not have this version, build it from the source.
+If the registry does not have this version, build it from the source:
 The add-in is not in AppSource and is never code-signed.
 The XLL chain (`excel-xll/`) is another way to load the functions.
 

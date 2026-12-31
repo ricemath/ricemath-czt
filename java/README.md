@@ -28,7 +28,7 @@ Gradle install:
 implementation 'com.ricemath:ricemath-czt:0.1.0'
 ```
 
-If the registry does not have this version, build it from the source. Do these steps from the repository root:
+If the registry does not have this version, build it from the source: do these steps from the repository root:
 
 ```sh
 cargo build --release -p ricemath-czt-capi
