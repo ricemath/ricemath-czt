@@ -240,7 +240,12 @@ def chunk_faults(
 ) -> list[str]:
     """Use explicit namespace and comparison-column rules for mixed pages."""
     errors = []
-    for name in FAMILY.findall(chunk):
+    qualified = re.findall(
+        r"\b(?:pyrmathczt|api|cztcgo|czt|Spectrum|ricemath\.czt)\.(\w+)\s*\(",
+        chunk,
+    )
+    names = set(FAMILY.findall(chunk)) | set(qualified)
+    for name in sorted(names):
         if namespace_only(path, chunk, name):
             continue
         language = fence
@@ -308,6 +313,8 @@ def main() -> None:
             assert sample is not None, (page, language)
             assert faults(page, f"`{sample}_not_an_export()`", have), page
             assert faults(page, "build-" + "host123", have), page
+        assert faults("python/README.md", "`pyrmathczt.no_such_function()`", have)
+        assert faults("wasm/js/README.md", "```js\napi.no_such_function()\n```", have)
         assert faults("python/README.md", "`czt_typo()`", have)
         assert faults("python/README.md", "`cztSpiral()`", have)
         assert not faults("python/README.md", "`czt_spiral()`", have)
