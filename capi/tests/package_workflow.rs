@@ -62,17 +62,23 @@ fn given_platform_jobs_when_read_then_c_library_build_precedes_soname_tests() {
     for name in ["native", "musl"] {
         let body = job(&text, name);
         let build = body.find("cargo build --release --locked -j 2 -p").unwrap();
-        let test = body.find("--test soname").unwrap();
-        assert!(build < test, "{name} builds C library before soname test");
+        let test_position = body.find("--test soname").unwrap();
+        assert!(
+            build < test_position,
+            "{name} builds C library before soname test"
+        );
     }
     let emulated = job(&text, "emulated");
     let build = emulated
         .find("cross build --release --locked -j 2 --target")
         .unwrap();
-    let test = emulated
+    let test_position = emulated
         .find("cross test --release --locked -j 2 --target")
         .unwrap();
-    assert!(build < test, "emulated builds C library before soname test");
+    assert!(
+        build < test_position,
+        "emulated builds C library before soname test"
+    );
 }
 
 #[test]
