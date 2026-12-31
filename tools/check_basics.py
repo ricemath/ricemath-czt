@@ -98,14 +98,14 @@ def wasm_repository(root: Path) -> list[str]:
     repository = manifest.get("repository")
     if not isinstance(repository, dict):
         return ["wasm/js/package.json: repository field is missing"]
-    out = []
-    for field, expected in (
-        ("url", "git+https://github.com/ricemath/ricemath-czt.git"),
-        ("directory", "wasm/js"),
-    ):
-        if repository.get(field) != expected:
-            out.append(f"wasm/js/package.json: repository.{field} must be {expected}")
-    return out
+    return [
+        f"wasm/js/package.json: repository.{field} must be {expected}"
+        for field, expected in (
+            ("url", "git+https://github.com/ricemath/ricemath-czt.git"),
+            ("directory", "wasm/js"),
+        )
+        if repository.get(field) != expected
+    ]
 
 
 def workflows(root: Path) -> list[str]:
@@ -226,6 +226,13 @@ def self_test() -> list[str]:
             (root / name).parent.mkdir(parents=True, exist_ok=True)
             (root / name).write_text(text, encoding="utf-8")
         found = "\n".join(x for check in CHECKS for x in check(root))
+        manifest = root / "wasm/js/package.json"
+        manifest.write_text(
+            json.dumps({"repository": {"url": "wrong", "directory": "wrong"}}),
+            encoding="utf-8",
+        )
+        found += "\n" + "\n".join(wasm_repository(root))
+    want += ("repository.url must", "repository.directory must")
     return [f"self-test: not found: {x}" for x in want if x not in found]
 
 
