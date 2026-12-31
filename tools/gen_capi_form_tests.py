@@ -2,7 +2,6 @@
 
 import csv
 import re
-import shutil
 import subprocess
 import sys
 from fractions import Fraction
@@ -131,19 +130,31 @@ def build() -> str:
                 continue
             setup, plain, formed, reals = arguments(params, examples, suffix)
             # Single-precision examples compare with the native Rust algorithm below.
-            plain_name = name + ("_f32" if suffix == "f32" else "")
             output_name = "out"
             setup.append(f"let mut expected = {output_name};")
             plain = [
                 p.replace("out.as_mut_ptr()", "expected.as_mut_ptr()") for p in plain
             ]
+            expected_call = f"rm_czt_{name}({', '.join(plain)})"
+            expected_status = "STATUS_OK"
+            if suffix == "f32":
+                native = []
+                for arg, _ in base:
+                    value = examples[arg]
+                    if value.startswith("&mut "):
+                        value = "&mut " + ("expected" if arg == "out" else arg)
+                    elif value.startswith("&"):
+                        value = "&" + arg
+                    native.append(value)
+                expected_call = f"ricemath_czt::{row['function']}({', '.join(native)})"
+                expected_status = "Ok(())"
             out += [
                 "#[test]",
                 f"fn {name}_{suffix}_index_example() {{",
                 *setup,
                 "// SAFETY: pointers and lengths refer to live, disjoint arrays.",
                 "unsafe {",
-                f"assert_eq!(rm_czt_{plain_name}({', '.join(plain)}), STATUS_OK);",
+                f"assert_eq!({expected_call}, {expected_status});",
                 f"assert_eq!(rm_czt_{name}_{suffix}({', '.join(formed)}), STATUS_OK);",
                 "assert_eq!(out, expected);",
             ]
@@ -151,7 +162,8 @@ def build() -> str:
             out += ["}", "}"]
     run = subprocess.run(
         [
-            shutil.which("rustfmt") or "/usr/bin/rustfmt",
+            "/usr/bin/env",
+            "rustfmt",
             "--emit",
             "stdout",
             "--edition",

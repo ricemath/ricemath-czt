@@ -12,17 +12,8 @@ fn frft_f32_index_example() {
     // SAFETY: pointers and lengths refer to live, disjoint arrays.
     unsafe {
         assert_eq!(
-            rm_czt_frft_f32(
-                x.as_ptr(),
-                x.len(),
-                0.5,
-                expected.as_mut_ptr(),
-                out.len(),
-                scratch.as_mut_ptr(),
-                scratch.len(),
-                null_mut()
-            ),
-            STATUS_OK
+            ricemath_czt::frft(&x, 0.5, &mut expected, &mut scratch),
+            Ok(())
         );
         assert_eq!(
             rm_czt_frft_f32(
@@ -230,18 +221,8 @@ fn dtft_band_real_f32_index_example() {
     // SAFETY: pointers and lengths refer to live, disjoint arrays.
     unsafe {
         assert_eq!(
-            rm_czt_dtft_band_real_f32(
-                x.as_ptr(),
-                x.len(),
-                0.0,
-                0.5,
-                expected.as_mut_ptr(),
-                out.len(),
-                scratch.as_mut_ptr(),
-                scratch.len(),
-                null_mut()
-            ),
-            STATUS_OK
+            ricemath_czt::dtft_band(&x, 0.0, 0.5, &mut expected, &mut scratch),
+            Ok(())
         );
         assert_eq!(
             rm_czt_dtft_band_real_f32(
@@ -283,16 +264,8 @@ fn czt_direct_f32_index_example() {
     // SAFETY: pointers and lengths refer to live, disjoint arrays.
     unsafe {
         assert_eq!(
-            rm_czt_czt_direct_f32(
-                x.as_ptr(),
-                x.len(),
-                0.0,
-                0.5,
-                expected.as_mut_ptr(),
-                out.len(),
-                null_mut()
-            ),
-            STATUS_OK
+            ricemath_czt::czt_direct(&x, 0.0, 0.5, &mut expected),
+            Ok(())
         );
         assert_eq!(
             rm_czt_czt_direct_f32(
@@ -573,18 +546,8 @@ fn czt_f32_index_example() {
     // SAFETY: pointers and lengths refer to live, disjoint arrays.
     unsafe {
         assert_eq!(
-            rm_czt_czt_f32(
-                x.as_ptr(),
-                x.len(),
-                0.0,
-                0.5,
-                expected.as_mut_ptr(),
-                out.len(),
-                scratch.as_mut_ptr(),
-                scratch.len(),
-                null_mut()
-            ),
-            STATUS_OK
+            ricemath_czt::czt(&x, 0.0, 0.5, &mut expected, &mut scratch),
+            Ok(())
         );
         assert_eq!(
             rm_czt_czt_f32(
@@ -903,19 +866,8 @@ fn czt_batch_f32_index_example() {
     // SAFETY: pointers and lengths refer to live, disjoint arrays.
     unsafe {
         assert_eq!(
-            rm_czt_czt_batch_f32(
-                x.as_ptr(),
-                x.len(),
-                2,
-                0.0,
-                0.5,
-                expected.as_mut_ptr(),
-                out.len(),
-                scratch.as_mut_ptr(),
-                scratch.len(),
-                null_mut()
-            ),
-            STATUS_OK
+            ricemath_czt::czt_batch(&x, 2, 0.0, 0.5, &mut expected, &mut scratch),
+            Ok(())
         );
         assert_eq!(
             rm_czt_czt_batch_f32(
@@ -1250,8 +1202,8 @@ fn band_frequencies_f32_index_example() {
     // SAFETY: pointers and lengths refer to live, disjoint arrays.
     unsafe {
         assert_eq!(
-            rm_czt_band_frequencies_f32(1.0, 3.0, 1, expected.as_mut_ptr(), out.len(), null_mut()),
-            STATUS_OK
+            ricemath_czt::band_frequencies(1.0, 3.0, true, &mut expected),
+            Ok(())
         );
         assert_eq!(
             rm_czt_band_frequencies_f32(1.0, 3.0, 1, out.as_mut_ptr(), out.len(), null_mut()),
@@ -1281,20 +1233,8 @@ fn zoom_fft_f32_index_example() {
     // SAFETY: pointers and lengths refer to live, disjoint arrays.
     unsafe {
         assert_eq!(
-            rm_czt_zoom_fft_f32(
-                x.as_ptr(),
-                x.len(),
-                1.0,
-                3.0,
-                8.0,
-                1,
-                expected.as_mut_ptr(),
-                out.len(),
-                scratch.as_mut_ptr(),
-                scratch.len(),
-                null_mut()
-            ),
-            STATUS_OK
+            ricemath_czt::zoom_fft(&x, 1.0, 3.0, 8.0, true, &mut expected, &mut scratch),
+            Ok(())
         );
         assert_eq!(
             rm_czt_zoom_fft_f32(

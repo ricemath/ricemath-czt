@@ -2,7 +2,6 @@
 
 import csv
 import re
-import shutil
 import subprocess
 import sys
 from pathlib import Path
@@ -89,7 +88,8 @@ def build() -> str:
             ]
     run = subprocess.run(
         [
-            shutil.which("rustfmt") or "/usr/bin/rustfmt",
+            "/usr/bin/env",
+            "rustfmt",
             "--emit",
             "stdout",
             "--edition",

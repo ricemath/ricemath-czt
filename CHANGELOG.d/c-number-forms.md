@@ -1,0 +1,1 @@
+- Add generated C ratio and int64 scalar forms, shared-index coverage and number-type examples.
