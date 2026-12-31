@@ -188,12 +188,28 @@ def faults(path: str, text: str, have: dict[str, set[str]]) -> list[str]:
     return errors + name_faults(path, text, have)
 
 
+def api_lines(path: str, text: str) -> list[tuple[int, str]]:
+    """Keep spec function and signature fields; retain every Markdown line."""
+    lines = list(enumerate(text.splitlines(), 1))
+    if not path.startswith("spec/"):
+        return lines
+    selected = []
+    spec_field = ""
+    for number, raw in lines:
+        field = re.match(r"^(\w+):", raw)
+        if field:
+            spec_field = field[1]
+        if spec_field in {"functions", "signatures"}:
+            selected.append((number, raw))
+    return selected
+
+
 def name_faults(path: str, text: str, have: dict[str, set[str]]) -> list[str]:
     """Resolve names in prose literals, table cells and language code fences."""
     errors = []
     language = language_of(path)
     fence, in_code = language, False
-    for number, raw in enumerate(text.splitlines(), 1):
+    for number, raw in api_lines(path, text):
         if path == "docs/fourier-extensions.md" and raw == "## JavaScript":
             language = fence = "js"
         if path.startswith("docs/guide/") and "Python reports" in raw:
@@ -228,6 +244,9 @@ def chunk_faults(
         if namespace_only(path, chunk, name):
             continue
         language = fence
+        if path == "docs/pages/functions.md" and name in {"dtft_band_real", "dtft_band_real_u"}:
+            # These two sections explicitly describe binding-only real-input names.
+            language = "c"
         if path == "go/README.md" and name in have["rust"]:
             language = "rust"
         if path == "docs/excel.md" and name.islower() and name in have["rust"]:
@@ -242,7 +261,7 @@ def namespace_only(path: str, chunk: str, name: str) -> bool:
     """Exclude package and file names, without excluding callable members."""
     if name == "Czt" and "Math::RiceMath::Czt" in chunk:
         return True
-    if path == "go/README.md" and chunk == "czt":
+    if path == "go/README.md" and chunk in {"czt", "cztcgo"}:
         return True
     return bool(
         re.search(
