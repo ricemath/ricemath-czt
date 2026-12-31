@@ -17,6 +17,22 @@ const exceptions: Record<string, string> = {
   czt_direct: "open: the defining-sum form is not in the Excel folder; see the owner row",
 };
 
+// These exact header names have the same exception in docs/language-coverage.md.
+for (const name of [
+  "czt_batch_i64",
+  "czt_batch_ratio",
+  "czt_direct_i64",
+  "czt_direct_ratio",
+  "czt_i64",
+  "czt_ratio",
+  "frft_i64",
+  "frft_ratio",
+  "zoom_fft_i64",
+  "zoom_fft_ratio",
+]) {
+  exceptions[name] = "the forms of this language come with its own task";
+}
+
 /** The base names of the header functions, without the prefix and without the `_f32` suffix. */
 function headerNames(text: string): string[] {
   const names = new Set<string>();
@@ -64,4 +80,20 @@ void test("the dtft_band_real forms are exported", () => {
 void test("a header with one more name reports that name", () => {
   const extra = `${header}\nint32_t rm_czt_no_such_function(void);\n`;
   assert.deepEqual(missingNames(extra, source), ["no_such_function"]);
+});
+
+void test("an unknown number form is reported by name", () => {
+  for (const suffix of ["i64", "ratio"]) {
+    const name = `no_such_function_${suffix}`;
+    const extra = `${header}\nint32_t rm_czt_${name}(void);\n`;
+    assert.deepEqual(missingNames(extra, source), [name]);
+  }
+});
+
+void test("each exception names a header function and has a reason", () => {
+  const names = new Set(headerNames(header));
+  for (const [name, reason] of Object.entries(exceptions)) {
+    assert.ok(names.has(name), `exception ${name} names a header function`);
+    assert.ok(reason.length > 0, `exception ${name} has a reason`);
+  }
 });
