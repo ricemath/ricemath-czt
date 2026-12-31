@@ -20,6 +20,12 @@ The [guide to numbers with an uncertainty](docs/guide/numbers-with-an-uncertaint
 
 The [bibliography](docs/pages/bibliography.md) names the source of each function.
 
+## Number types
+
+Each function `name` takes `f64`. Its `name_f32` form takes `f32` and rounds once. Its `name_u` form takes measured numbers with uncertainty. Its `name_ratio` form takes integers and exact ratios. A ratio result is exact when the function has an exact rational formula; otherwise inputs are rounded once and the plain result is returned. A 64-bit integer that `f64` cannot hold is an error. The list is in [docs/number-forms.tsv](docs/number-forms.tsv).
+
+For two unit samples at frequencies 0 and 0.5, the plain `czt` result is `[2, 0]`. The `czt_f32` form gives `[2, 0]` in `f32`. The `czt_u` form with zero measurement uncertainty gives values `[2, 0]` and variances `[0, 0]`. The `czt_ratio` form with exact inputs `0` and `1/2` gives `[2, 0]`.
+
 ## Install
 
 Add the crate to your project:
