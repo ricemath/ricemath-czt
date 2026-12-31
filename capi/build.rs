@@ -2,6 +2,8 @@
 use std::env;
 
 fn main() {
+    println!("cargo:rustc-env=CZT_BUILD_HOST={}", env::var("HOST").unwrap_or_default());
+    println!("cargo:rustc-env=CZT_BUILD_TARGET={}", env::var("TARGET").unwrap_or_default());
     // Given a Linux build, when the library is linked, then it has the SONAME lib<name>.so;
     // given a macOS build, then its install name is @rpath/lib<name>.dylib.
     let name = env::var("CARGO_PKG_NAME")
