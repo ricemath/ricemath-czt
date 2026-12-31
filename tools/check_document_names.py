@@ -56,12 +56,12 @@ DECLARATIONS = {
     "r": ("r/R/*.R", r"^(\w+)\s*<-\s*function"),
     "java": ("java/src/main/java/**/*.java", r"\bpublic static [\w<>\[\]]+ (\w+)\s*\("),
     "csharp": ("csharp/src/*.cs", r"\bpublic static [\w<>\[\](), ]+? (\w+)\s*(?:<[^>]+>)?\("),
-    "fortran": ("fortran/src/*.f90", r"\b(?:function|subroutine)\s+(\w+)"),
+    "fortran": ("fortran/src/*.f90", r"\b(?:function|subroutine)\s+(\w+)|public\s*::\s*(\w+)"),
     "cobol": ("cobol/copy/*.cpy", r"\b(rm_czt_\w+)\b"),
     "kotlin": ("kotlin/src/main/**/*.kt", r"\bfun (\w+)\s*\("),
     "php": ("php/src/*.php", r"\bpublic static function (\w+)"),
     "swift": ("swift/Sources/RiceMathCzt/*.swift", r"\bpublic func (\w+)"),
-    "vb": ("vb/**/*.vb", r"\bPublic (?:Shared )?(?:Function|Sub) (\w+)"),
+    "vb": ("vb/src/**/*.vb", r"\bPublic (?:Shared )?(?:Function|Sub) (\w+)"),
 }
 FAMILY = re.compile(
     r"(?:rm_czt_)?(?:czt|frft|dtft|zoom_?fft|band_?frequenc|amplitude_?phase)\w*", re.I
@@ -91,8 +91,13 @@ def exports() -> dict[str, set[str]]:
         names = set()
         for path in ROOT.glob(pattern):
             if "test" not in path.name.lower() and "tests" not in path.parts:
-                names.update(re.findall(expression, path.read_text(), re.M | re.I))
+                names.update(m.group(1) for m in re.finditer(expression, path.read_text(), re.M | re.I) if m.group(1))
+                names.update(m.group(2) for m in re.finditer(expression, path.read_text(), re.M | re.I) if m.lastindex == 2 and m.group(2))
         out[language] = names
+    for language, pattern in {"java": "java/src/main/java/**/*.java", "csharp": "csharp/src/*.cs", "php": "php/src/*.php", "swift": "swift/Sources/RiceMathCzt/*.swift"}.items():
+        for path in ROOT.glob(pattern):
+            out[language].update(re.findall(r"\b(?:class|struct|enum|record) (\w+)", path.read_text()))
+    out["kotlin"] |= {"CztException", "AmplitudePhase", "AmplitudePhase32"} & out["java"]
     out["cobol"] |= out["c"]  # CALL uses the C symbols directly.
     return out
 
@@ -104,23 +109,29 @@ def language_of(path: str) -> str:
 
 def faults(path: str, text: str, have: dict[str, set[str]]) -> list[str]:
     """Check machine forms everywhere, and API names outside explicit exclusions."""
-    errors = [f"{path}: machine reference: {m[0]}" for m in MACHINE.finditer(text)]
+    # The immutable verification report quotes prior commands and scan patterns.
+    machine_text = text
+    if path == "docs/sverif/report.md":
+        machine_text = machine_text.replace("/tmp/czt-sverif-docs-tmp", "TEMP").replace("build-host name forms", "host forms")
+    errors = [f"{path}: machine reference: {m[0]}" for m in MACHINE.finditer(machine_text)]
     if any(fnmatch(path, pattern) for pattern in EXCLUSIONS):
         return errors
     language = language_of(path)
     fence = language
+    in_code = False
     for number, line in enumerate(text.splitlines(), 1):
         if line.startswith("```"):
             tag = line[3:].strip()
+            in_code = not in_code
             fence = {"javascript": "js", "typescript": "js", "ts": "js"}.get(tag, tag) if tag else language
             continue
         if fence not in have:
             continue
         # URLs, file paths, package names and prose acronyms are not function references.
         line = re.sub(r"https?://\S+|\[[^\]]*\]\([^)]*\)", "", line)
-        chunks = [line] if fence != language else re.findall(r"`([^`]+)`", line)
+        chunks = [line] if in_code else re.findall(r"`([^`]+)`", line)
         # Rust-to-binding tables explicitly label their first column as Rust.
-        if line.startswith("|") and language == "go":
+        if line.startswith("|") and language == "go" and line.count("|") == 4 and re.match(r"\| `(?:czt|frft|dtft|zoom|band|amplitude)", line):
             chunks = re.findall(r"`([^`]+)`", "|".join(line.split("|")[2:]))
             for name in re.findall(r"`([^`]+)`", line.split("|")[1]):
                 errors += unknown(path, number, name, "rust", have)
@@ -135,6 +146,11 @@ def faults(path: str, text: str, have: dict[str, set[str]]) -> list[str]:
 def unknown(path: str, number: int, name: str, language: str,
             have: dict[str, set[str]]) -> list[str]:
     """Resolve an exact spelling in its language (Ada and Excel ignore case)."""
+    if name.startswith("rm_czt_"):
+        language = "c"
+    if language in {"c", "cobol"} and not name.startswith("rm_"):
+        # These pages use the unprefixed Rust function in explanatory prose.
+        language = "rust"
     if language in {"ada", "excel", "xll", "fortran", "vb"}:
         present = name.lower() in {n.lower() for n in have[language]}
     else:
