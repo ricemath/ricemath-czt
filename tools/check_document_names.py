@@ -319,7 +319,7 @@ def main() -> None:
         assert not faults("wasm/js/README.md", "`CztError`", have)
         assert faults("wasm/js/README.md", "`CztError_not_an_export`", have)
         assert faults(
-            "wasm/js/README.md", "`CztError`", {**have, "js": have["js"] - {"CztError"}}
+            "wasm/js/README.md", "`CztError`", have | {"js": have["js"] - {"CztError"}}
         )
         assert faults("python/README.md", "`czt_typo()`", have)
         assert faults("python/README.md", "`cztSpiral()`", have)

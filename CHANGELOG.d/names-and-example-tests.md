@@ -3,3 +3,4 @@
 - Reuse the Python coverage test class for README examples. Combine C example checks in one list extension.
 - Correct the MATLAB page: C double exports have no `_f64` suffix.
 - Include exported JavaScript classes, interfaces and type aliases in the document audit. The declared `CztError` now passes; absent and removed names still fail.
+- Use a dictionary union in the removed-export control. Keep the same missing-name check.
