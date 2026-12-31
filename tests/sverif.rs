@@ -4,9 +4,9 @@
 //! Fresh replays use `32 (n + 3) eps scale`; see the tolerance audit in the report.
 
 #[cfg(test)]
-mod common;
-#[cfg(test)]
 mod budget;
+#[cfg(test)]
+mod common;
 
 use ricemath_czt::{
     Complex, Error, Float, Variance, amplitude_phase_u, band_frequencies, czt, czt_batch,
