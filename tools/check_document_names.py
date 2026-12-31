@@ -315,6 +315,12 @@ def main() -> None:
             assert faults(page, "build-" + "host123", have), page
         assert faults("python/README.md", "`pyrmathczt.no_such_function()`", have)
         assert faults("wasm/js/README.md", "```js\napi.no_such_function()\n```", have)
+        assert {"CztError", "CztApi", "Count", "createCzt", "czt"} <= have["js"]
+        assert not faults("wasm/js/README.md", "`CztError`", have)
+        assert faults("wasm/js/README.md", "`CztError_not_an_export`", have)
+        assert faults(
+            "wasm/js/README.md", "`CztError`", {**have, "js": have["js"] - {"CztError"}}
+        )
         assert faults("python/README.md", "`czt_typo()`", have)
         assert faults("python/README.md", "`cztSpiral()`", have)
         assert not faults("python/README.md", "`czt_spiral()`", have)
