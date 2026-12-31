@@ -2241,7 +2241,7 @@ fn fresh_points_bindings_match_rust_and_oracle() {
     );
     assert!(
         String::from_utf8_lossy(&result.stdout)
-            .contains("640 binding rows; Go error variants passed")
+            .contains("640 binding rows; five-surface errors and Go bounds passed")
     );
 }
 
@@ -2500,7 +2500,63 @@ with tempfile.TemporaryDirectory(prefix='czt-binding-') as temp:
     for i,row in enumerate(rows):
         check(json.loads(output[2*i],parse_int=float),row,'Go pure',False)
         check(json.loads(output[2*i+1],parse_int=float),row,'Go cgo',True)
-print(f'{len(rows)} binding rows; Go error variants passed')
+# The Go bound is an empirical regression budget, not a bit equality claim.
+# A displaced component must fail the same checker used for every pure Go row.
+for bits in (32, 64):
+    row = next(r for r in rows if r[0] == 'czt' and int(r[1]) == bits)
+    displaced = numbers(row[3])
+    displaced[0] += 4 * float(row[5])
+    try:
+        check(displaced, row, 'Go bound negative control', False)
+    except AssertionError:
+        pass
+    else:
+        raise AssertionError('Go bound accepted a displaced component')
+
+# Shared errors: invalid start, empty signal, and a spiral outside the range.
+expected = ['InvalidInput', 'Length', 'Overflow']
+for bits in (32, 64):
+    calls = [lambda: py.czt([1, 2], float('nan'), 0, 2, precision=bits),
+             lambda: py.czt([], 0, 0, 2, precision=bits),
+             lambda: py.czt_spiral([1]*200, 1, 1000, 2, precision=bits)]
+    kinds = []
+    for call in calls:
+        try:
+            call()
+        except py.CztError as error:
+            assert error.name and error.reason
+            kinds.append(error.kind)
+        else:
+            raise AssertionError('Python accepted an invalid call')
+    assert kinds == expected, (bits, kinds)
+    # Python owns scratch; a valid call verifies the managed-buffer route.
+    assert len(py.czt([1, 2], 0, 0, 2, precision=bits)) == 2
+    real = C.c_double if bits == 64 else C.c_float
+    class Z(C.Structure):
+        _fields_ = [('re', real), ('im', real)]
+    class D(C.Structure):
+        _fields_ = [('kind', C.c_int32), ('name', C.c_char*32), ('reason', C.c_char*64)]
+    suffix = '_f32' if bits == 32 else ''
+    x, out, scratch, detail = (Z*200)(*[Z(1,0)]*200), (Z*2)(), (Z*512)(), D()
+    fn = getattr(lib, 'rm_czt_czt' + suffix)
+    fn.argtypes = [C.POINTER(Z), C.c_size_t, real, real, C.POINTER(Z), C.c_size_t,
+                   C.POINTER(Z), C.c_size_t, C.POINTER(D)]
+    fn.restype = C.c_int32
+    for n, start, length, status in [(2, float('nan'), 512, 1), (0, 0, 512, 2),
+                                      (2, 0, 0, 2)]:
+        assert fn(x,n,start,0,out,2,scratch,length,C.byref(detail)) == status
+        assert detail.kind == status and detail.name and detail.reason
+    spiral = getattr(lib, 'rm_czt_czt_spiral' + suffix)
+    spiral.argtypes = [C.POINTER(Z), C.c_size_t, Z, Z, C.POINTER(Z), C.c_size_t,
+                       C.POINTER(Z), C.c_size_t, C.POINTER(D)]
+    spiral.restype = C.c_int32
+    assert spiral(x,200,Z(1,0),Z(1000,0),out,2,scratch,512,C.byref(detail)) == 3
+    assert detail.kind == 3
+node = subprocess.run(['node', str(root/'tools/sverif/errors.mjs')],
+                      text=True,capture_output=True,check=False,timeout=15)
+assert node.returncode == 0, (node.stdout,node.stderr)
+assert json.loads(node.stdout) == [[bits,*expected] for bits in (32,64)]
+print(f'{len(rows)} binding rows; five-surface errors and Go bounds passed')
 ";
 
 #[cfg(test)]
@@ -2763,12 +2819,35 @@ func errorVariants() {
  for _,f:=range []func([]czt.Complex[float64],float64,float64,[]czt.Complex[float64],[]czt.Complex[float64])error{czt.Czt[float64],native.Czt} {
   err:=f(x,math.NaN(),0,out,scratch); var invalid *czt.InvalidInputError
   demand(errors.Is(err,czt.ErrInvalidInput) && errors.As(err,&invalid) && invalid.Name=="start")
+  err=f(nil,0,0,out,scratch); var empty *czt.LengthError
+  demand(errors.Is(err,czt.ErrLength) && errors.As(err,&empty) && empty.Name=="x")
   err=f(x,0,0.125,out,nil); var length *czt.LengthError
   demand(errors.Is(err,czt.ErrLength) && errors.As(err,&length) && length.Name=="scratch")
  }
  for _,f:=range []func([]czt.Complex[float64],czt.Complex[float64],czt.Complex[float64],[]czt.Complex[float64],[]czt.Complex[float64])error{czt.Spiral[float64],native.Spiral} {
   input:=make([]czt.Complex[float64],200); for i:=range input {input[i].Re=1}
   err:=f(input,czt.Complex[float64]{Re:1},czt.Complex[float64]{Re:1e3},out,scratch)
+  var overflow *czt.OverflowError
+  demand(errors.Is(err,czt.ErrOverflow) && errors.As(err,&overflow) && overflow.Function=="czt_spiral")
+ }
+ // No numerical API takes a writer. Exercise its public error value explicitly.
+ err:=fmt.Errorf("wrapped: %w",&czt.WriteError{}); var write *czt.WriteError
+ demand(errors.Is(err,czt.ErrWrite) && errors.As(err,&write))
+}
+func errorVariants32() {
+ x:=[]czt.Complex[float32]{{Re:1},{Re:2}}
+ out:=make([]czt.Complex[float32],2); scratch:=make([]czt.Complex[float32],256)
+ for _,f:=range []func([]czt.Complex[float32],float32,float32,[]czt.Complex[float32],[]czt.Complex[float32])error{czt.Czt[float32],native.CztF32} {
+  err:=f(x,float32(math.NaN()),0,out,scratch); var invalid *czt.InvalidInputError
+  demand(errors.Is(err,czt.ErrInvalidInput) && errors.As(err,&invalid) && invalid.Name=="start")
+  err=f(nil,0,0,out,scratch); var empty *czt.LengthError
+  demand(errors.Is(err,czt.ErrLength) && errors.As(err,&empty) && empty.Name=="x")
+  err=f(x,0,0.125,out,nil); var length *czt.LengthError
+  demand(errors.Is(err,czt.ErrLength) && errors.As(err,&length) && length.Name=="scratch")
+ }
+ for _,f:=range []func([]czt.Complex[float32],czt.Complex[float32],czt.Complex[float32],[]czt.Complex[float32],[]czt.Complex[float32])error{czt.Spiral[float32],native.SpiralF32} {
+  input:=make([]czt.Complex[float32],200); for i:=range input {input[i].Re=1}
+  err:=f(input,czt.Complex[float32]{Re:1},czt.Complex[float32]{Re:1e3},out,scratch)
   var overflow *czt.OverflowError
   demand(errors.Is(err,czt.ErrOverflow) && errors.As(err,&overflow) && overflow.Function=="czt_spiral")
  }
@@ -2789,6 +2868,6 @@ func main() {
   }
   if row[1]=="64" {must(encoder.Encode(pure64(a,row[0])));must(encoder.Encode(native64(a,row[0])))} else {must(encoder.Encode(pure32(a,row[0])));must(encoder.Encode(native32(a,row[0])))}
  }
- must(scan.Err()); errorVariants();fmt.Println("Go error variants passed")
+ must(scan.Err()); errorVariants();errorVariants32();fmt.Println("Go error variants passed")
 }
 "#;

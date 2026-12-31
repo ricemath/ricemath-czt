@@ -868,3 +868,106 @@ F6 stays open, grade B: D5.12, D5.14, D5.20 and D7.10 remain.
 No code was changed. The grade is the lowest grade of the open findings: B.
 
 SVERIF: B 2026-12-27 ac9130b63f06a22bda978c1305a36908eb53c12b
+
+## Open-finding repair: CZT-SVERIF-FIX-OPEN-FINDINGS
+
+This section supersedes the open-status summary in recheck 4. It assigns no grade.
+No numerical implementation, oracle row, fixture, or tolerance changed.
+
+### D5.12 and D5.14: pure Go comparison contract
+
+Repaired as a stated and tested bound. The existing check runs 20 distinct fresh
+points for each of 16 numeric entry points, in f32 and f64. Pure Go must agree
+with both Rust and the independent mpmath result within `32 (n + 3) eps S`
+per component. Here `n` is the input length, `eps` is the caller type epsilon,
+and `S` is the generated absolute-sum scale. For the grid, the existing reduced
+scale applies, as recorded in the tolerance inventory. Variance components use
+the generated value/variance scale. C, Python, and cgo still require Rust bits.
+
+This is an empirical regression limit. The factor 32 and three-term padding
+budget phase evaluation, sums, and the fast transform in these small cases.
+It is not a proved bound for arbitrary lengths. Pure Go uses its own elementary
+functions, while Rust uses libm. Preventing FMA alone does not establish bit
+equality between those implementations. No bit equality claim is made for pure Go.
+The literal bit claims in D5.12 and D5.14 remain unsupported; this paragraph
+records the supported alternative, without changing those original criteria.
+
+`fresh_points_bindings_match_rust_and_oracle` enforces the unchanged limit.
+It also displaces a component by four limits in each precision and requires the
+same checker to reject it. Thus the tolerance check cannot silently disappear.
+
+### D5.20: error comparison
+
+Repaired for shared public inputs. The same regression calls the public C,
+Python, pure Go, cgo, and wasm surfaces. Each checks these error kinds in both
+precisions. The wasm script emits observed kinds; Python compares those with
+the expected table. Go checks both `errors.Is` and `errors.As` and the argument
+or function name. C checks status and detail. Python and wasm require detail.
+
+| Bad input | C | Python | Pure Go | cgo | wasm |
+|---|---|---|---|---|---|
+| Czt start = NaN, x = [1, 2], m = 2 | InvalidInput | InvalidInput | InvalidInput | InvalidInput | InvalidInput |
+| Czt x = [], start = step = 0, m = 2 | Length | Length | Length | Length | Length |
+| Spiral x = [1; 200], a = 1, w = 1000, m = 2 | Overflow | Overflow | Overflow | Overflow | Overflow |
+| Czt x = [1, 2], m = 2, scratch length = 0 | Length | internal allocation | Length | Length | internal allocation |
+
+Python and wasm have no public scratch argument. A short-scratch call cannot
+be expressed at those boundaries. Their valid calls in the regression verify
+that their managed scratch route succeeds. Empty x supplies a common Length
+case. The explicit short-scratch checks remain for C, pure Go, and cgo.
+The original all-five short-scratch requirement has this API exclusion.
+
+### Remaining exclusions and source limits
+
+Each unresolved statement has a reason here and in followups.md.
+
+- D1.9: a permitted pinned upstream documentation copy is absent. A complete
+  upstream name inventory cannot be verified from this repository.
+- D6.4 and D6.5: the earlier 27-entry inventory still applies. Eighteen paper
+  entries lack text, seven Wikipedia entries use an excluded source, and two
+  local definitions name no external source. The grid computes a local formula;
+  the constructor only stores fields. Neither needs a fabricated paper locator.
+  The earlier locator section's shorthand reasons do not override this inventory.
+- D6.10: the four binding pages and the user-page pattern check have evidence.
+  A semantic audit of every repository document has not been established.
+  A pattern scan alone cannot prove the broader author/name statement.
+- D6.12: the recorded snippet runs stand. Real browser HTTP, MIME, CORS, and
+  browser-engine checks remain outside the Node test. Permanent extraction of
+  every README block is also absent. Existing main-example tests do not prove it.
+- D7.3: the tolerance inventory gives a reason for each local limit. The specs
+  give no numeric upper bound. Some fixed property limits cannot be ordered
+  against every fixture rule. No bound was widened; the literal policy remains
+  unproved. A paper citation or a passing replay would not prove that ordering.
+- D7.10: independent fresh evidence covers C, Python, pure Go, and cgo numeric
+  outputs, including extension variances and phase. The remaining extension
+  variance/phase exclusions are Fortran and COBOL shim comparisons; Java, C#,
+  R, Excel, and XLL extension comparisons; Perl extension properties beyond its
+  separate defining sums; and Ada extension properties. Their four fixture
+  transforms have separate oracle coverage. No independent extension audit is
+  recorded here for MATLAB/MEX, Kotlin, PHP, Swift, or VB either; those
+  boundaries remain excluded from this claim. Wasm fixture coverage and its
+  JavaScript variance sum do not independently cover every extension phase call.
+  Same-call bit checks, round trips, batch layout, error sentinels, and forwarding
+  tests prove properties of a boundary. They do not alone prove the mathematics.
+  The literal requirement that each such test have an independent numeric
+  reference remains open. This repair does not relabel those checks as oracles.
+
+F1, F2, F3, and F5 keep their prior repairs. No ignored SVERIF test remains.
+The obsolete low fresh-point counts and missing four-surface checks in the
+initial table are superseded by recheck 4 and the regression described here.
+The full gate is reserved for merge checks under this run's instructions.
+
+### Focused validation of this repair
+
+- `mw-test tools/sverif/bindings.mjs`: one Node driver passed. It requires
+  exactly one passing Rust binding regression; the restored final run took
+  2.25 s. All 640 numerical rows and both-precision error checks ran.
+- Negative control: removing the wasm probe's error kinds caused the Rust
+  comparison to fail with AssertionError. Restoring the probe made it pass.
+- `mw-test tools/sverif/errors.mjs`: passed, reporting InvalidInput, Length,
+  and Overflow in both f32 and f64 (0.09 s).
+- `cargo clippy --offline --test sverif -- -D warnings`: passed.
+- `cargo fmt --all --check`: passed.
+- `python3 -I tools/bibliography.py --check`: bibliography register ok.
+
+The full gate was not run. The run instructions reserve it for merge checks.

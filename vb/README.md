@@ -13,7 +13,13 @@ VBA in Office is not covered. For Office, use the [Excel page](../docs/excel.md)
 
 ## Install
 
-The package is not on NuGet. Build it from the source folder. Do these steps from the repository root:
+Install the package with this command:
+
+```sh
+dotnet add package RiceMath.Czt
+```
+
+If the registry does not have this version, build it from the source. From the repository root, run these steps:
 
 ```sh
 cargo build --release -p ricemath-czt-capi
@@ -135,7 +141,7 @@ The library has no function that takes a callback.
 
 ## Release notes
 
-- 0.1.0: Visual Basic example and tests over the C# assembly. Nothing is published.
+- 0.1.0: Visual Basic example and tests over the C# assembly.
 
 ---
 **[justanyone.com](https://justanyone.com)** is the home page of Kevin J. Rice, who makes this library.
