@@ -46,6 +46,12 @@ assert!(out[1].re < 1e-15 && out[1].re > -1e-15);
 
 ![Two pictures of the complex plane. Left: the unit circle with five points on one arc, where czt, czt_direct and zoom_fft look at the signal. Right: points on an inward spiral, where czt_spiral looks at the signal](../images/z-plane-paths.svg)
 
+## Number types
+
+The plain form `name` uses `f64`. The same generic function takes `f32` when its inputs use `f32`; conversion to `f32` rounds once. The `name_u` form takes measured numbers with uncertainty. The `name_ratio` form takes integers and exact ratios. A ratio result is exact only when its listed formula uses exact rational arithmetic; otherwise inputs are rounded once and the plain result is returned. A 64-bit integer that `f64` cannot hold is an error. The list is in [docs/number-forms.tsv](../number-forms.tsv).
+
+For two unit samples at frequencies 0 and 0.5, `czt` returns `[2, 0]`; `czt` with `f32` inputs returns `[2, 0]` in `f32`. With zero measurement uncertainty, `czt_u` returns values `[2, 0]` and variances `[0, 0]`. With exact inputs 0 and 1/2, `czt_ratio` returns `[2, 0]`.
+
 ## Words to know
 
 - **[Frequency](https://en.wikipedia.org/wiki/Frequency)**: how often something repeats. This library gives it in cycles for each sample, or in the unit of the sampling rate (for example [hertz](https://en.wikipedia.org/wiki/Hertz)).
