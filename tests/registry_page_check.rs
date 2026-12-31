@@ -1,3 +1,5 @@
+//! Checks the user-page registry text through the repository page checker.
+
 use std::path::PathBuf;
 use std::process::Command;
 
