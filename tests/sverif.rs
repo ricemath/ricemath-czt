@@ -2500,7 +2500,63 @@ with tempfile.TemporaryDirectory(prefix='czt-binding-') as temp:
     for i,row in enumerate(rows):
         check(json.loads(output[2*i],parse_int=float),row,'Go pure',False)
         check(json.loads(output[2*i+1],parse_int=float),row,'Go cgo',True)
-print(f'{len(rows)} binding rows; Go error variants passed')
+# The Go bound is an empirical regression budget, not a bit equality claim.
+# A displaced component must fail the same checker used for every pure Go row.
+for bits in (32, 64):
+    row = next(r for r in rows if r[0] == 'czt' and int(r[1]) == bits)
+    displaced = numbers(row[3])
+    displaced[0] += 4 * float(row[5])
+    try:
+        check(displaced, row, 'Go bound negative control', False)
+    except AssertionError:
+        pass
+    else:
+        raise AssertionError('Go bound accepted a displaced component')
+
+# Shared errors: invalid start, empty signal, and a spiral outside the range.
+expected = ['InvalidInput', 'Length', 'Overflow']
+for bits in (32, 64):
+    calls = [lambda: py.czt([1, 2], float('nan'), 0, 2, precision=bits),
+             lambda: py.czt([], 0, 0, 2, precision=bits),
+             lambda: py.czt_spiral([1]*200, 1, 1000, 2, precision=bits)]
+    kinds = []
+    for call in calls:
+        try:
+            call()
+        except py.CztError as error:
+            assert error.name and error.reason
+            kinds.append(error.kind)
+        else:
+            raise AssertionError('Python accepted an invalid call')
+    assert kinds == expected, (bits, kinds)
+    # Python owns scratch; a valid call verifies the managed-buffer route.
+    assert len(py.czt([1, 2], 0, 0, 2, precision=bits)) == 2
+    real = C.c_double if bits == 64 else C.c_float
+    class Z(C.Structure):
+        _fields_ = [('re', real), ('im', real)]
+    class D(C.Structure):
+        _fields_ = [('kind', C.c_int32), ('name', C.c_char*32), ('reason', C.c_char*64)]
+    suffix = '_f32' if bits == 32 else ''
+    x, out, scratch, detail = (Z*200)(*[Z(1,0)]*200), (Z*2)(), (Z*512)(), D()
+    fn = getattr(lib, 'rm_czt_czt' + suffix)
+    fn.argtypes = [C.POINTER(Z), C.c_size_t, real, real, C.POINTER(Z), C.c_size_t,
+                   C.POINTER(Z), C.c_size_t, C.POINTER(D)]
+    fn.restype = C.c_int32
+    for n, start, length, status in [(2, float('nan'), 512, 1), (0, 0, 512, 2),
+                                      (2, 0, 0, 2)]:
+        assert fn(x,n,start,0,out,2,scratch,length,C.byref(detail)) == status
+        assert detail.kind == status and detail.name and detail.reason
+    spiral = getattr(lib, 'rm_czt_czt_spiral' + suffix)
+    spiral.argtypes = [C.POINTER(Z), C.c_size_t, Z, Z, C.POINTER(Z), C.c_size_t,
+                       C.POINTER(Z), C.c_size_t, C.POINTER(D)]
+    spiral.restype = C.c_int32
+    assert spiral(x,200,Z(1,0),Z(1000,0),out,2,scratch,512,C.byref(detail)) == 3
+    assert detail.kind == 3
+node = subprocess.run(['node', str(root/'tools/sverif/errors.mjs')],
+                      text=True,capture_output=True,check=False,timeout=15)
+assert node.returncode == 0, (node.stdout,node.stderr)
+assert json.loads(node.stdout) == [[bits,*expected] for bits in (32,64)]
+print(f'{len(rows)} binding rows; five-surface errors and Go bounds passed')
 ";
 
 #[cfg(test)]
@@ -2763,6 +2819,8 @@ func errorVariants() {
  for _,f:=range []func([]czt.Complex[float64],float64,float64,[]czt.Complex[float64],[]czt.Complex[float64])error{czt.Czt[float64],native.Czt} {
   err:=f(x,math.NaN(),0,out,scratch); var invalid *czt.InvalidInputError
   demand(errors.Is(err,czt.ErrInvalidInput) && errors.As(err,&invalid) && invalid.Name=="start")
+  err=f(nil,0,0,out,scratch); var empty *czt.LengthError
+  demand(errors.Is(err,czt.ErrLength) && errors.As(err,&empty) && empty.Name=="x")
   err=f(x,0,0.125,out,nil); var length *czt.LengthError
   demand(errors.Is(err,czt.ErrLength) && errors.As(err,&length) && length.Name=="scratch")
  }
