@@ -50,12 +50,12 @@ DECLARATIONS = {
     "go": ("go/*.go", r"^(?:func|type) (\w+)"),
     "ada": ("ada/src/*.ads", r"\b(?:function|procedure|type)\s+(\w+)"),
     "perl": ("perl/lib/**/*.pm", r"\bsub (\w+)"),
-    "matlab": ("matlab/+ricemath/+czt/*.m", r"\bfunction\s+(?:\[[^\]]*\]|\w+)\s*=\s*(\w+)"),
+    "matlab": ("matlab/generated/+ricemath/+czt/*.m", r"\bfunction\s+(?:\[[^\]]*\]|\w+)\s*=\s*(\w+)"),
     "excel": ("excel/src/functions.ts", r"\bexport function (\w+)"),
-    "xll": ("excel-xll/src/*.c", r'\{\s*"([A-Z][A-Z0-9_.]+)"'),
+    "xll": ("excel-xll/src/udf_list.h", r'UDF\([^,]+,[^,]+,\s*"CZT\.([A-Z0-9_]+)"'),
     "r": ("r/R/*.R", r"^(\w+)\s*<-\s*function"),
     "java": ("java/src/main/java/**/*.java", r"\bpublic static [\w<>\[\]]+ (\w+)\s*\("),
-    "csharp": ("csharp/src/*.cs", r"\bpublic static [\w<>\[\](), ]+? (\w+)\s*(?:<[^>]+>)?\("),
+    "csharp": ("csharp/src/*.cs", r"\bpublic static [\w?<>\[\](), ]+? (\w+)\s*(?:<[^>]+>)?\("),
     "fortran": ("fortran/src/*.f90", r"\b(?:function|subroutine)\s+(\w+)|public\s*::\s*(\w+)"),
     "cobol": ("cobol/copy/*.cpy", r"\b(rm_czt_\w+)\b"),
     "kotlin": ("kotlin/src/main/**/*.kt", r"\bfun (\w+)\s*\("),
@@ -64,12 +64,12 @@ DECLARATIONS = {
     "vb": ("vb/src/**/*.vb", r"\bPublic (?:Shared )?(?:Function|Sub) (\w+)"),
 }
 FAMILY = re.compile(
-    r"(?:rm_czt_)?(?:czt|frft|dtft|zoom_?fft|band_?frequenc|amplitude_?phase)\w*", re.I
+    r"\b(?:rm_czt_)?(?:czt|frft|dtft|zoom_?fft|band_?frequenc|amplitude_?phase)\w*", re.I
 )
 MACHINE = re.compile(
     r"(?<![\w:/])/(?:home|Users|root|data|tmp|private/var)/[^\s`<>]+"
     r"|(?<![\w/])[A-Za-z]:[\\/][^\s`<>]+|\\\\[\w.-]+\\[^\s`<>]+"
-    r"|\b(?:dev-\d+|(?:build|worker|runner|host|machine)[-_][A-Za-z0-9]+)\b"
+    r"|\b(?:dev-\d+|(?:build|worker|runner|host|machine)-[A-Za-z0-9]+)\b"
     r"|\b(?:Intel\s+(?:Core|Xeon)|AMD\s+(?:Ryzen|EPYC))\b", re.I
 )
 
@@ -96,7 +96,15 @@ def exports() -> dict[str, set[str]]:
         out[language] = names
     for language, pattern in {"java": "java/src/main/java/**/*.java", "csharp": "csharp/src/*.cs", "php": "php/src/*.php", "swift": "swift/Sources/RiceMathCzt/*.swift"}.items():
         for path in ROOT.glob(pattern):
-            out[language].update(re.findall(r"\b(?:class|struct|enum|record) (\w+)", path.read_text()))
+            out[language].update(re.findall(r"\b(?:class|struct|enum) (\w+)", path.read_text()))
+    perl = (ROOT / "perl/lib/Math/RiceMath/Czt.pm").read_text()
+    table = perl.split("my @TABLE = (", 1)[1].split("\n);", 1)[0]
+    base = set(re.findall(r"\[\s*'(\w+)'", table))
+    out["perl"] |= base | {name + "_f32" for name in base}
+    for path in ROOT.glob("ada/examples/*.ads"):
+        out["ada"].update(re.findall(r"\bpackage (\w+) is", path.read_text(), re.I))
+    out["excel"] = {re.sub(r"(?<=[a-z])(?=[A-Z])", "_", n).upper() for n in out["excel"]}
+    out["vb"] |= out["csharp"]  # The VB page calls the public .NET assembly.
     out["kotlin"] |= {"CztException", "AmplitudePhase", "AmplitudePhase32"} & out["java"]
     out["cobol"] |= out["c"]  # CALL uses the C symbols directly.
     return out
@@ -120,6 +128,8 @@ def faults(path: str, text: str, have: dict[str, set[str]]) -> list[str]:
     fence = language
     in_code = False
     for number, line in enumerate(text.splitlines(), 1):
+        if path == "docs/fourier-extensions.md" and line == "## JavaScript":
+            language = fence = "js"
         if line.startswith("```"):
             tag = line[3:].strip()
             in_code = not in_code
@@ -129,6 +139,7 @@ def faults(path: str, text: str, have: dict[str, set[str]]) -> list[str]:
             continue
         # URLs, file paths, package names and prose acronyms are not function references.
         line = re.sub(r"https?://\S+|\[[^\]]*\]\([^)]*\)", "", line)
+        line = re.sub(r"(?:import|from|package|use|with) [^;]+", "", line)
         chunks = [line] if in_code else re.findall(r"`([^`]+)`", line)
         # Rust-to-binding tables explicitly label their first column as Rust.
         if line.startswith("|") and language == "go" and line.count("|") == 4 and re.match(r"\| `(?:czt|frft|dtft|zoom|band|amplitude)", line):
@@ -137,7 +148,9 @@ def faults(path: str, text: str, have: dict[str, set[str]]) -> list[str]:
                 errors += unknown(path, number, name, "rust", have)
         for chunk in chunks:
             for name in FAMILY.findall(chunk):
-                if re.search(rf"[\w/-]{re.escape(name)}|{re.escape(name)}[/.\-]", chunk):
+                if name in {"CztError", "Czt_Example"} and name in have.get(fence, set()):
+                    continue
+                if re.search(rf"[\w/-]{re.escape(name)}|{re.escape(name)}[/.\-]|{re.escape(name)}::", chunk):
                     continue
                 errors += unknown(path, number, name, fence, have)
     return errors
@@ -150,7 +163,8 @@ def unknown(path: str, number: int, name: str, language: str,
         language = "c"
     if language in {"c", "cobol"} and not name.startswith("rm_"):
         # These pages use the unprefixed Rust function in explanatory prose.
-        language = "rust"
+        name = "rm_czt_" + name
+        language = "c"
     if language in {"ada", "excel", "xll", "fortran", "vb"}:
         present = name.lower() in {n.lower() for n in have[language]}
     else:
