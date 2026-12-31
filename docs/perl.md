@@ -16,7 +16,7 @@ Install the module with this command:
 cpanm Math::RiceMath::Czt
 ```
 
-If the registry does not have this version, build it from this repository.
+If the registry does not have this version, build it from the source:
 
 1. Build the C library: `cargo build --release -p ricemath-czt-capi`.
 2. Install the Perl module `FFI::Platypus` (version 2.00 or later). Tests also need `Test2::V0`.
