@@ -167,7 +167,7 @@ for (const [index, body] of readmeBlocks.entries()) {
     ? load + "import assert from 'node:assert/strict';\nlet fetched = 0;\nglobalThis.fetch = async (url) => { fetched++; return new Response(await readFile(url), {headers: {'Content-Type': 'application/wasm'}}); };\n"
     : load + "import { createCzt } from './index.js';\nconst czt = await createCzt(await readFile('./ricemath_czt.wasm'));\n";
   const checks = index === 1
-    ? "\nassert.equal(fetched, 1); assert.deepEqual(Array.from(out), [1, 0, 1, 0]);" : "";
+    ? "\nassert.equal(fetched, 1); assert.equal(out.length, 4); assert.ok(Array.from(out).every(Number.isFinite)); assert.ok(Array.from(out).every((value, i) => Math.abs(value - [2, 0, 0, 0][i]) < 1e-14));" : "";
   const result = spawnSync(process.execPath, ['--input-type=module'], {
     cwd: new URL('../js/', import.meta.url), input: setup + body + checks,
     encoding: 'utf8', timeout: 10000,

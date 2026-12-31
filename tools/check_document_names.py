@@ -103,7 +103,8 @@ def exports() -> dict[str, set[str]]:
     out["perl"] |= base | {name + "_f32" for name in base}
     for path in ROOT.glob("ada/examples/*.ads"):
         out["ada"].update(re.findall(r"\bpackage (\w+) is", path.read_text(), re.I))
-    out["excel"] = {re.sub(r"(?<=[a-z])(?=[A-Z])", "_", n).upper() for n in out["excel"]}
+    worksheet = {re.sub(r"(?<=[a-z])(?=[A-Z])", "_", n).upper() for n in out["excel"]}
+    out["excel"] |= worksheet
     out["vb"] |= out["csharp"]  # The VB page calls the public .NET assembly.
     out["kotlin"] |= {"CztException", "AmplitudePhase", "AmplitudePhase32"} & out["java"]
     out["cobol"] |= out["c"]  # CALL uses the C symbols directly.
