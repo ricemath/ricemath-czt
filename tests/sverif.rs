@@ -2834,6 +2834,27 @@ func errorVariants() {
  err:=fmt.Errorf("wrapped: %w",&czt.WriteError{}); var write *czt.WriteError
  demand(errors.Is(err,czt.ErrWrite) && errors.As(err,&write))
 }
+func errorVariants32() {
+ x:=[]czt.Complex[float32]{{Re:1},{Re:2}}
+ out:=make([]czt.Complex[float32],2); scratch:=make([]czt.Complex[float32],256)
+ for _,f:=range []func([]czt.Complex[float32],float32,float32,[]czt.Complex[float32],[]czt.Complex[float32])error{czt.Czt[float32],native.CztF32} {
+  err:=f(x,float32(math.NaN()),0,out,scratch); var invalid *czt.InvalidInputError
+  demand(errors.Is(err,czt.ErrInvalidInput) && errors.As(err,&invalid) && invalid.Name=="start")
+  err=f(nil,0,0,out,scratch); var empty *czt.LengthError
+  demand(errors.Is(err,czt.ErrLength) && errors.As(err,&empty) && empty.Name=="x")
+  err=f(x,0,0.125,out,nil); var length *czt.LengthError
+  demand(errors.Is(err,czt.ErrLength) && errors.As(err,&length) && length.Name=="scratch")
+ }
+ for _,f:=range []func([]czt.Complex[float32],czt.Complex[float32],czt.Complex[float32],[]czt.Complex[float32],[]czt.Complex[float32])error{czt.Spiral[float32],native.SpiralF32} {
+  input:=make([]czt.Complex[float32],200); for i:=range input {input[i].Re=1}
+  err:=f(input,czt.Complex[float32]{Re:1},czt.Complex[float32]{Re:1e3},out,scratch)
+  var overflow *czt.OverflowError
+  demand(errors.Is(err,czt.ErrOverflow) && errors.As(err,&overflow) && overflow.Function=="czt_spiral")
+ }
+ // No numerical API takes a writer. Exercise its public error value explicitly.
+ err:=fmt.Errorf("wrapped: %w",&czt.WriteError{}); var write *czt.WriteError
+ demand(errors.Is(err,czt.ErrWrite) && errors.As(err,&write))
+}
 func main() {
  scan:=bufio.NewScanner(os.Stdin); scan.Buffer(make([]byte,4096),1024*1024)
  encoder:=json.NewEncoder(os.Stdout)
@@ -2847,6 +2868,6 @@ func main() {
   }
   if row[1]=="64" {must(encoder.Encode(pure64(a,row[0])));must(encoder.Encode(native64(a,row[0])))} else {must(encoder.Encode(pure32(a,row[0])));must(encoder.Encode(native32(a,row[0])))}
  }
- must(scan.Err()); errorVariants();fmt.Println("Go error variants passed")
+ must(scan.Err()); errorVariants();errorVariants32();fmt.Println("Go error variants passed")
 }
 "#;
