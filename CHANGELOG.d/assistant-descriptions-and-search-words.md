@@ -1,0 +1,1 @@
+- The assistant descriptions (docs/assistant/) and the checker `tools/check_assistant.py` are new; the gate runs them, and the wheel holds `assistant.json`.
