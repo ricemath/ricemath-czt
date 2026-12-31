@@ -25,7 +25,8 @@ test('Language coverage includes explicit form exceptions', { timeout: 59000 }, 
     ['php', ['php/tests/coverage.php']],
     ['prove', ['-I', 'perl/lib', 'perl/t/30-coverage.t']],
     ['cargo', ['test', '--offline', '--locked', '-p', 'ricemath-czt',
-      '--test', 'coverage_excel_xll', '--test', 'language_functions']],
+      '--test', 'api_names', '--test', 'coverage_excel_xll',
+      '--test', 'language_functions']],
   ]) {
     const run = spawnSync(program, args, { encoding: 'utf8', timeout: 58000 });
     assert.equal(run.status, 0, run.stdout + run.stderr);
