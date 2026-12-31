@@ -1,6 +1,8 @@
 //! The fast transform against the fixtures and against the direct sum.
 
 #[cfg(test)]
+mod budget;
+#[cfg(test)]
 mod common;
 
 use ricemath_czt::{Complex, Error, Float, czt, czt_direct, czt_scratch_len};
@@ -60,8 +62,10 @@ fn czt_agrees_with_czt_direct_for_lengths_1_to_70() {
             let fast = run(&x, start, step, m);
             let mut slow = vec![Complex::ZERO; m];
             czt_direct(&x, start, step, &mut slow).unwrap();
+            let scale = x.iter().map(|v| v.re.hypot(v.im)).sum();
+            let limit = budget::limit::<f64>("czt_direct", n, m, scale).min(1e-11);
             for (f, s) in fast.iter().zip(&slow) {
-                assert!((f.re - s.re).abs() < 1e-11 && (f.im - s.im).abs() < 1e-11);
+                assert!((f.re - s.re).abs() < limit && (f.im - s.im).abs() < limit);
             }
         }
     }
@@ -76,8 +80,10 @@ fn czt_keeps_the_phase_for_n_4096() {
     // Only the last frequencies: the largest k, where the chirp phase is hardest.
     let start = 0.1 + 4093.0 * step;
     czt_direct(&x, start, step, &mut slow).unwrap();
+    let scale = x.iter().map(|v| v.re.hypot(v.im)).sum();
+    let limit = budget::limit::<f64>("czt_direct", x.len(), slow.len(), scale).min(1e-9);
     for (f, s) in fast[4093..].iter().zip(&slow) {
-        assert!((f.re - s.re).abs() < 1e-9 && (f.im - s.im).abs() < 1e-9);
+        assert!((f.re - s.re).abs() < limit && (f.im - s.im).abs() < limit);
     }
 }
 

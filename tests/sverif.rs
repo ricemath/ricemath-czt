@@ -1002,12 +1002,12 @@ fn frft_inverse_checks<T: Float>() {
             .unwrap();
             flat(&o).iter().map(|v| v / count(n)).collect::<Vec<f64>>()
         };
-        close::<T>(&flat(&inv), &by_czt, n + 2, 2.0, "frft_inverse vs czt");
+        fixture_close::<T>(&flat(&inv), &by_czt, n, 2.0, "frft_inverse");
         let mut fwd = zeros::<T>(n);
         frft(&x, T::from_f64(1.0 / count(n)), &mut fwd, &mut zeros(len)).unwrap();
         let mut back = zeros::<T>(n);
         frft_inverse(&fwd, &mut back, &mut zeros(4 * len)).unwrap();
-        close::<T>(&flat(&back), &flat(&x), n + 2, 2.0, "round trip");
+        fixture_close::<T>(&flat(&back), &flat(&x), n, 2.0, "frft_inverse");
     }
 }
 
@@ -1476,7 +1476,8 @@ fn linearity_of_czt_direct_spiral_frft_and_dtft_band() {
     let y = random_signal(&mut seed, n);
     let (a, b) = (Complex::new(0.5, 0.25), Complex::new(-1.25, 0.75));
     let mix: Vec<Complex<f64>> = x.iter().zip(&y).map(|(p, q)| a * *p + b * *q).collect();
-    let tol = 64.0 * count(n + 1) * f64::EPSILON * (abs_sum(&x) + abs_sum(&y)) * 2.0;
+    let scale = abs_sum(&x).min(abs_sum(&y)).min(abs_sum(&mix));
+    let tol = budget::limit::<f64>("czt_direct", n, m, scale);
     let near = |p: &[Complex<f64>], q: &[Complex<f64>], what: &str| {
         for (u, v) in p.iter().zip(q) {
             assert!(
@@ -1537,7 +1538,12 @@ fn zoom_fft_is_linear() {
     let x = random_signal(&mut seed, 12);
     let y = random_signal(&mut seed, 12);
     let (a, b) = (Complex::new(0.5, 0.25), Complex::new(-1.25, 0.75));
-    let tol = 64.0 * 13.0 * f64::EPSILON * (abs_sum(&x) + abs_sum(&y)) * 2.0;
+    let scale = x
+        .iter()
+        .map(|v| v.re.abs())
+        .sum::<f64>()
+        .min(y.iter().map(|v| v.re.abs()).sum());
+    let tol = budget::limit::<f64>("zoom_fft", x.len(), m, scale);
     let near = |p: &[Complex<f64>], q: &[Complex<f64>]| {
         for (u, v) in p.iter().zip(q) {
             assert!(
@@ -1579,7 +1585,7 @@ fn parseval_impulse_shift_and_round_trip() {
     let (n, m) = (12_usize, 7_usize);
     let (start, step) = (0.0625, 0.023_437_5);
     let x = random_signal(&mut seed, n);
-    let tol = 64.0 * count(n + 1) * f64::EPSILON * abs_sum(&x) * 4.0;
+    let tol = budget::limit::<f64>("czt", n, m, abs_sum(&x));
     // D4.2 Parseval for the DFT case
     let out = run_czt(&x, 0.0, 1.0 / count(n), n).unwrap();
     let lhs: f64 = out.iter().map(|v| v.re * v.re + v.im * v.im).sum();
@@ -1633,7 +1639,7 @@ fn adjacent_zoom_bands_equal_the_union() {
     zoom_fft(&xr, 0.0, 4.0, 16.0, false, &mut lo, &mut s).unwrap();
     zoom_fft(&xr, 4.0, 8.0, 16.0, false, &mut hi, &mut s).unwrap();
     let joined: Vec<Complex<f64>> = lo.iter().chain(&hi).copied().collect();
-    close::<f64>(&flat(&joined), &flat(&whole), 9, 9.0, "zoom union");
+    fixture_close::<f64>(&flat(&joined), &flat(&whole), 9, 9.0, "zoom_fft");
 }
 
 #[test]
@@ -1654,13 +1660,7 @@ fn unit_circle_spiral_equals_czt() {
         )
         .unwrap();
         let by_czt = run_czt(&x, start, step, m).unwrap();
-        close::<f64>(
-            &flat(&out),
-            &flat(&by_czt),
-            4 * (n + m),
-            abs_sum(&x),
-            "spiral vs czt",
-        );
+        fixture_close::<f64>(&flat(&out), &flat(&by_czt), n, abs_sum(&x), "czt_spiral");
     }
 }
 

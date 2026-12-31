@@ -1,6 +1,8 @@
 //! Band transforms against fixtures, direct sums and sine peaks.
 
 #[cfg(test)]
+mod budget;
+#[cfg(test)]
 mod common;
 
 use ricemath_czt::{
@@ -124,8 +126,10 @@ fn other_sizes_agree_with_direct_sums_and_frequency_grid() {
                 for (&frequency, value) in frequencies.iter().zip(&got) {
                     let mut direct = [Complex::ZERO];
                     czt_direct(&complex, frequency / 8.0, 0.0, &mut direct).unwrap();
-                    assert!((value.re - direct[0].re).abs() < 1e-11);
-                    assert!((value.im - direct[0].im).abs() < 1e-11);
+                    let scale = x.iter().map(|v| v.abs()).sum();
+                    let limit = budget::limit::<f64>("zoom_fft", x.len(), m, scale).min(1e-11);
+                    assert!((value.re - direct[0].re).abs() < limit);
+                    assert!((value.im - direct[0].im).abs() < limit);
                 }
                 assert_eq!(frequencies[0], 0.7);
                 if last && m > 1 {
