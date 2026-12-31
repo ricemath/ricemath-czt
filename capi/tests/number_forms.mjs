@@ -4,6 +4,17 @@ import { mkdirSync, readdirSync } from 'node:fs';
 import assert from 'node:assert/strict';
 import test from 'node:test';
 
+test('C form generators and user pages are current', { timeout: 59000 }, () => {
+  for (const args of [
+    ['-I', 'tools/gen_capi_forms.py', '--check'],
+    ['-I', 'tools/gen_capi_form_tests.py', '--check'],
+    ['-I', 'tools/gen_pages.py', '--check'],
+  ]) {
+    const run = spawnSync('python3', args, { encoding: 'utf8', timeout: 15000 });
+    assert.equal(run.status, 0, run.stdout + run.stderr);
+  }
+});
+
 test('C number forms and existing C behavior', { timeout: 59000 }, () => {
   const build = spawnSync('cargo', ['build', '--offline', '--locked', '-p',
     'ricemath-czt-capi'], { encoding: 'utf8', timeout: 20000 });

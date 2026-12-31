@@ -223,7 +223,6 @@ The gate builds the example program, runs it and compares its output with the bl
 
 Copyright (c) 2026 Kevin J. Rice. Licensed under the [MIT licence](https://github.com/ricemath/ricemath-czt/blob/main/LICENSE-MIT) or the [Apache Licence 2.0](https://github.com/ricemath/ricemath-czt/blob/main/LICENSE-APACHE), at your option.
 
-<!-- user-page -->
 
 ## Number types
 
@@ -262,3 +261,10 @@ they take complex or structure inputs with no real scalar parameter.
 `czt_scratch_len` takes counts, so it needs no real-number form.
 The status text helper also has no real-number form.
 The generator reads the shared index. A `-` entry does not create a C export.
+
+---
+**[justanyone.com](https://justanyone.com)** is the home page of Kevin J. Rice, who makes this library.
+
+Copyright (c) 2026 Kevin J. Rice. Licensed under the [MIT licence](https://github.com/ricemath/ricemath-czt/blob/main/LICENSE-MIT) or the [Apache Licence 2.0](https://github.com/ricemath/ricemath-czt/blob/main/LICENSE-APACHE), at your option.
+
+<!-- user-page -->
