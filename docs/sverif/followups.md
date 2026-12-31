@@ -45,3 +45,6 @@ Focused validation: `mw-test tools/sverif/bindings.mjs` runs the Rust binding
 regression and requires exactly one passing test. It rejects an empty run.
 `mw-test tools/sverif/errors.mjs` runs the wasm error probe separately.
 The repair changes verification and its documentation, not numerical results.
+The wasm negative control failed as required; the restored binding run passed
+in 2.25 s. The report also names the unverified MATLAB/MEX, Kotlin, PHP, Swift,
+and VB extension boundaries. Clippy, formatting, and bibliography checks passed.

@@ -943,7 +943,9 @@ Each unresolved statement has a reason here and in followups.md.
   variance/phase exclusions are Fortran and COBOL shim comparisons; Java, C#,
   R, Excel, and XLL extension comparisons; Perl extension properties beyond its
   separate defining sums; and Ada extension properties. Their four fixture
-  transforms have separate oracle coverage. Wasm fixture coverage and its
+  transforms have separate oracle coverage. No independent extension audit is
+  recorded here for MATLAB/MEX, Kotlin, PHP, Swift, or VB either; those
+  boundaries remain excluded from this claim. Wasm fixture coverage and its
   JavaScript variance sum do not independently cover every extension phase call.
   Same-call bit checks, round trips, batch layout, error sentinels, and forwarding
   tests prove properties of a boundary. They do not alone prove the mathematics.
@@ -954,3 +956,18 @@ F1, F2, F3, and F5 keep their prior repairs. No ignored SVERIF test remains.
 The obsolete low fresh-point counts and missing four-surface checks in the
 initial table are superseded by recheck 4 and the regression described here.
 The full gate is reserved for merge checks under this run's instructions.
+
+### Focused validation of this repair
+
+- `mw-test tools/sverif/bindings.mjs`: one Node driver passed. It requires
+  exactly one passing Rust binding regression; the restored final run took
+  2.25 s. All 640 numerical rows and both-precision error checks ran.
+- Negative control: removing the wasm probe's error kinds caused the Rust
+  comparison to fail with AssertionError. Restoring the probe made it pass.
+- `mw-test tools/sverif/errors.mjs`: passed, reporting InvalidInput, Length,
+  and Overflow in both f32 and f64 (0.09 s).
+- `cargo clippy --offline --test sverif -- -D warnings`: passed.
+- `cargo fmt --all --check`: passed.
+- `python3 -I tools/bibliography.py --check`: bibliography register ok.
+
+The full gate was not run. The run instructions reserve it for merge checks.
