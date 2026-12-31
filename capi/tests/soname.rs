@@ -9,8 +9,17 @@ use std::process::Command;
 #[cfg(test)]
 fn shared_library() -> Option<PathBuf> {
     let manifest = Path::new(env!("CARGO_MANIFEST_DIR"));
-    let target = std::env::var_os("CARGO_TARGET_DIR")
-        .map_or_else(|| manifest.join("..").join("target"), PathBuf::from);
+    let target = std::env::var_os("CARGO_TARGET_DIR").map_or_else(
+        || manifest.join("..").join("target"),
+        |path| {
+            let path = PathBuf::from(path);
+            if path.is_absolute() {
+                path
+            } else {
+                manifest.join("..").join(path)
+            }
+        },
+    );
     let library = "libricemath_czt_capi.so";
     let target_triple = env!("CZT_BUILD_TARGET");
     let candidates = [
