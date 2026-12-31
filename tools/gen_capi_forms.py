@@ -4,6 +4,7 @@ import csv
 import re
 import subprocess
 import sys
+from collections.abc import Callable
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
@@ -30,10 +31,10 @@ def build() -> str:
     with (ROOT / "docs/number-forms.tsv").open(encoding="utf-8") as stream:
         rows = list(csv.DictReader(stream, delimiter="\t"))
     for row in rows:
-        for column, suffix, kind in [
+        for column, suffix, kind in (
             ("ratio", "ratio", "Ratio"),
             ("integer", "i64", "i64"),
-        ]:
+        ):
             if row[column] == "-":
                 continue
             if row["ratio"] != "rounded":
@@ -103,17 +104,21 @@ def build() -> str:
     return run.stdout
 
 
-def main() -> None:
-    """Write the generated wrappers or check that they match the shared index."""
-    want = build()
+def main(
+    make: Callable[[], str], target: Path, description: str | None, mismatch: str
+) -> None:
+    """Write generated content or check that it matches its target file."""
+    want = make()
     if sys.argv[1:] == ["--check"]:
-        if not TARGET.exists() or TARGET.read_text(encoding="utf-8") != want:
-            sys.exit("C forms differ: run python3 -I tools/gen_capi_forms.py")
+        if not target.exists() or target.read_text(encoding="utf-8") != want:
+            sys.exit(mismatch)
     elif not sys.argv[1:]:
-        TARGET.write_text(want, encoding="utf-8")
+        target.write_text(want, encoding="utf-8")
     else:
-        sys.exit(__doc__)
+        sys.exit(description)
 
 
 if __name__ == "__main__":
-    main()
+    main(
+        build, TARGET, __doc__, "C forms differ: run python3 -I tools/gen_capi_forms.py"
+    )

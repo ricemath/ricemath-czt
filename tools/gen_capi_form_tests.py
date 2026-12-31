@@ -2,8 +2,8 @@
 
 import csv
 import re
+import runpy
 import subprocess
-import sys
 from fractions import Fraction
 from pathlib import Path
 
@@ -124,7 +124,7 @@ def build() -> str:
         examples = dict(
             zip((p[0] for p in base), split_args(row["example"]), strict=True)
         )
-        for suffix, column in [("f32", "f32"), ("ratio", "ratio"), ("i64", "integer")]:
+        for suffix, column in (("f32", "f32"), ("ratio", "ratio"), ("i64", "integer")):
             if row[column] == "-":
                 continue
             setup, plain, formed, reals = arguments(params, examples, suffix)
@@ -190,17 +190,7 @@ def build() -> str:
     return run.stdout
 
 
-def main() -> None:
-    """Write or check the generated test file."""
-    want = build()
-    if sys.argv[1:] == ["--check"]:
-        if not TARGET.exists() or TARGET.read_text(encoding="utf-8") != want:
-            sys.exit("C form tests differ: run tools/gen_capi_form_tests.py")
-    elif not sys.argv[1:]:
-        TARGET.write_text(want, encoding="utf-8")
-    else:
-        sys.exit(__doc__)
-
-
 if __name__ == "__main__":
-    main()
+    runpy.run_path(str(ROOT / "tools/gen_capi_forms.py"))["main"](
+        build, TARGET, __doc__, "C form tests differ: run tools/gen_capi_form_tests.py"
+    )
