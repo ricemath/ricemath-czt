@@ -1,0 +1,2 @@
+function	f64	f32	uncertain	ratio	integer	formula	example	reason
+amplitude_phase_u	yes	native	-	-	-			uncertain: to do; ratio: the function takes complex or slice input with no real-number parameter; integer: the function takes complex or slice input with no real-number parameter

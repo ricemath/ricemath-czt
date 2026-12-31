@@ -186,3 +186,8 @@ pub fn zoom_fft<T: Float>(
     );
     czt(input, start, step, out, work)
 }
+
+#[rustfmt::skip]
+#[path = "generated/zoom.rs"]
+mod forms;
+pub use forms::*;

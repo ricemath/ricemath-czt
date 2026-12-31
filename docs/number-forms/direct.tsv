@@ -1,0 +1,2 @@
+function	f64	f32	uncertain	ratio	integer	formula	example	reason
+czt_direct	yes	native	-	rounded	yes		&[Complex::new(1.0, 0.0); 2], 0.0, 0.5, &mut [Complex::ZERO; 2]	uncertain: to do
