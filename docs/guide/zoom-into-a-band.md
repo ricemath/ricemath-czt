@@ -48,6 +48,8 @@ Fix the argument named by `InvalidInput`. Supply samples for `Length` on `x`.
 Resize scratch for `Length` on `scratch`. Python allocates it for you.
 `Overflow` from sizing means the buffers cannot fit. Reduce the sizes.
 
+Python reports these failures as `CztError` subclasses.
+
 ## Pitfalls
 
 Use one frequency unit for all three settings. Output has the sample unit.
@@ -59,4 +61,5 @@ Python uses `precision=32` for this form. More points do not add input samples.
 
 [`zoom_fft`](../pages/functions.md#zoom_fft), [frequency labels](label-frequency-points.md),
 [complex samples](find-a-spectrum.md), [uncertainty](numbers-with-an-uncertainty.md).
+Python setup: [package page](../../python/README.md).
 Rules and units: [`zoom_fft` contract](../../spec/zoom_fft.yaml).

@@ -49,6 +49,8 @@ For `Length`, supply samples and matching inverse lengths, or resize scratch.
 For `InvalidInput`, correct the named argument. Python raises `CztError`.
 If size calculation fails, reduce the buffer sizes.
 
+Python reports these failures as `CztError` subclasses.
+
 ## Pitfalls
 
 This inverse includes division by the input length. Do not divide again.
@@ -60,4 +62,5 @@ Rust `f32` uses `f32` transform arithmetic. Python selects `precision=32`.
 
 [`frft` and `frft_inverse`](../fourier-extensions.md),
 [find a spectrum](find-a-spectrum.md), [guide index](index.md).
+Python setup: [package page](../../python/README.md).
 Rules and units: [`frft` contract](../../spec/frft.yaml).

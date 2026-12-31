@@ -39,6 +39,8 @@ assert axis == [1.0, 2.0, 3.0]
 `InvalidInput` names `low` or `high`. Fix the endpoint.
 On error the Rust output stays unchanged. Python raises `CztError`.
 
+Python reports these failures as `CztError` subclasses.
+
 ## Pitfalls
 
 All frequencies use the endpoint unit. The grid does not check a sample rate.
@@ -51,4 +53,5 @@ Python selects this form with `precision=32`.
 
 [`band_frequencies`](../pages/functions.md#band_frequencies),
 [zoom into a band](zoom-into-a-band.md), [guide index](index.md).
+Python setup: [package page](../../python/README.md).
 Rules and units: [`band_frequencies` contract](../../spec/band_frequencies.yaml).

@@ -43,6 +43,8 @@ assert [f"{v.real:.3f}, {abs(v.imag):.3f}" for v in out] == ["2.000, 0.000", "0.
 `InvalidInput` names a bad sample or frequency setting. Fix that input.
 `Overflow` means a sum is not finite. Reduce the sample scale.
 
+Python reports these failures as `CztError` subclasses.
+
 ## Pitfalls
 
 Frequencies are cycles per sample, not hertz. Divide hertz by the sample rate.
@@ -53,4 +55,5 @@ Rust `f32` uses `f32` arithmetic. Python selects it with `precision=32`.
 
 [`czt_direct`](../pages/functions.md#czt_direct), [`czt`](../pages/functions.md#czt),
 [zoom into a band](zoom-into-a-band.md), [uncertainty](numbers-with-an-uncertainty.md).
+Python setup: [package page](../../python/README.md).
 Rules and units: [`czt_direct` contract](../../spec/czt_direct.yaml).
