@@ -2241,7 +2241,7 @@ fn fresh_points_bindings_match_rust_and_oracle() {
     );
     assert!(
         String::from_utf8_lossy(&result.stdout)
-            .contains("640 binding rows; Go error variants passed")
+            .contains("640 binding rows; five-surface errors and Go bounds passed")
     );
 }
 
