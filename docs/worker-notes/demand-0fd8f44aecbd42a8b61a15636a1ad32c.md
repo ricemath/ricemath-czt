@@ -8,3 +8,5 @@ Four pages and index are written. First focused run found that the test runner r
 Rust examples and wrong-result rejection pass in 1.16 seconds; clippy passes. Python execution caught a wrong frft keyword; correcting it to the binding signature.
 Fixed the Python call. Extended complex result assertions to cover real and imaginary parts, and marked guides for repository link checks.
 Focused tests, Python examples, fmt, clippy and lint pass. Packaged-crate guard passes with no guides. Basics check found missing generated bibliography; run its normal generator and recheck.
+Final checks: all nine focused Rust tests pass; four Python programs and both language wrong-result checks pass. Existing uncertainty check remains green. Bibliography generation fixed the basics prerequisite.
+Finished: four guides, question index, README link, changelog part and gate step are ready. Focused checks pass; the full gate is reserved for review as instructed.

@@ -37,7 +37,7 @@ assert axis == [1.0, 2.0, 3.0]
 ## Errors and action
 
 `InvalidInput` names `low` or `high`. Fix the endpoint.
-On error the Rust output stays unchanged. Python raises `CztError`.
+On error the Rust output stays unchanged.
 
 Python reports these failures as `CztError` subclasses.
 

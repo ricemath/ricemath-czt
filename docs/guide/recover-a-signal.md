@@ -46,7 +46,7 @@ assert [f"{v.real:.3f}, {abs(v.imag):.3f}" for v in recovered] == ["1.000, 0.000
 ## Errors and action
 
 For `Length`, supply samples and matching inverse lengths, or resize scratch.
-For `InvalidInput`, correct the named argument. Python raises `CztError`.
+For `InvalidInput`, correct the named argument.
 If size calculation fails, reduce the buffer sizes.
 
 Python reports these failures as `CztError` subclasses.
