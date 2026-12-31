@@ -1,3 +1,4 @@
+<!-- user-page -->
 # Label frequency points
 
 Use `band_frequencies` to get the frequency of each band output.
@@ -5,7 +6,7 @@ Pass the same endpoints, output count and endpoint flag as the transform.
 
 ## Example
 
-The assertions show the result. Both programs run in the gate.
+The assertions show the frequency axis in hertz (Hz).
 
 ```rust
 use ricemath_czt::band_frequencies;

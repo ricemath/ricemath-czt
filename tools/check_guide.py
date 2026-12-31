@@ -85,7 +85,7 @@ def task_guides() -> int:
         if "--task-self-test" in sys.argv:
             page = (folder / "find-a-spectrum.md").read_text(encoding="utf-8")
             try:
-                python_example(page.replace('"2.000"', '"9.000"'))
+                python_example(page.replace("2.000", "9.000"))
             except AssertionError:
                 print("task guide check rejects a wrong Python result")
             else:

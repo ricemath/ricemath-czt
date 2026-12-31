@@ -1,3 +1,4 @@
+<!-- user-page -->
 # Recover a signal
 
 Use `frft_inverse` to recover samples from an ordinary discrete Fourier transform.
@@ -5,7 +6,8 @@ Make that forward transform with `frft` and `alpha = 1 / n`.
 
 ## Example
 
-The assertions show the result. Both programs run in the gate.
+The assertions show the real part and the size of the imaginary part.
+The examples use volts (V) for samples.
 
 ```rust
 use ricemath_czt::{Complex, czt_scratch_len, frft, frft_inverse};
@@ -17,8 +19,8 @@ fn main() -> Result<(), Box<dyn core::error::Error>> {
     frft(&x, 0.5, &mut spectrum, &mut scratch)?; // alpha = 1 / 2
     let mut recovered = [Complex::ZERO; 2];
     frft_inverse(&spectrum, &mut recovered, &mut scratch)?;
-    let result = recovered.map(|v| format!("{:.3}", v.re));
-    assert_eq!(result, ["1.000", "1.000"]); // volts
+    let result = recovered.map(|v| format!("{:.3}, {:.3}", v.re, v.im.abs()));
+    assert_eq!(result, ["1.000, 0.000", "1.000, 0.000"]); // volts
     Ok(())
 }
 ```
@@ -29,7 +31,7 @@ The same call in Python:
 from pyrmathczt import frft, frft_inverse
 spectrum = frft([1.0, 1.0], alpha=0.5)  # volts; alpha = 1 / 2
 recovered = frft_inverse(spectrum)
-assert [f"{v.real:.3f}" for v in recovered] == ["1.000", "1.000"]
+assert [f"{v.real:.3f}, {abs(v.imag):.3f}" for v in recovered] == ["1.000, 0.000", "1.000, 0.000"]
 ```
 
 ## Inputs
@@ -37,7 +39,7 @@ assert [f"{v.real:.3f}" for v in recovered] == ["1.000", "1.000"]
 | Name | Unit | Range | Outside the range |
 |---|---|---|---|
 | `x` | V here | Nonempty, finite complex values | Length or input error |
-| `alpha` (forward) | cycles | Finite, from -1 to 1 inclusive | Input error |
+| `alpha` (forward) | cycles per sample and output index | Finite, from -1 to 1 inclusive | Input error |
 | `out` | complex V | Inverse length equals input length | Length error |
 | `scratch` | complex items | At least `czt_scratch_len(n, n)` for this pair | Length error |
 

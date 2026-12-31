@@ -1,3 +1,4 @@
+<!-- user-page -->
 # Find a spectrum
 
 Use `czt_direct` to find the spectrum of a short signal at equally spaced frequencies.
@@ -5,7 +6,8 @@ Use `czt` for longer inputs with the same frequency settings.
 
 ## Example
 
-The assertions show the result. Both programs run in the gate.
+The assertions show the real part and the size of the imaginary part.
+The examples use volts (V) for samples.
 
 ```rust
 use ricemath_czt::{Complex, czt_direct};
@@ -13,8 +15,8 @@ fn main() -> Result<(), ricemath_czt::Error> {
     let x = [Complex::new(1.0_f64, 0.0); 2]; // volts
     let mut out = [Complex::ZERO; 2];
     czt_direct(&x, 0.0, 0.5, &mut out)?; // cycles per sample
-    let result = out.map(|v| format!("{:.3}", v.re));
-    assert_eq!(result, ["2.000", "0.000"]); // volts
+    let result = out.map(|v| format!("{:.3}, {:.3}", v.re, v.im.abs()));
+    assert_eq!(result, ["2.000, 0.000", "0.000, 0.000"]); // volts
     Ok(())
 }
 ```
@@ -24,7 +26,7 @@ The same call in Python:
 ```python
 from pyrmathczt import czt_direct
 out = czt_direct([1.0, 1.0], start=0.0, step=0.5, m=2)  # volts
-assert [f"{v.real:.3f}" for v in out] == ["2.000", "0.000"]
+assert [f"{v.real:.3f}, {abs(v.imag):.3f}" for v in out] == ["2.000, 0.000", "0.000, 0.000"]
 ```
 
 ## Inputs
