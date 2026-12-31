@@ -1,0 +1,2 @@
+- Add generated C ratio and int64 scalar forms, shared-index coverage and number-type examples.
+- Keep C number-type and language-coverage pages current with one footer; check page freshness with the focused C form tests.

@@ -6,7 +6,44 @@
 //! `unsafe` code is only at the C boundary, each time with a `// SAFETY:` comment.
 
 use core::slice;
-use ricemath_czt::{Complex, Error, Variance};
+use ricemath_czt::{Complex, Error, ExactNumber, Variance};
+
+mod number_forms;
+pub use number_forms::*;
+
+/// An exact C input ratio. A zero denominator is invalid.
+#[derive(Debug, Clone, Copy)]
+#[repr(C)]
+pub struct Ratio {
+    /// The numerator.
+    pub num: i64,
+    /// The denominator.
+    pub den: i64,
+}
+
+/// Refuse an integer that cannot be held exactly by `f64`.
+fn integer_real(value: i64, name: &'static str) -> Result<f64, Fail> {
+    value.to_f64().ok_or(Fail {
+        kind: STATUS_INVALID_INPUT,
+        name,
+        reason: "the integer does not fit exactly in f64",
+    })
+}
+
+/// Round a non-integral ratio once; integral ratios must be exact in `f64`.
+fn ratio_real(value: Ratio, name: &'static str) -> Result<f64, Fail> {
+    let fail = || Fail {
+        kind: STATUS_INVALID_INPUT,
+        name,
+        reason: "zero denominator or integer not exact in f64",
+    };
+    let fraction = (value.num, value.den).to_fraction().ok_or_else(fail)?;
+    let size = fraction.numer().unsigned_abs();
+    if fraction.denom() == 1 && 128 - size.leading_zeros() > 53 + size.trailing_zeros() {
+        return Err(fail());
+    }
+    fraction.to_f64().ok_or_else(fail)
+}
 
 /// The status of a call that succeeded.
 pub const STATUS_OK: i32 = 0;

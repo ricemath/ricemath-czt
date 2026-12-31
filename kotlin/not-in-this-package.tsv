@@ -1,1 +1,11 @@
 status_message	It writes the text of a status code. A status code never reaches the caller; CztException gives the kind, the argument and the reason.
+frft_ratio	the forms of this language come with its own task
+frft_i64	the forms of this language come with its own task
+czt_direct_ratio	the forms of this language come with its own task
+czt_direct_i64	the forms of this language come with its own task
+czt_ratio	the forms of this language come with its own task
+czt_i64	the forms of this language come with its own task
+czt_batch_ratio	the forms of this language come with its own task
+czt_batch_i64	the forms of this language come with its own task
+zoom_fft_ratio	the forms of this language come with its own task
+zoom_fft_i64	the forms of this language come with its own task

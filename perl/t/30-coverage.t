@@ -14,6 +14,15 @@ my %EXCEPTIONS
         'returns the text of a status code; Perl raises the error classes of Math::RiceMath::Czt::Error',
     );
 
+# These exact header names have the same exception in docs/language-coverage.md.
+for my $name (
+    qw(czt_batch_i64 czt_batch_ratio czt_direct_i64 czt_direct_ratio
+    czt_i64 czt_ratio frft_i64 frft_ratio zoom_fft_i64 zoom_fft_ratio)
+    )
+{
+    $EXCEPTIONS{$name} = 'the forms of this language come with its own task';
+}
+
 sub read_text {
     my ($path) = @_;
     open my $fh, '<', $path or croak "$path: $!";
@@ -64,7 +73,16 @@ is( [ missing_names( $extra, $table ) ],
     'a missing name is reported by name'
 );
 
+my $extra_form = $header . "\nint32_t rm_czt_no_such_function_ratio(void);\n";
+is( [ missing_names( $extra_form, $table ) ],
+    ['no_such_function_ratio'],
+    'an unknown ratio form is reported by name'
+);
+
 for my $name ( sort keys %EXCEPTIONS ) {
+    ok( exists { map { $_ => 1 } @header_names }->{$name},
+        "exception $name names a header function"
+    );
     ok( length $EXCEPTIONS{$name}, "exception $name has a reason" );
 }
 

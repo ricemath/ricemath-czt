@@ -122,6 +122,19 @@ The library has no function that takes a callback.
 
 - 0.1.0: package for every C function in both precisions, built from the source folder.
 
+## C number form coverage
+
+- `rm_czt_frft_ratio`: the forms of this language come with its own task.
+- `rm_czt_frft_i64`: the forms of this language come with its own task.
+- `rm_czt_czt_direct_ratio`: the forms of this language come with its own task.
+- `rm_czt_czt_direct_i64`: the forms of this language come with its own task.
+- `rm_czt_czt_ratio`: the forms of this language come with its own task.
+- `rm_czt_czt_i64`: the forms of this language come with its own task.
+- `rm_czt_czt_batch_ratio`: the forms of this language come with its own task.
+- `rm_czt_czt_batch_i64`: the forms of this language come with its own task.
+- `rm_czt_zoom_fft_ratio`: the forms of this language come with its own task.
+- `rm_czt_zoom_fft_i64`: the forms of this language come with its own task.
+
 ---
 **[justanyone.com](https://justanyone.com)** is the home page of Kevin J. Rice, who makes this library.
 

@@ -12,6 +12,21 @@ const exceptions = {
   status_message: "returns the text of a status code; the XLL shows the error text of the call",
   czt_scratch_len: "sizes the work buffer; the XLL functions size their own buffer",
   czt_direct: "open: the defining-sum form is not in the XLL folder; see the owner row",
+  // These exact names have the same exception in docs/language-coverage.md.
+  ...Object.fromEntries(
+    [
+      "czt_batch_i64",
+      "czt_batch_ratio",
+      "czt_direct_i64",
+      "czt_direct_ratio",
+      "czt_i64",
+      "czt_ratio",
+      "frft_i64",
+      "frft_ratio",
+      "zoom_fft_i64",
+      "zoom_fft_ratio",
+    ].map((name) => [name, "the forms of this language come with its own task"]),
+  ),
 };
 
 /** The base names of the header functions, without the prefix and without the `_f32` suffix. */
@@ -54,4 +69,17 @@ test("the dtft_band_real forms are in the list", () => {
 test("a header with one more name reports that name", () => {
   const extra = `${header}\nint32_t rm_czt_no_such_function(void);\n`;
   assert.deepEqual(missingNames(extra, list), ["no_such_function"]);
+});
+
+test("an unknown ratio form is reported by name", () => {
+  const extra = `${header}\nint32_t rm_czt_no_such_function_ratio(void);\n`;
+  assert.deepEqual(missingNames(extra, list), ["no_such_function_ratio"]);
+});
+
+test("each exception names a header function and has a reason", () => {
+  const names = headerNames(header);
+  for (const [name, reason] of Object.entries(exceptions)) {
+    assert.ok(names.includes(name), name);
+    assert.ok(reason.length > 0, name);
+  }
 });
