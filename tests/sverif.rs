@@ -129,7 +129,9 @@ fn close<T: Float>(got: &[f64], want: &[f64], n: usize, scale: f64, what: &str) 
 #[cfg(test)]
 fn fixture_close<T: Float>(got: &[f64], want: &[f64], n: usize, scale: f64, function: &str) {
     assert_eq!(got.len(), want.len(), "{function}");
-    let limit = budget::limit::<T>(function, n, got.len() / 2, scale);
+    // Retain the old helper's cap, with its extra input-count padding removed.
+    let cap = 32.0 * count(n + 1) * T::EPSILON.to_f64() * scale;
+    let limit = budget::limit::<T>(function, n, got.len() / 2, scale).min(cap);
     for (g, w) in got.iter().zip(want) {
         assert!((g - w).abs() <= limit, "{function}: {g} {w} {limit}");
     }
@@ -689,7 +691,7 @@ fn frft_is_czt_and_round_trips() {
         );
         let mut back = zeros::<f64>(n);
         frft_inverse(&a, &mut back, &mut s).unwrap();
-        let limit = budget::limit::<f64>("frft_inverse", n, n, abs_sum(&x));
+        let limit = budget::limit::<f64>("frft_inverse", n, n, abs_sum(&x)).min(1e-11);
         for (p, q) in back.iter().zip(&x) {
             assert!(
                 (p.re - q.re).abs() < limit && (p.im - q.im).abs() < limit,
