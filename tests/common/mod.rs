@@ -23,12 +23,15 @@ pub(crate) fn rows(function: &str) -> Vec<Row> {
         .lines()
         .skip(2)
         .filter_map(|line| {
-            let c: Vec<&str> = line.split('\t').collect();
-            (c[0] == function).then(|| Row {
-                args: c[1].split(';').collect(),
-                error: c[2],
-                value: c[3],
-                scale: c[4],
+            let [name, args, error, value, scale, ..] = line.split('\t').collect::<Vec<&str>>()[..]
+            else {
+                return None;
+            };
+            (name == function).then(|| Row {
+                args: args.split(';').collect(),
+                error,
+                value,
+                scale,
             })
         })
         .collect();
@@ -41,7 +44,9 @@ pub(crate) fn rows(function: &str) -> Vec<Row> {
 /// The items of a list with commas.
 pub(crate) fn list<T: FromStr<Err: Debug>>(text: &str) -> Vec<T> {
     let items = text.split(',').filter(|t| !t.is_empty());
-    items.map(|t| t.parse().unwrap()).collect()
+    items
+        .map(|t| t.parse().unwrap_or_else(|e| panic!("bad list item {t:?}: {e:?}")))
+        .collect()
 }
 
 /// Keeps `list` in use in a test file that has no lists.
