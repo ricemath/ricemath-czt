@@ -96,7 +96,7 @@ def exports() -> dict[str, set[str]]:
         out[language] = names
     for language, pattern in {"java": "java/src/main/java/**/*.java", "csharp": "csharp/src/*.cs", "php": "php/src/*.php", "swift": "swift/Sources/RiceMathCzt/*.swift"}.items():
         for path in ROOT.glob(pattern):
-            out[language].update(re.findall(r"\b(?:class|struct|enum) (\w+)", path.read_text()))
+            out[language].update(re.findall(r"\b(?:class|struct|enum|record) (?!struct\b)(\w+)", path.read_text()))
     perl = (ROOT / "perl/lib/Math/RiceMath/Czt.pm").read_text()
     table = perl.split("my @TABLE = (", 1)[1].split("\n);", 1)[0]
     base = set(re.findall(r"\[\s*'(\w+)'", table))
@@ -130,10 +130,14 @@ def faults(path: str, text: str, have: dict[str, set[str]]) -> list[str]:
     for number, line in enumerate(text.splitlines(), 1):
         if path == "docs/fourier-extensions.md" and line == "## JavaScript":
             language = fence = "js"
+        if path.startswith("docs/guide/") and "Python reports" in line:
+            fence = "python"
         if line.startswith("```"):
             tag = line[3:].strip()
             in_code = not in_code
             fence = {"javascript": "js", "typescript": "js", "ts": "js"}.get(tag, tag) if tag else language
+            if path == "docs/excel.md" and fence == "js":
+                fence = "excel"
             continue
         if fence not in have:
             continue
@@ -148,17 +152,29 @@ def faults(path: str, text: str, have: dict[str, set[str]]) -> list[str]:
                 errors += unknown(path, number, name, "rust", have)
         for chunk in chunks:
             for name in FAMILY.findall(chunk):
+                if name == "Czt" and ("Math::RiceMath::Czt" in chunk or "Math::RiceMath::Czt" in line):
+                    continue
+                if path == "go/README.md" and name in have["rust"] and not in_code:
+                    errors += unknown(path, number, name, "rust", have)
+                    continue
+                if path == "go/README.md" and chunk == "czt":
+                    continue
+                if path == "docs/excel.md" and name.islower() and name in have["rust"]:
+                    errors += unknown(path, number, name, "rust", have)
+                    continue
                 if name in {"CztError", "Czt_Example"} and name in have.get(fence, set()):
                     continue
                 if re.search(rf"[\w/-]{re.escape(name)}|{re.escape(name)}[/.\-]|{re.escape(name)}::", chunk):
                     continue
-                errors += unknown(path, number, name, fence, have)
+                errors += unknown(path, number, name, "excel" if "CZT." + name in chunk else fence, have)
     return errors
 
 
 def unknown(path: str, number: int, name: str, language: str,
             have: dict[str, set[str]]) -> list[str]:
     """Resolve an exact spelling in its language (Ada and Excel ignore case)."""
+    if name.startswith("CZT."):
+        language = "excel"
     if name.startswith("rm_czt_"):
         language = "c"
     if language in {"c", "cobol"} and not name.startswith("rm_"):
