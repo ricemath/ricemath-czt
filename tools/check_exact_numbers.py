@@ -129,7 +129,7 @@ def self_test() -> None:
         "// cited-begin: Smith 1990\n0.1\n0.2\n// cited-end",
         "1e-18; // exact-ok: stop limit",
         "// exact-ok-begin: formula 4/405\n0.3\n// exact-ok-end",
-        "7; 0xFF; 0b1; 0o7; 1_000",
+        "7; 0xFF; 0b1; 0o7; 1_000; 1usize; 2isize; 3i128; 4u64",
         "pair.0 + pair.1.0; 1..2; 1.max(2); 3u8",
         '"0.1"; // 0.1',
         '/* 0.1 /* 0.2 */ 0.3 */ r#"0.3"#',
@@ -139,6 +139,8 @@ def self_test() -> None:
         "'x'; b'x'; '\\n'; '\\u{30}'; b\"0.1\"; br##\"0.1\"##",
         'r#"line\n0.1"#; /* line\n0.2 */ 1.0',
         'let s = "\\"0.1"; 1.0;',
+        'r##"0.1 "# 0.2"##; 0xdead_beef_u64; 0xff_f32',
+        "// cited: source\n1.0",
     )
     failures = (
         "0.3333333333333333", "0.1_f64", "0.1f32", "1e-7", "2.5e-3",
@@ -148,6 +150,8 @@ def self_test() -> None:
         "// exact-ok-begin: formula\n// exact-ok-end\n0.1", "1..0.1",
         '"// cited: x"; 0.1', "/* // cited: x */ 0.1",
         'r#"#[cfg(test)]"#;\n0.1',
+        "// cited: source\n0.1",
+        "/* first\n/* nested */\n*/ 0.1",
     )
     for text in passes:
         assert not check_text(text, "case.rs"), text
