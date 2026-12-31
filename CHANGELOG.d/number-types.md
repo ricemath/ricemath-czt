@@ -1,0 +1,1 @@
+- The Rust library takes exact input numbers: 32-bit and 64-bit integers, `f32` numbers and exact ratios (`ExactNumber`, `Fraction`).
