@@ -21,13 +21,14 @@ test("closed overflow findings and numerical regressions pass", () => {
     cwd: root, encoding: "utf8", timeout: 55000,
   });
   assert.equal(run.status, 0, run.stdout + run.stderr);
-  assert.match(run.stdout, /64 passed; 0 failed; 0 ignored/);
+  assert.match(run.stdout, /65 passed; 0 failed; 0 ignored/);
   for (const name of ["f1_czt_f32_sum_out_of_range_is_overflow",
     "f2_czt_max_samples_overflow", "f3_czt_direct_max_samples_overflow",
-    "fresh_points_bindings_match_rust_and_oracle"]) {
+    "fresh_points_bindings_match_rust_and_oracle",
+    "rechecked_overflow_findings_require_the_overflow_variant"]) {
     assert.ok(run.stdout.includes(`test ${name} ... ok`), run.stdout);
   }
-  console.log("SVERIF: 64 passed; 0 failed; 0 ignored");
+  console.log("SVERIF: 65 passed; 0 failed; 0 ignored");
 });
 
 test("closed binding finding passes C contracts and extensions", () => {

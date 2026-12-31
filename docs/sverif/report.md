@@ -140,7 +140,7 @@ Words: yes = checked and holds; no = a documented unmet requirement; SKIPPED = t
 | D7.1 | yes | imported original generator and ran its three GROUPS in memory: all 98 data rows match exactly; tools/check_fixtures.py also passes; no fixture was written |
 | D7.2 | yes | rg -n ricemath/cargo/subprocess alternatives in tools/oracle/gen_fixtures.py returns no matches; generator was read and run independently of the crate |
 | D7.3 | no | Recheck 5 compares the unchanged tolerance inventory with spec range notes and test helpers. The specs give no numeric upper bound; fixed property budgets and SVERIF padding lack a proved ordering against every fixture rule. No tolerance changed. |
-| D7.4 | yes | Recheck 5: all 64 SVERIF tests pass with 0 ignored; the named C contract and extension targets also have 0 ignored tests. |
+| D7.4 | yes | Recheck 5: all 65 SVERIF tests pass with 0 ignored; the named C contract and extension targets also have 0 ignored tests. |
 | D7.5 | yes | standard-library scan resolved every spec validation test path and found its named Rust function |
 | D7.6 | yes | 57 SVERIF tests include both-type fresh replay, inverse, batch, four uncertainty variants and amplitude checks; C fixture and extension tests run f32 and f64 |
 | D7.7 | yes | isolated sign, grid-denominator and start/step mutations all failed their focused tests; see bounded mutation table below |
@@ -155,18 +155,22 @@ Words: yes = checked and holds; no = a documented unmet requirement; SKIPPED = t
 
 Recheck 5 runs `f1_czt_f32_sum_out_of_range_is_overflow` and
 `large_sums_that_fit_are_right` in `mw-test tools/sverif/recheck.mjs`.
-Both pass without ignore. The former requires Overflow and unchanged output.
+Both pass without ignore. The new independent regression
+`rechecked_overflow_findings_require_the_overflow_variant` requires Overflow
+for all three cases; the original regressions also allow a finite success.
 The DOD example 1e30 times 1000 fits f32. The out-of-range test uses 1e36.
 
 ### F2 (closed; was grade C): czt of two MAX samples
 
 Recheck 5 runs `f2_czt_max_samples_overflow` in the same driver.
-It passes without ignore and requires Overflow and unchanged output.
+It passes without ignore. The new independent regression also requires the
+Overflow variant, rather than accepting any finite success.
 
 ### F3 (closed; was grade C): direct transform of two MAX samples
 
 Recheck 5 runs `f3_czt_direct_max_samples_overflow` in the same driver.
-It passes without ignore and requires Overflow and unchanged output.
+It passes without ignore. The new independent regression also requires the
+Overflow variant, rather than accepting any finite success.
 
 ### F4 (open; grade B): citation and upstream source limits
 
@@ -1007,7 +1011,7 @@ Cargo test targets through mw-test and requires nonempty successful results.
 | In-memory fresh generator replay at 50 digits | All 300 function/argument/oracle/scale rows match; 20 per function, including large_phase. No output file written. Stored upstream columns were not regenerated or read as source text. | fresh-point evidence |
 | `mw-test tools/sverif/bindings.mjs` | PASS; one nonempty Rust regression; 640 rows per numeric surface and both-type shared errors; displaced Go-bound controls also pass | D5.6, D5.11-D5.14, D5.18, D5.20 |
 | `mw-test tools/sverif/errors.mjs` | f32 and f64 each report InvalidInput, Length, Overflow; exit 0 | wasm column of D5.20 |
-| `mw-test tools/sverif/recheck.mjs` | Report grade, 64 SVERIF tests, 21 C contracts and 9 C extensions pass; no ignored tests | F1-F3, F5; criteria 1 and 2 |
+| `mw-test tools/sverif/recheck.mjs` | Report grade, 65 SVERIF tests, 21 C contracts and 9 C extensions pass; no ignored tests | F1-F3, F5; criteria 1 and 2 |
 | `python3 -I python/tests/test_czt.py` | 16 tests; OK | F5 and Python error/docstring checks |
 | `python3 -I tools/bibliography.py --check` | bibliography register ok | F4 consistency only |
 | `python3 -I tools/check_pages.py` | user pages: ok, 22 pages | D6.10 pattern check only |
