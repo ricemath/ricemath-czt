@@ -14,7 +14,7 @@ pub(crate) fn checked<T: Float>(
     let count = |v| f64::from(u32::try_from(v).unwrap());
     let factor = match function {
         "czt_direct" => 8.0 * count(n + 1),
-        "czt" | "frft" | "frft_inverse" | "dtft_band" => 16.0 * count(n + 1),
+        "czt" | "czt_batch" | "frft" | "frft_inverse" | "dtft_band" => 16.0 * count(n + 1),
         "czt_spiral" => 16.0 * count(n * (m + 1)),
         "zoom_fft" => 32.0 * count(n + 1),
         "band_frequencies" => 4.0,
@@ -34,7 +34,7 @@ pub(crate) fn limit<T: Float>(function: &str, n: usize, m: usize, scale: f64) ->
     let count = |v| f64::from(u32::try_from(v).unwrap());
     let factor = match function {
         "czt_direct" => 8.0 * count(n + 1),
-        "czt" | "frft" | "frft_inverse" | "dtft_band" => 16.0 * count(n + 1),
+        "czt" | "czt_batch" | "frft" | "frft_inverse" | "dtft_band" => 16.0 * count(n + 1),
         "czt_spiral" => 16.0 * count(n * (m + 1)),
         "zoom_fft" => 32.0 * count(n + 1),
         "band_frequencies" => 4.0,
