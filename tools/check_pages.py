@@ -36,12 +36,20 @@ PREP = "<!-- package: in preparation -->"
 LANGUAGE_PAGES = ("kotlin/README.md", "php/README.md", "swift/README.md", "vb/README.md")
 PARTS = ("**Languages:**", "justanyone.com", "LICENSE-MIT", "LICENSE-APACHE")
 BANNED = re.compile(r"factory-progress|\bdev-0\d\d\b|PLAN\.md|/home/")
+REGISTRY_ABSENCE = re.compile(
+    r"\bnot\s+(?:yet\s+)?(?:on|in)\s+(?:nuget(?:\.org)?|maven\s+central|npm|cpan|pypi|crates\.io)\b",
+    re.IGNORECASE,
+)
 
 
 def faults(label: str, text: str) -> list[str]:
     """Return the faults of one page."""
     out = [f"{label}: missing: {part}" for part in (MARK, *PARTS) if part not in text]
     out += [f"{label}: not for a user page: {m}" for m in sorted(set(BANNED.findall(text)))]
+    out += [
+        f"{label}: registry absence claim: {m}"
+        for m in sorted(set(REGISTRY_ABSENCE.findall(text)))
+    ]
     if not label.startswith("docs/pages/") and "\n## Release notes" not in text:
         out.append(f"{label}: missing: ## Release notes")
     if label in LANGUAGE_PAGES and PREP not in text and "## Functions" not in text:
@@ -57,6 +65,9 @@ def self_test() -> None:
     assert faults(page, base), "a page with no mark and no functions is a fault"
     assert not faults(page, base.replace("body", PREP + "\nbody")), "a page in preparation is ok"
     assert not faults("go/README.md", base), "other pages are not changed"
+    bad = base.replace("body", "The package is not on NuGet yet.")
+    found = faults("vb/README.md", bad)
+    assert "vb/README.md: registry absence claim: not on NuGet" in found, found
     print("check_pages self test: ok")
 
 

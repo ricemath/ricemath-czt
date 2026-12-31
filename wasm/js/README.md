@@ -5,11 +5,13 @@
 Compute a chirp z-transform or zoom into a frequency band.
 The package calls the Rust library through WebAssembly.
 It works in browsers and Node. It has no runtime dependency and uses no wasm-bindgen.
-Nothing is published in this release.
+Install the package with this command:
 
-## Build and install
+```sh
+npm install @ricemath/czt
+```
 
-From the repository root, build the package offline:
+If the registry does not have this version, build it from the source. From the repository root, build the package offline:
 
 ```sh
 bash wasm/build.sh

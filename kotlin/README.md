@@ -120,7 +120,7 @@ The library has no function that takes a callback.
 
 ## Release notes
 
-- 0.1.0: local package for every C function in both precisions, built from the source folder. Nothing is published.
+- 0.1.0: package for every C function in both precisions, built from the source folder.
 
 ---
 **[justanyone.com](https://justanyone.com)** is the home page of Kevin J. Rice, who makes this library.
