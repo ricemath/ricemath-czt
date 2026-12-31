@@ -1,0 +1,1 @@
+- Add task guides for spectra, band zooms, frequency labels and inverse transforms. Run their Rust and Python examples in the gate and reject wrong results.

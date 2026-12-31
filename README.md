@@ -28,6 +28,8 @@ For two unit samples at frequencies 0 and 0.5, the plain `czt` result is `[2, 0]
 
 ## Install
 
+See the [task guides](docs/guide/index.md) to choose a function and run an example.
+
 Add the crate to your project:
 
 ```sh
