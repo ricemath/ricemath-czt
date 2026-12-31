@@ -2876,3 +2876,24 @@ func main() {
  must(scan.Err()); errorVariants();errorVariants32();fmt.Println("Go error variants passed")
 }
 "#;
+
+#[test]
+fn rechecked_overflow_findings_require_the_overflow_variant() {
+    // The original regressions also permit a finite success; verify the error itself.
+    let x32 = vec![Complex::new(1.0e36_f32, 0.0); 1000];
+    let (mut out32, mut scratch32) = (zeros::<f32>(4), zeros::<f32>(4096));
+    assert!(matches!(
+        czt(&x32, 0.0, 0.0, &mut out32, &mut scratch32),
+        Err(Error::Overflow { .. })
+    ));
+    let x64 = vec![Complex::new(f64::MAX, 0.0); 2];
+    let (mut out64, mut scratch64) = (zeros::<f64>(2), zeros::<f64>(64));
+    assert!(matches!(
+        czt(&x64, 0.0, 0.0, &mut out64, &mut scratch64),
+        Err(Error::Overflow { .. })
+    ));
+    assert!(matches!(
+        czt_direct(&x64, 0.0, 0.0, &mut out64),
+        Err(Error::Overflow { .. })
+    ));
+}

@@ -1,50 +1,49 @@
-KEY_TAIL: SVERIF-FIX-R4-1-SPEC-LOCATORS
-TITLE: Czt SVERIF recheck 4 fix 1: verify the 27 spec locators
-SIZE: m
-DEPENDS_ON: none
-TEXT: Finding F4 (D1.9, D6.4, D6.5). No ignored test applies. Permitted source copies are still absent from docs/sources/. Add them (owner supplied) and verify the 27 locators, or keep each reason. Files it may change: spec/*.yaml, docs/sverif/report.md, docs/sources/, src/ doc comments only.
-Pass when: `tools/gate.sh` exits 0 and its last line is `GATE GREEN`.
-CRITERIA:
-1. Given the 27 entries with locator missing, when a permitted source is read, then each entry gets a verified locator or a reason in docs/sverif/report.md.
-2. Given the source register, when `python3 -I tools/bibliography.py --check` runs, then it prints `bibliography register ok`.
+# SVERIF follow-ups after recheck 5
 
-KEY_TAIL: SVERIF-FIX-R4-2-BINDING-BIT-EQUALITY
-TITLE: Czt SVERIF recheck 4 fix 2: Go bit equality and error table
-SIZE: m
-DEPENDS_ON: none
-TEXT: Finding F6 (D5.12, D5.14, D5.20, D7.10). No ignored test applies. Decide and test the pure Go bound against Rust, add the wasm error comparison to the five-surface error table, and name each remaining D7.10 exclusion. Files it may change: tests/sverif.rs, tools/sverif/fresh_points.py, tests/sverif/generated/fresh_points.tsv, docs/sverif/report.md. Limits: tests only.
-Pass when: `tools/gate.sh` exits 0 and its last line is `GATE GREEN`.
-CRITERIA:
-1. Given 20 fresh oracle points per function, when pure Go runs them, then results match Rust bit for bit or within a stated and tested bound.
-2. Given an invalid call, when each of the five surfaces runs it, then the error kind matches in a table in the report.
-3. Given the D7.10 statement, when the report is read, then each exclusion is named or closed with evidence.
+Date: 2026-12-31. Evaluated base: `516832ecaa886dcfd3caae4bd88ed64690bdb552`.
+Grade B. F4 and F6 remain open. The report gives the executed evidence.
+This file replaces the obsolete repair ledger. It does not change the task plan,
+original criteria, implementation, fixtures, or source permissions.
 
-## Repair ledger: CZT-SVERIF-FIX-OPEN-FINDINGS
+## F4: source limits (grade B)
 
-This ledger supersedes the two followup rows above. It reports proof or a
-reason for every open finding and each retained no/SKIPPED statement.
-No grade is assigned. No original verification criterion is changed.
+| Statements | Open work and reason | Evidence needed to close |
+|---|---|---|
+| D1.9 | No permitted pinned SciPy documentation copy is present. The upstream public inventory and exclusions remain unverified. | A permitted, pinned documentation copy and an inventory checked against the fixed scope. Do not read upstream implementation code. |
+| D6.4, D6.5 | All 27 locators remain missing and unread. Eighteen entries cite absent paper texts. Seven cite excluded Wikipedia sources. Two describe local definitions. | Verify locators from permitted public paper texts. Keep excluded sources as limits unless a permitted source establishes the formula. State the local grid definition and constructor rule without inventing a paper locator. |
 
-| Finding or statement | Disposition and proof or reason |
-|---|---|
-| F1, F2, F3 | repaired before this task; the enabled overflow regressions remain in tests/sverif.rs. |
-| F5 | repaired before this task; C contracts and fresh binding checks remain enabled. |
-| F4; D1.9 | Cannot close the upstream inventory in this repository: no permitted pinned upstream documentation copy is present. |
-| F4; D6.4, D6.5 | Cannot verify the 27 locators here. The report lists all entries: 18 absent paper texts, seven excluded web sources, two local definitions. No source was invented or marked read. `python3 -I tools/bibliography.py --check` passes. |
-| F6; D5.12, D5.14 | repaired as an explicit bounded contract, not literal bit equality. `fresh_points_bindings_match_rust_and_oracle` checks 20 fresh points per entry point and precision against Rust and mpmath. The unchanged limit and its reason are in the report. Both precisions reject a deliberately displaced component. The original exact-bit claims remain unsupported. |
-| F6; D5.20 | repaired for the shared invalid calls by the same test and tools/sverif/errors.mjs. The report has the five-surface error table. Short scratch is excluded only for Python and wasm because those public APIs allocate it internally. |
-| F6; D5.6, D5.11, D5.13, D5.18 | repaired by the existing fresh regression; this task extends the Go error checks to f32 and to empty input in both precisions. |
-| D6.10 | Cannot close the broad semantic name audit with the existing four-page and pattern evidence. The report names the retained scope. |
-| D6.12 | Direct snippets have prior execution evidence. Real browser serving and permanent integration of every README block remain unverified. A Node run cannot establish browser-engine, MIME, or CORS behavior. |
-| D7.3 | The report gives each limit and its reason. The strict fixture/spec ordering remains unproved because the specs have no numeric upper bound and the fixed property budgets have no established ordering. No tolerance was weakened. |
-| F6; D7.10 | The report names each retained binding extension variance/phase exclusion and separates property evidence from numerical reference evidence. These checks remain unproved at those boundaries; Rust oracle coverage alone cannot close them. |
-| D7.4 | repaired before this task: no ignored SVERIF test remains to enable. |
-| D7.11 | The full gate is a merge check. This run does not claim a new GATE GREEN result. |
+The source inventory contains only the CI template. Bibliography consistency
+passes but proves no page, equation or read status. Excluded sources cannot be
+used to close the finding. This limit keeps grade B. No paid standard is needed.
+No new external input is required to record this recheck verdict.
 
-Focused validation: `mw-test tools/sverif/bindings.mjs` runs the Rust binding
-regression and requires exactly one passing test. It rejects an empty run.
-`mw-test tools/sverif/errors.mjs` runs the wasm error probe separately.
-The repair changes verification and its documentation, not numerical results.
-The wasm negative control failed as required; the restored binding run passed
-in 2.25 s. The report also names the unverified MATLAB/MEX, Kotlin, PHP, Swift,
-and VB extension boundaries. Clippy, formatting, and bibliography checks passed.
+## F6: coverage and policy gaps (grade B)
+
+| Statements | Open work and reason | Evidence needed to close |
+|---|---|---|
+| D1.8 | The original only-libm clause omits the shared num_core crate that AGENTS.md permits. The current tree includes libm 0.2.16 and ricemath-core 0.1.3. | An owner decision on the obsolete clause. Do not remove a permitted dependency to satisfy old wording. |
+| D5.12, D5.14 | Pure Go passes an explicit empirical bound against Rust and mpmath, with negative controls. The original criteria require literal bit equality. Different elementary functions do not establish that claim. | A checked bit comparison that meets the original requirement, or an owner decision on that requirement. This recheck does not change it. |
+| D6.10 | The 22-page pattern check passes. The semantic name audit beyond the four reviewed binding pages is not established. | Review the remaining document scope for names and machine references, with explicit exclusions and evidence. |
+| D6.12 | Direct C, Node and Python snippets run. The repeatable SVERIF driver does not integrate every example into normal binding tests. The browser block still runs under Node with controlled fetch. | Normal binding-test integration for the extra blocks. Retain the real browser HTTP, MIME, CORS and engine limits until those checks run. |
+| D7.3 | The specs provide no numeric upper bound. Fixed property budgets and fresh-point padding have no proved ordering against every fixture rule. | A justified ordering for every retained test budget. A passing replay or an unrelated citation does not establish it. Do not weaken a check. |
+| D7.10 | C, Python, pure Go and cgo numeric outputs have independent fresh evidence. Other extension tests still use same-library or related-call references. | Independent extension variance and phase references at each remaining boundary listed below. Preserve the distinction between boundary properties and independent mathematics. |
+
+D7.10 retains these named boundaries: Fortran and COBOL shims; Java, C#, R,
+Excel and XLL extensions; Perl extension properties beyond its separate sums;
+Ada extension properties; MATLAB/MEX, Kotlin, PHP, Swift and VB extensions;
+and wasm extension phase calls beyond its existing fixture and variance-sum checks.
+Their four fixture transforms do not independently establish these extensions.
+
+D5.20 is closed for shared invalid inputs on C, Python, pure Go, cgo and wasm
+in f32 and f64. Python and wasm own scratch, so no short-scratch public call
+exists there. This is an API limit, not an absent executable error case.
+Empty input supplies their common Length case. The five-surface table passed.
+F1, F2, F3 and F5 remain closed with freshly executed evidence.
+The stricter overflow regression requires Error::Overflow in all three cases.
+
+## Merge validation
+
+D7.11 and task criterion 3 await the current-base full gate in merge tests.
+The task explicitly forbids a local whole-gate run. Historical GATE GREEN
+results do not certify this base. This pending merge check is not an assertion
+that the gate failed, and it does not require an implementation repair here.
