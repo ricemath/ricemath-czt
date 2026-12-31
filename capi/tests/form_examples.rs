@@ -5,7 +5,7 @@ use ricemath_czt::Complex;
 use ricemath_czt_capi::*;
 #[test]
 fn frft_f32_index_example() {
-    let mut x = [Complex::new(1.0, 0.0); 2];
+    let x = [Complex::new(1.0, 0.0); 2];
     let mut out = [Complex::ZERO; 2];
     let mut scratch = [Complex::ZERO; 8];
     let mut expected = out;
@@ -56,7 +56,7 @@ fn frft_f32_index_example() {
 }
 #[test]
 fn frft_ratio_index_example() {
-    let mut x = [Complex::new(1.0, 0.0); 2];
+    let x = [Complex::new(1.0, 0.0); 2];
     let mut out = [Complex::ZERO; 2];
     let mut scratch = [Complex::ZERO; 8];
     let mut expected = out;
@@ -158,7 +158,7 @@ fn frft_ratio_index_example() {
 }
 #[test]
 fn frft_i64_index_example() {
-    let mut x = [Complex::new(1.0, 0.0); 2];
+    let x = [Complex::new(1.0, 0.0); 2];
     let mut out = [Complex::ZERO; 2];
     let mut scratch = [Complex::ZERO; 8];
     let mut expected = out;
@@ -223,7 +223,7 @@ fn frft_i64_index_example() {
 }
 #[test]
 fn dtft_band_real_f32_index_example() {
-    let mut x = [1.0, 1.0];
+    let x = [1.0, 1.0];
     let mut out = [Complex::ZERO; 2];
     let mut scratch = [Complex::ZERO; 10];
     let mut expected = out;
@@ -277,7 +277,7 @@ fn dtft_band_real_f32_index_example() {
 }
 #[test]
 fn czt_direct_f32_index_example() {
-    let mut x = [Complex::new(1.0, 0.0); 2];
+    let x = [Complex::new(1.0, 0.0); 2];
     let mut out = [Complex::ZERO; 2];
     let mut expected = out;
     // SAFETY: pointers and lengths refer to live, disjoint arrays.
@@ -324,7 +324,7 @@ fn czt_direct_f32_index_example() {
 }
 #[test]
 fn czt_direct_ratio_index_example() {
-    let mut x = [Complex::new(1.0, 0.0); 2];
+    let x = [Complex::new(1.0, 0.0); 2];
     let mut out = [Complex::ZERO; 2];
     let mut expected = out;
     // SAFETY: pointers and lengths refer to live, disjoint arrays.
@@ -480,7 +480,7 @@ fn czt_direct_ratio_index_example() {
 }
 #[test]
 fn czt_direct_i64_index_example() {
-    let mut x = [Complex::new(1.0, 0.0); 2];
+    let x = [Complex::new(1.0, 0.0); 2];
     let mut out = [Complex::ZERO; 2];
     let mut expected = out;
     // SAFETY: pointers and lengths refer to live, disjoint arrays.
@@ -566,7 +566,7 @@ fn czt_direct_i64_index_example() {
 }
 #[test]
 fn czt_f32_index_example() {
-    let mut x = [Complex::new(1.0, 0.0); 2];
+    let x = [Complex::new(1.0, 0.0); 2];
     let mut out = [Complex::ZERO; 2];
     let mut scratch = [Complex::ZERO; 8];
     let mut expected = out;
@@ -620,7 +620,7 @@ fn czt_f32_index_example() {
 }
 #[test]
 fn czt_ratio_index_example() {
-    let mut x = [Complex::new(1.0, 0.0); 2];
+    let x = [Complex::new(1.0, 0.0); 2];
     let mut out = [Complex::ZERO; 2];
     let mut scratch = [Complex::ZERO; 8];
     let mut expected = out;
@@ -797,7 +797,7 @@ fn czt_ratio_index_example() {
 }
 #[test]
 fn czt_i64_index_example() {
-    let mut x = [Complex::new(1.0, 0.0); 2];
+    let x = [Complex::new(1.0, 0.0); 2];
     let mut out = [Complex::ZERO; 2];
     let mut scratch = [Complex::ZERO; 8];
     let mut expected = out;
@@ -896,7 +896,7 @@ fn czt_i64_index_example() {
 }
 #[test]
 fn czt_batch_f32_index_example() {
-    let mut x = [Complex::new(1.0, 0.0); 4];
+    let x = [Complex::new(1.0, 0.0); 4];
     let mut out = [Complex::ZERO; 4];
     let mut scratch = [Complex::ZERO; 12];
     let mut expected = out;
@@ -953,7 +953,7 @@ fn czt_batch_f32_index_example() {
 }
 #[test]
 fn czt_batch_ratio_index_example() {
-    let mut x = [Complex::new(1.0, 0.0); 4];
+    let x = [Complex::new(1.0, 0.0); 4];
     let mut out = [Complex::ZERO; 4];
     let mut scratch = [Complex::ZERO; 12];
     let mut expected = out;
@@ -1140,7 +1140,7 @@ fn czt_batch_ratio_index_example() {
 }
 #[test]
 fn czt_batch_i64_index_example() {
-    let mut x = [Complex::new(1.0, 0.0); 4];
+    let x = [Complex::new(1.0, 0.0); 4];
     let mut out = [Complex::ZERO; 4];
     let mut scratch = [Complex::ZERO; 12];
     let mut expected = out;
@@ -1250,18 +1250,11 @@ fn band_frequencies_f32_index_example() {
     // SAFETY: pointers and lengths refer to live, disjoint arrays.
     unsafe {
         assert_eq!(
-            rm_czt_band_frequencies_f32(
-                1.0,
-                3.0,
-                true,
-                expected.as_mut_ptr(),
-                out.len(),
-                null_mut()
-            ),
+            rm_czt_band_frequencies_f32(1.0, 3.0, 1, expected.as_mut_ptr(), out.len(), null_mut()),
             STATUS_OK
         );
         assert_eq!(
-            rm_czt_band_frequencies_f32(1.0, 3.0, true, out.as_mut_ptr(), out.len(), null_mut()),
+            rm_czt_band_frequencies_f32(1.0, 3.0, 1, out.as_mut_ptr(), out.len(), null_mut()),
             STATUS_OK
         );
         assert_eq!(out, expected);
@@ -1269,7 +1262,7 @@ fn band_frequencies_f32_index_example() {
             rm_czt_band_frequencies_f32(
                 f32::INFINITY,
                 3.0,
-                true,
+                1,
                 out.as_mut_ptr(),
                 out.len(),
                 null_mut()
@@ -1281,7 +1274,7 @@ fn band_frequencies_f32_index_example() {
 }
 #[test]
 fn zoom_fft_f32_index_example() {
-    let mut x = [1.0, 0.0];
+    let x = [1.0, 0.0];
     let mut out = [Complex::ZERO; 3];
     let mut scratch = [Complex::ZERO; 16];
     let mut expected = out;
@@ -1294,7 +1287,7 @@ fn zoom_fft_f32_index_example() {
                 1.0,
                 3.0,
                 8.0,
-                true,
+                1,
                 expected.as_mut_ptr(),
                 out.len(),
                 scratch.as_mut_ptr(),
@@ -1310,7 +1303,7 @@ fn zoom_fft_f32_index_example() {
                 1.0,
                 3.0,
                 8.0,
-                true,
+                1,
                 out.as_mut_ptr(),
                 out.len(),
                 scratch.as_mut_ptr(),
@@ -1327,7 +1320,7 @@ fn zoom_fft_f32_index_example() {
                 f32::INFINITY,
                 3.0,
                 8.0,
-                true,
+                1,
                 out.as_mut_ptr(),
                 out.len(),
                 scratch.as_mut_ptr(),
@@ -1341,7 +1334,7 @@ fn zoom_fft_f32_index_example() {
 }
 #[test]
 fn zoom_fft_ratio_index_example() {
-    let mut x = [1.0, 0.0];
+    let x = [1.0, 0.0];
     let mut out = [Complex::ZERO; 3];
     let mut scratch = [Complex::ZERO; 16];
     let mut expected = out;
@@ -1354,7 +1347,7 @@ fn zoom_fft_ratio_index_example() {
                 1.0,
                 3.0,
                 8.0,
-                true,
+                1,
                 expected.as_mut_ptr(),
                 out.len(),
                 scratch.as_mut_ptr(),
@@ -1370,7 +1363,7 @@ fn zoom_fft_ratio_index_example() {
                 Ratio { num: 1, den: 1 },
                 Ratio { num: 3, den: 1 },
                 Ratio { num: 8, den: 1 },
-                true,
+                1,
                 out.as_mut_ptr(),
                 out.len(),
                 scratch.as_mut_ptr(),
@@ -1390,7 +1383,7 @@ fn zoom_fft_ratio_index_example() {
                 },
                 Ratio { num: 3, den: 1 },
                 Ratio { num: 8, den: 1 },
-                true,
+                1,
                 out.as_mut_ptr(),
                 out.len(),
                 scratch.as_mut_ptr(),
@@ -1410,7 +1403,7 @@ fn zoom_fft_ratio_index_example() {
                 },
                 Ratio { num: 3, den: 1 },
                 Ratio { num: 8, den: 1 },
-                true,
+                1,
                 out.as_mut_ptr(),
                 out.len(),
                 scratch.as_mut_ptr(),
@@ -1427,7 +1420,7 @@ fn zoom_fft_ratio_index_example() {
                 Ratio { num: 1, den: 0 },
                 Ratio { num: 3, den: 1 },
                 Ratio { num: 8, den: 1 },
-                true,
+                1,
                 out.as_mut_ptr(),
                 out.len(),
                 scratch.as_mut_ptr(),
@@ -1447,7 +1440,7 @@ fn zoom_fft_ratio_index_example() {
                 },
                 Ratio { num: 3, den: 1 },
                 Ratio { num: 8, den: 1 },
-                true,
+                1,
                 out.as_mut_ptr(),
                 out.len(),
                 scratch.as_mut_ptr(),
@@ -1467,7 +1460,7 @@ fn zoom_fft_ratio_index_example() {
                     den: 1
                 },
                 Ratio { num: 8, den: 1 },
-                true,
+                1,
                 out.as_mut_ptr(),
                 out.len(),
                 scratch.as_mut_ptr(),
@@ -1487,7 +1480,7 @@ fn zoom_fft_ratio_index_example() {
                     den: 1
                 },
                 Ratio { num: 8, den: 1 },
-                true,
+                1,
                 out.as_mut_ptr(),
                 out.len(),
                 scratch.as_mut_ptr(),
@@ -1504,7 +1497,7 @@ fn zoom_fft_ratio_index_example() {
                 Ratio { num: 1, den: 1 },
                 Ratio { num: 1, den: 0 },
                 Ratio { num: 8, den: 1 },
-                true,
+                1,
                 out.as_mut_ptr(),
                 out.len(),
                 scratch.as_mut_ptr(),
@@ -1524,7 +1517,7 @@ fn zoom_fft_ratio_index_example() {
                     den: 2
                 },
                 Ratio { num: 8, den: 1 },
-                true,
+                1,
                 out.as_mut_ptr(),
                 out.len(),
                 scratch.as_mut_ptr(),
@@ -1544,7 +1537,7 @@ fn zoom_fft_ratio_index_example() {
                     num: 9_007_199_254_740_993_i64,
                     den: 1
                 },
-                true,
+                1,
                 out.as_mut_ptr(),
                 out.len(),
                 scratch.as_mut_ptr(),
@@ -1564,7 +1557,7 @@ fn zoom_fft_ratio_index_example() {
                     num: -9_007_199_254_740_993_i64,
                     den: 1
                 },
-                true,
+                1,
                 out.as_mut_ptr(),
                 out.len(),
                 scratch.as_mut_ptr(),
@@ -1581,7 +1574,7 @@ fn zoom_fft_ratio_index_example() {
                 Ratio { num: 1, den: 1 },
                 Ratio { num: 3, den: 1 },
                 Ratio { num: 1, den: 0 },
-                true,
+                1,
                 out.as_mut_ptr(),
                 out.len(),
                 scratch.as_mut_ptr(),
@@ -1601,7 +1594,7 @@ fn zoom_fft_ratio_index_example() {
                     num: 18_014_398_509_481_986,
                     den: 2
                 },
-                true,
+                1,
                 out.as_mut_ptr(),
                 out.len(),
                 scratch.as_mut_ptr(),
@@ -1615,7 +1608,7 @@ fn zoom_fft_ratio_index_example() {
 }
 #[test]
 fn zoom_fft_i64_index_example() {
-    let mut x = [1.0, 0.0];
+    let x = [1.0, 0.0];
     let mut out = [Complex::ZERO; 3];
     let mut scratch = [Complex::ZERO; 16];
     let mut expected = out;
@@ -1628,7 +1621,7 @@ fn zoom_fft_i64_index_example() {
                 1.0,
                 3.0,
                 8.0,
-                true,
+                1,
                 expected.as_mut_ptr(),
                 out.len(),
                 scratch.as_mut_ptr(),
@@ -1644,7 +1637,7 @@ fn zoom_fft_i64_index_example() {
                 1,
                 3,
                 8,
-                true,
+                1,
                 out.as_mut_ptr(),
                 out.len(),
                 scratch.as_mut_ptr(),
@@ -1661,7 +1654,7 @@ fn zoom_fft_i64_index_example() {
                 9_007_199_254_740_993_i64,
                 3,
                 8,
-                true,
+                1,
                 out.as_mut_ptr(),
                 out.len(),
                 scratch.as_mut_ptr(),
@@ -1678,7 +1671,7 @@ fn zoom_fft_i64_index_example() {
                 -9_007_199_254_740_993_i64,
                 3,
                 8,
-                true,
+                1,
                 out.as_mut_ptr(),
                 out.len(),
                 scratch.as_mut_ptr(),
@@ -1695,7 +1688,7 @@ fn zoom_fft_i64_index_example() {
                 1,
                 9_007_199_254_740_993_i64,
                 8,
-                true,
+                1,
                 out.as_mut_ptr(),
                 out.len(),
                 scratch.as_mut_ptr(),
@@ -1712,7 +1705,7 @@ fn zoom_fft_i64_index_example() {
                 1,
                 -9_007_199_254_740_993_i64,
                 8,
-                true,
+                1,
                 out.as_mut_ptr(),
                 out.len(),
                 scratch.as_mut_ptr(),
@@ -1729,7 +1722,7 @@ fn zoom_fft_i64_index_example() {
                 1,
                 3,
                 9_007_199_254_740_993_i64,
-                true,
+                1,
                 out.as_mut_ptr(),
                 out.len(),
                 scratch.as_mut_ptr(),
@@ -1746,7 +1739,7 @@ fn zoom_fft_i64_index_example() {
                 1,
                 3,
                 -9_007_199_254_740_993_i64,
-                true,
+                1,
                 out.as_mut_ptr(),
                 out.len(),
                 scratch.as_mut_ptr(),

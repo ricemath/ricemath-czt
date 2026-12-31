@@ -66,7 +66,11 @@ def struct_fields(text: str) -> str:
     out = []
     for name, ty in re.findall(r"pub (\w+): ([^,]+),", body):
         array = re.fullmatch(r"\[u8; (\d+)\]", ty)
-        out.append(f"    char {name}[{array.group(1)}];" if array else f"    {c_type(ty)}{name};")
+        out.append(
+            f"    char {name}[{array.group(1)}];"
+            if array
+            else f"    {c_type(ty)}{name};"
+        )
     return "\n".join(out)
 
 
@@ -81,9 +85,13 @@ def build() -> str:
         const = re.fullmatch(r"pub const (STATUS_\w+): i32 = (\d+);", line)
         if const:
             doc = first_doc_line(lines[:index])
-            defines.append(f"/* {doc} */\n#define RM_CZT_{const.group(1)} {const.group(2)}")
+            defines.append(
+                f"/* {doc} */\n#define RM_CZT_{const.group(1)} {const.group(2)}"
+            )
         if line.startswith('pub unsafe extern "C" fn '):
-            end = next(i for i in range(index, len(lines)) if lines[i].startswith(") ->"))
+            end = next(
+                i for i in range(index, len(lines)) if lines[i].startswith(") ->")
+            )
             signature = " ".join(part.strip() for part in lines[index : end + 1])
             pattern = r'pub unsafe extern "C" fn (\w+)\((.*?),? ?\) -> (\w+) ?\{?'
             match = re.fullmatch(pattern, signature)
@@ -91,7 +99,11 @@ def build() -> str:
                 message = f"gen_capi: cannot parse export at line {index + 1}"
                 raise SystemExit(message)
             name, params, result = match.groups()
-            args = [p.split(": ", 1) for p in re.split(r",\s*", params.strip().rstrip(",")) if p]
+            args = [
+                p.split(": ", 1)
+                for p in re.split(r",\s*", params.strip().rstrip(","))
+                if p
+            ]
             joined = ",\n    ".join(f"{c_type(ty)}{arg}" for arg, ty in args)
             doc = first_doc_line(lines[:index])
             functions.append(f"/* {doc} */\n{c_type(result)}{name}(\n    {joined});")
@@ -179,7 +191,9 @@ def main() -> None:
         example(Path(args[1]))
     elif args == ["--check"]:
         if HEADER.read_text(encoding="utf-8") != build():
-            sys.exit("gen_capi: capi/include/ricemath_czt.h differs; run tools/gen_capi.py")
+            sys.exit(
+                "gen_capi: capi/include/ricemath_czt.h differs; run tools/gen_capi.py"
+            )
     elif not args:
         HEADER.write_text(build(), encoding="utf-8")
     else:

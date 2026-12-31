@@ -2,6 +2,8 @@
 
 import csv
 import re
+import shutil
+import subprocess
 import sys
 from pathlib import Path
 
@@ -29,20 +31,26 @@ def build() -> str:
     with (ROOT / "docs/number-forms.tsv").open(encoding="utf-8") as stream:
         rows = list(csv.DictReader(stream, delimiter="\t"))
     for row in rows:
-        for column, suffix, kind in [("ratio", "ratio", "Ratio"), ("integer", "i64", "i64")]:
+        for column, suffix, kind in [
+            ("ratio", "ratio", "Ratio"),
+            ("integer", "i64", "i64"),
+        ]:
             if row[column] == "-":
                 continue
             if row["ratio"] != "rounded":
                 sys.exit("C forms: an exact-result form needs a result mapping")
             name = "rm_czt_" + row["function"]
-            params = [line.strip().rstrip(",").split(": ") for line in exports[name].splitlines()]
+            params = [
+                line.strip().rstrip(",").split(": ")
+                for line in exports[name].splitlines()
+            ]
             if not any(ty == "f64" for _, ty in params):
                 sys.exit(f"C forms: {name} has no scalar real input")
             signature = "\n".join(
                 f"    {arg}: {kind if ty == 'f64' else ty}," for arg, ty in params
             )
             conversions = "\n".join(
-                f'        let {arg} = {"ratio_real" if suffix == "ratio" else "integer_real"}'
+                f"        let {arg} = {'ratio_real' if suffix == 'ratio' else 'integer_real'}"
                 f'({arg}, "{arg}")?;'
                 for arg, ty in params
                 if ty == "f64"
@@ -79,7 +87,20 @@ def build() -> str:
                 "}",
                 "",
             ]
-    return "\n".join(out)
+    run = subprocess.run(
+        [
+            shutil.which("rustfmt") or "/usr/bin/rustfmt",
+            "--emit",
+            "stdout",
+            "--edition",
+            "2024",
+        ],
+        input="\n".join(out),
+        text=True,
+        capture_output=True,
+        check=True,
+    )
+    return run.stdout
 
 
 def main() -> None:
