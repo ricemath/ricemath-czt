@@ -81,7 +81,8 @@ is( [ missing_names( $extra_form, $table ) ],
 
 for my $name ( sort keys %EXCEPTIONS ) {
     ok( exists { map { $_ => 1 } @header_names }->{$name},
-        "exception $name names a header function" );
+        "exception $name names a header function"
+    );
     ok( length $EXCEPTIONS{$name}, "exception $name has a reason" );
 }
 
