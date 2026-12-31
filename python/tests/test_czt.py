@@ -2,6 +2,9 @@
 
 from __future__ import annotations
 
+import contextlib
+import io
+
 import doctest
 import inspect
 import math
@@ -73,6 +76,24 @@ class Coverage(unittest.TestCase):
 
     def test_docstring_examples(self) -> None:
         self.assertEqual(doctest.testmod(pyrmathczt).failed, 0)
+
+
+class ReadmeExamples(unittest.TestCase):
+    """Given the README blocks, run the exact source and compare each output."""
+
+    def test_all_readme_blocks(self) -> None:
+        text = (ROOT / "python/README.md").read_text(encoding="utf-8")
+        blocks = re.findall(r"^```python\n(.*?)^```", text, re.M | re.S)
+        self.assertEqual(len(blocks), 3)
+        expected = [
+            re.findall(r"^```text\n(.*?)^```", text, re.M | re.S)[0].strip(),
+            "InvalidInput step must be from -1 to 1 cycles for each sample",
+            "2.000 +- 0.707",
+        ]
+        for index, (source, output) in enumerate(zip(blocks, expected, strict=True)):
+            with self.subTest(block=index), contextlib.redirect_stdout(io.StringIO()) as capture:
+                exec(compile(source, "python/README.md", "exec"), {"pyrmathczt": pyrmathczt})
+            self.assertEqual(capture.getvalue().strip(), output)
 
 
 class Fixtures(unittest.TestCase):

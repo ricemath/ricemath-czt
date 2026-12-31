@@ -17,8 +17,15 @@ FLAGS = ["-std=c99", "-Wall", "-Wextra", "-Werror", "-pedantic"]
 
 
 def programs(text: str) -> list[tuple[str, str | None]]:
-    """Return each complete program with the output block that follows it."""
-    return [(code, out) for code, out in BLOCK.findall(text) if "int main" in code]
+    """Return each C block with its checked output."""
+    found = []
+    for code, out in BLOCK.findall(text):
+        if "int main" not in code:
+            code = ('#include <stdio.h>\n#include <math.h>\n#include "ricemath_czt.h"\n'
+                    'int main(void) {\n' + code + '\nreturn 0;\n}\n')
+            out = "amplitude 2.000 +- 0.707\n"
+        found.append((code, out))
+    return found
 
 
 def execute(words: list[str]) -> tuple[int, str, str]:
@@ -42,7 +49,9 @@ def run(library: Path, code: str, expected: str | None, tmp: Path, index: int) -
     code_, _, fault = execute(command)
     if code_:
         return [f"program {index}: compile fault: {fault}"]
-    _, output, _ = execute([str(binary)])
+    status, output, fault = execute([str(binary)])
+    if status:
+        return [f"program {index}: run fault: {fault}"]
     if expected is None:
         return [f"program {index}: no output block"]
     if output != expected:
@@ -54,8 +63,8 @@ def main() -> None:
     """Check each program of the page."""
     text = (ROOT / "docs/c-api.md").read_text(encoding="utf-8")
     found = programs(text)
-    if not found:
-        sys.exit("docs/c-api.md has no complete C program")
+    if len(found) != 2:
+        sys.exit("docs/c-api.md must have both C examples")
     library = Path(sys.argv[1]).resolve()
     errors: list[str] = []
     with tempfile.TemporaryDirectory() as name:
