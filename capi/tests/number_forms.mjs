@@ -75,3 +75,21 @@ test('Java regression and coverage of the C header', { timeout: 59000 }, () => {
   assert.equal(run.status, 0, run.stdout + run.stderr);
   process.stdout.write(run.stdout);
 });
+
+test('C# regression and coverage of the C header', { timeout: 59000 }, () => {
+  const build = spawnSync('dotnet', [
+    'build', 'csharp/tests/RiceMath.Czt.Tests.csproj', '-c', 'Release',
+    '--nologo', '-warnaserror',
+  ], { encoding: 'utf8', timeout: 40000 });
+  assert.equal(build.status, 0, build.stdout + build.stderr);
+  const run = spawnSync('dotnet', [
+    'target/csharp/bin/RiceMath.Czt.Tests/Release/net10.0/RiceMath.Czt.Tests.dll',
+    process.cwd(),
+  ], {
+    encoding: 'utf8', timeout: 15000,
+    env: { ...process.env,
+      RICEMATH_CZT_LIB: process.cwd() + '/target/debug/libricemath_czt_capi.so' },
+  });
+  assert.equal(run.status, 0, run.stdout + run.stderr);
+  process.stdout.write(run.stdout);
+});
