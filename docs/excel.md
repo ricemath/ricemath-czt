@@ -8,8 +8,14 @@ For plain-words explanations of each function, see [docs/pages/functions.md](pag
 
 ## Install
 
-Nothing is published. The add-in is not in AppSource and not in npm.
-The add-in is never code-signed.
+Install the package with this command:
+
+```sh
+npm install ricemath-czt-excel
+```
+
+If the registry does not have this version, build it from the source:
+The add-in is not in AppSource and is never code-signed.
 The XLL chain (`excel-xll/`) is another way to load the functions.
 
 Do these steps by hand on your computer. The URLs in the manifest are placeholders.
