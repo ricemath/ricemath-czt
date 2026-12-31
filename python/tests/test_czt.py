@@ -81,10 +81,10 @@ class ReadmeExamples(unittest.TestCase):
 
     def test_all_readme_blocks(self) -> None:
         text = (ROOT / "python/README.md").read_text(encoding="utf-8")
-        blocks = re.findall(r"^```python\n(.*?)^```", text, re.M | re.S)
+        blocks = re.findall(r"^```python\n(.*?)^```", text, re.MULTILINE | re.DOTALL)
         self.assertEqual(len(blocks), 3)
         expected = [
-            re.findall(r"^```text\n(.*?)^```", text, re.M | re.S)[0].strip(),
+            re.findall(r"^```text\n(.*?)^```", text, re.MULTILINE | re.DOTALL)[0].strip(),
             "InvalidInput step must be from -1 to 1 cycles for each sample",
             "2.000 +- 0.707",
         ]
