@@ -83,8 +83,10 @@ def failures(
             *setup,
             f"for bad in [{', '.join(bads)}] {{",
             "// SAFETY: live, disjoint arrays have their exact lengths.",
-            f"assert_eq!(unsafe {{rm_czt_{name}_{suffix}({', '.join(args)})}},"
-            " STATUS_INVALID_INPUT);",
+            (
+                f"assert_eq!(unsafe {{rm_czt_{name}_{suffix}({', '.join(args)})}},"
+                " STATUS_INVALID_INPUT);"
+            ),
             "assert_eq!(out, expected);",
             "}",
             "}",
