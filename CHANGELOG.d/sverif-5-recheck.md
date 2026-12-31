@@ -1,0 +1,1 @@
+- Recheck the SVERIF findings after the repairs. Keep grade B for source and coverage limits, record fresh focused evidence, and replace the obsolete follow-up ledger.
