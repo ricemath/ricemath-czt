@@ -219,7 +219,20 @@ pub unsafe extern "C" fn rm_czt_czt_batch_ratio(
         let start = ratio_real(start, "start")?;
         let step = ratio_real(step, "step")?;
         // SAFETY: the caller keeps the pointer contract of the plain export.
-        Ok(unsafe { rm_czt_czt_batch(x, x_len, n, start, step, out, out_len, scratch, scratch_len, detail) })
+        Ok(unsafe {
+            rm_czt_czt_batch(
+                x,
+                x_len,
+                n,
+                start,
+                step,
+                out,
+                out_len,
+                scratch,
+                scratch_len,
+                detail,
+            )
+        })
     };
     match run() {
         Ok(status) => status,
@@ -253,7 +266,20 @@ pub unsafe extern "C" fn rm_czt_czt_batch_i64(
         let start = integer_real(start, "start")?;
         let step = integer_real(step, "step")?;
         // SAFETY: the caller keeps the pointer contract of the plain export.
-        Ok(unsafe { rm_czt_czt_batch(x, x_len, n, start, step, out, out_len, scratch, scratch_len, detail) })
+        Ok(unsafe {
+            rm_czt_czt_batch(
+                x,
+                x_len,
+                n,
+                start,
+                step,
+                out,
+                out_len,
+                scratch,
+                scratch_len,
+                detail,
+            )
+        })
     };
     match run() {
         Ok(status) => status,
@@ -289,7 +315,21 @@ pub unsafe extern "C" fn rm_czt_zoom_fft_ratio(
         let high = ratio_real(high, "high")?;
         let rate = ratio_real(rate, "rate")?;
         // SAFETY: the caller keeps the pointer contract of the plain export.
-        Ok(unsafe { rm_czt_zoom_fft(x, x_len, low, high, rate, include_high, out, out_len, scratch, scratch_len, detail) })
+        Ok(unsafe {
+            rm_czt_zoom_fft(
+                x,
+                x_len,
+                low,
+                high,
+                rate,
+                include_high,
+                out,
+                out_len,
+                scratch,
+                scratch_len,
+                detail,
+            )
+        })
     };
     match run() {
         Ok(status) => status,
@@ -325,7 +365,21 @@ pub unsafe extern "C" fn rm_czt_zoom_fft_i64(
         let high = integer_real(high, "high")?;
         let rate = integer_real(rate, "rate")?;
         // SAFETY: the caller keeps the pointer contract of the plain export.
-        Ok(unsafe { rm_czt_zoom_fft(x, x_len, low, high, rate, include_high, out, out_len, scratch, scratch_len, detail) })
+        Ok(unsafe {
+            rm_czt_zoom_fft(
+                x,
+                x_len,
+                low,
+                high,
+                rate,
+                include_high,
+                out,
+                out_len,
+                scratch,
+                scratch_len,
+                detail,
+            )
+        })
     };
     match run() {
         Ok(status) => status,

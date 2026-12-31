@@ -45,6 +45,13 @@ def build() -> str:
                 if ty == "f64"
             )
             args = ", ".join(arg for arg, _ in params)
+            call = f"        Ok(unsafe {{ {name}({args}) }})"
+            if len(call) > 100:
+                arguments = "\n".join(f"                {arg}," for arg, _ in params)
+                call = (
+                    f"        Ok(unsafe {{\n            {name}(\n{arguments}\n"
+                    "            )\n        })"
+                )
             out += [
                 f"/// `{row['function']}` with {suffix} scalar inputs.",
                 "/// Buffers and results use `f64`.",
@@ -60,7 +67,7 @@ def build() -> str:
                 "    let run = || -> Result<i32, Fail> {",
                 conversions,
                 "        // SAFETY: the caller keeps the pointer contract of the plain export.",
-                f"        Ok(unsafe {{ {name}({args}) }})",
+                call,
                 "    };",
                 "    match run() {",
                 "        Ok(status) => status,",
