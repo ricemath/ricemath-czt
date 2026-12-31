@@ -212,3 +212,8 @@ fn check_samples<T: Float, S: Sample<T>>(x: &[S]) -> Result<(), Error> {
     }
     Ok(())
 }
+
+#[rustfmt::skip]
+#[path = "generated/band.rs"]
+mod forms;
+pub use forms::*;

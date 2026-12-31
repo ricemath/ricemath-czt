@@ -102,3 +102,8 @@ pub fn czt_direct<T: Float>(
     }
     Ok(())
 }
+
+#[rustfmt::skip]
+#[path = "generated/direct.rs"]
+mod forms;
+pub use forms::*;

@@ -354,3 +354,8 @@ fn batch_shape(length: usize, n: usize, output: usize) -> Result<(usize, usize),
     }
     Ok((rows, output / rows))
 }
+
+#[rustfmt::skip]
+#[path = "generated/fast.rs"]
+mod forms;
+pub use forms::*;

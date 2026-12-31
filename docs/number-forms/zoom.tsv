@@ -1,0 +1,3 @@
+function	f64	f32	uncertain	ratio	integer	formula	example	reason
+band_frequencies	yes	native	-	-	-		1.0, 3.0, true, &mut [0.0; 3]	uncertain: to do; ratio: the generated test does not compile for an output slice of the generic type; integer: the generated test does not compile for an output slice of the generic type
+zoom_fft	yes	native	yes	rounded	yes		&[1.0, 0.0], 1.0, 3.0, 8.0, true, &mut [Complex::ZERO; 3], &mut [Complex::ZERO; 16]	

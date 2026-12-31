@@ -19,14 +19,14 @@ mod uncertainty;
 mod zoom;
 
 pub use complex::Complex;
-pub use direct::czt_direct;
+pub use direct::{czt_direct, czt_direct_ratio};
 pub use error::Error;
 pub use fast::czt_scratch_len;
-pub use fast::{czt, czt_batch};
+pub use fast::{czt, czt_batch, czt_batch_ratio, czt_ratio};
 pub use float::Float;
 pub use number::{ExactNumber, Fraction};
 pub use spiral::czt_spiral;
-pub use zoom::{band_frequencies, zoom_fft};
+pub use zoom::{band_frequencies, zoom_fft, zoom_fft_ratio};
 
-pub use band::{Sample, dtft_band, frft, frft_inverse};
+pub use band::{Sample, dtft_band, frft, frft_inverse, frft_ratio};
 pub use uncertainty::{Variance, amplitude_phase_u, czt_u, dtft_band_u, frft_u, zoom_fft_u};
