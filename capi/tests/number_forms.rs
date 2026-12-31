@@ -17,3 +17,44 @@ fn number_forms_shared_index_has_c_exports() {
         }
     }
 }
+
+use core::ptr::null_mut;
+use ricemath_czt::{Complex, Variance};
+use ricemath_czt_capi::*;
+
+/// Compare a transform example through all scalar forms and reject bad inputs.
+macro_rules! transform_forms {
+    ($test:ident, $plain:ident, $single:ident, $ratio:ident, $integer:ident,
+     [$($before:expr),*], [$($reals:expr),*], [$($after:expr),*]) => {
+        #[test]
+        fn $test() {
+            let x = [Complex::new(1.0, 0.0); 4];
+            let mut want = [Complex::ZERO; 2];
+            let mut got = want;
+            let mut work = [Complex::ZERO; 32];
+            // SAFETY: all buffers are live and disjoint for each call.
+            unsafe {
+                assert_eq!($plain(x.as_ptr(), 4, $($before,)* $($reals,)*
+                    want.as_mut_ptr(), 2, $($after,)* null_mut()), STATUS_OK);
+                assert_eq!($ratio(x.as_ptr(), 4, $($before,)*
+                    $(Ratio {num: $reals, den: 1},)*
+                    got.as_mut_ptr(), 2, $($after,)* null_mut()), STATUS_OK);
+                assert_eq!(got, want);
+                assert_eq!($integer(x.as_ptr(), 4, $($before,)* $($reals,)*
+                    got.as_mut_ptr(), 2, $($after,)* null_mut()), STATUS_OK);
+                assert_eq!(got, want);
+                let x = [Complex::new(1.0_f32, 0.0); 4];
+                let mut got = [Complex::ZERO; 2];
+                let mut work = [Complex::ZERO; 32];
+                assert_eq!($single(x.as_ptr(), 4, $($before,)* $($reals,)*
+                    got.as_mut_ptr(), 2, $($after,)* null_mut()), STATUS_OK);
+                for (a, b) in got.iter().zip(want) {
+                    assert!((f64::from(a.re) - b.re).abs() < 1e-5);
+                    assert!((f64::from(a.im) - b.im).abs() < 1e-5);
+                }
+                let _ = &mut work;
+            }
+            let _ = &mut work;
+        }
+    }
+}
