@@ -94,8 +94,7 @@ def wasm_repository(root: Path) -> list[str]:
     path = root / "wasm/js/package.json"
     if not path.is_file():
         return []
-    manifest = json.loads(path.read_text(encoding="utf-8"))
-    repository = manifest.get("repository")
+    repository = json.loads(path.read_text(encoding="utf-8")).get("repository")
     if not isinstance(repository, dict):
         return ["wasm/js/package.json: repository field is missing"]
     return [
