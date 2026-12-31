@@ -15,29 +15,57 @@ fn guide_root() -> Option<PathBuf> {
 }
 
 #[cfg(test)]
+fn libraries() -> Result<Vec<PathBuf>, Box<dyn core::error::Error>> {
+    let executable = std::env::current_exe()?;
+    // Cargo can use either a shared deps folder or separate build folders.
+    let folder = executable
+        .ancestors()
+        .find(|path| {
+            path.file_name()
+                .is_some_and(|name| name == "deps" || name == "build")
+        })
+        .ok_or("no Cargo dependency folder")?;
+    let mut pending = vec![folder.to_path_buf()];
+    let mut found = Vec::new();
+    while let Some(folder) = pending.pop() {
+        for entry in std::fs::read_dir(folder)? {
+            let path = entry?.path();
+            if path.is_dir() {
+                pending.push(path);
+            } else if path.extension().is_some_and(|ext| ext == "rlib") {
+                found.push(path);
+            }
+        }
+    }
+    Ok(found)
+}
+
+#[cfg(test)]
 fn rust_examples_pass(page: &Path) -> Result<bool, Box<dyn core::error::Error>> {
-    let deps = std::env::current_exe()?
-        .parent()
-        .ok_or("no test folder")?
-        .to_path_buf();
-    let library = std::fs::read_dir(&deps)?
-        .filter_map(Result::ok)
-        .map(|entry| entry.path())
+    let libraries = libraries()?;
+    let library = libraries
+        .iter()
         .filter(|path| {
             path.file_name()
                 .and_then(|name| name.to_str())
-                .is_some_and(|name| name.starts_with("libricemath_czt-") && name.ends_with(".rlib"))
+                .is_some_and(|name| name.starts_with("libricemath_czt-"))
         })
         .max_by_key(|path| path.metadata().and_then(|meta| meta.modified()).ok())
         .ok_or("no compiled library")?;
-    let output = Command::new("rustdoc")
+    let mut command = Command::new("rustdoc");
+    command
         .args(["--test", "--edition=2024"])
         .arg(page)
         .arg("--extern")
-        .arg(format!("ricemath_czt={}", library.display()))
-        .arg("-L")
-        .arg(format!("dependency={}", deps.display()))
-        .output()?;
+        .arg(format!("ricemath_czt={}", library.display()));
+    for path in &libraries {
+        if let Some(parent) = path.parent() {
+            command
+                .arg("-L")
+                .arg(format!("dependency={}", parent.display()));
+        }
+    }
+    let output = command.output()?;
     Ok(output.status.success())
 }
 

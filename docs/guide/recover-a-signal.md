@@ -27,7 +27,7 @@ The same call in Python:
 
 ```python
 from pyrmathczt import frft, frft_inverse
-spectrum = frft([1.0, 1.0], alpha=0.5, m=2)  # volts; alpha = 1 / 2
+spectrum = frft([1.0, 1.0], alpha=0.5)  # volts; alpha = 1 / 2
 recovered = frft_inverse(spectrum)
 assert [f"{v.real:.3f}" for v in recovered] == ["1.000", "1.000"]
 ```
