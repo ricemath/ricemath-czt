@@ -23,6 +23,7 @@ test('Language coverage includes explicit form exceptions', { timeout: 59000 }, 
     ['python3', ['-I', 'tools/gen_php.py', '--check']],
     ['python3', ['-I', 'tools/matlab/gen_mex.py', '--check']],
     ['php', ['php/tests/coverage.php']],
+    ['prove', ['-I', 'perl/lib', 'perl/t/30-coverage.t']],
     ['cargo', ['test', '--offline', '--locked', '-p', 'ricemath-czt',
       '--test', 'coverage_excel_xll', '--test', 'language_functions']],
   ]) {
