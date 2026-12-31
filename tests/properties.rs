@@ -12,6 +12,7 @@ struct Random(u64);
 
 impl Random {
     /// A number in `low..high`.
+    #[cfg(test)]
     fn number(&mut self, low: f64, high: f64) -> f64 {
         self.0 ^= self.0 << 13;
         self.0 ^= self.0 >> 7;
@@ -22,6 +23,7 @@ impl Random {
 }
 
 /// Runs a law with `N` random numbers in the given limits.
+#[cfg(test)]
 fn law<const N: usize>(seed: u64, limits: [(f64, f64); N], check: impl Fn([f64; N])) {
     let mut random = Random(seed);
     for _ in 0..CASES {
@@ -29,6 +31,7 @@ fn law<const N: usize>(seed: u64, limits: [(f64, f64); N], check: impl Fn([f64; 
     }
 }
 
+#[cfg(test)]
 fn close(what: &str, got: f64, want: f64, tolerance: f64) {
     assert!(
         (got - want).abs() <= tolerance * want.abs(),
@@ -39,6 +42,7 @@ fn close(what: &str, got: f64, want: f64, tolerance: f64) {
 const Z: Complex<f64> = Complex::ZERO;
 
 /// Samples from four numbers: eight values with a spread of sizes.
+#[cfg(test)]
 fn samples([a, b, c, d]: [f64; 4]) -> Vec<Complex<f64>> {
     (0..8)
         .map(|i| {
@@ -48,11 +52,13 @@ fn samples([a, b, c, d]: [f64; 4]) -> Vec<Complex<f64>> {
         .collect()
 }
 
-/// The size of the largest sample part, for an error scale.
+/// The sum of sample magnitudes, as in the fixture scale.
+#[cfg(test)]
 fn scale(x: &[Complex<f64>]) -> f64 {
     x.iter().map(|v| v.re.hypot(v.im)).sum::<f64>()
 }
 
+#[cfg(test)]
 fn within(what: &str, got: Complex<f64>, want: Complex<f64>, bound: f64) {
     let error = (got.re - want.re).abs() + (got.im - want.im).abs();
     assert!(error <= bound, "{what}: {got:?}, not {want:?}");

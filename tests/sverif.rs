@@ -1,7 +1,7 @@
 //! SVERIF checks of release 0.1 against docs/sverif/dod.md: fresh oracle points, edges and properties.
 //!
 //! The fresh points come from `tools/sverif/fresh_points.py` (mpmath at 50 digits, never the crate).
-//! Fresh replays use `32 (n + 3) eps scale`; see the tolerance audit in the report.
+//! Fresh transform replays use their fixture rules. Other budget gaps are in the follow-ups.
 
 #[cfg(test)]
 mod budget;
