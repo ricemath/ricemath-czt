@@ -60,37 +60,34 @@ def arguments(params: list, examples: dict, suffix: str) -> tuple:
     return setup, plain, formed, reals
 
 
-def failures(name: str, suffix: str, formed: list, reals: list) -> list[str]:
-    """Reject each invalid scalar without changing the output."""
+def failures(
+    name: str, suffix: str, formed: list, reals: list, setup: list
+) -> list[str]:
+    """Test each invalid scalar with a separate short test and one unsafe call."""
     out = []
-    if suffix != "f32":
-        for index in reals:
-            bads = ["9_007_199_254_740_993_i64", "-9_007_199_254_740_993_i64"]
-            if suffix == "ratio":
-                bads = [f"Ratio {{num: {x}, den: 1}}" for x in bads]
-                bads += [
-                    "Ratio {num: 1, den: 0}",
-                    "Ratio {num: 18_014_398_509_481_986, den: 2}",
-                ]
-            for bad in bads:
-                args = formed.copy()
-                args[index] = bad
-                out += [
-                    (
-                        f"assert_eq!(rm_czt_{name}_{suffix}({', '.join(args)}),"
-                        " STATUS_INVALID_INPUT);"
-                    ),
-                    "assert_eq!(out, expected);",
-                ]
-    elif reals:
+    for index in reals:
+        bads = ["9_007_199_254_740_993_i64", "-9_007_199_254_740_993_i64"]
+        if suffix == "ratio":
+            bads = [f"Ratio {{num: {x}, den: 1}}" for x in bads]
+            bads += [
+                "Ratio {num: 1, den: 0}",
+                "Ratio {num: 18_014_398_509_481_986, den: 2}",
+            ]
+        if suffix == "f32":
+            bads = ["f32::INFINITY"]
         args = formed.copy()
-        args[reals[0]] = "f32::INFINITY"
+        args[index] = "bad"
         out += [
-            (
-                f"assert_eq!(rm_czt_{name}_f32({', '.join(args)}),"
-                " STATUS_INVALID_INPUT);"
-            ),
+            "#[test]",
+            f"fn {name}_{suffix}_invalid_{index}() {{",
+            *setup,
+            f"for bad in [{', '.join(bads)}] {{",
+            "// SAFETY: live, disjoint arrays have their exact lengths.",
+            f"assert_eq!(unsafe {{rm_czt_{name}_{suffix}({', '.join(args)})}},"
+            + " STATUS_INVALID_INPUT);",
             "assert_eq!(out, expected);",
+            "}",
+            "}",
         ]
     return out
 
@@ -152,14 +149,19 @@ def build() -> str:
                 "#[test]",
                 f"fn {name}_{suffix}_index_example() {{",
                 *setup,
-                "// SAFETY: pointers and lengths refer to live, disjoint arrays.",
-                "unsafe {",
-                f"assert_eq!({expected_call}, {expected_status});",
-                f"assert_eq!(rm_czt_{name}_{suffix}({', '.join(formed)}), STATUS_OK);",
+                (
+                    "// SAFETY: live, disjoint arrays have their exact lengths.\n"
+                    f"assert_eq!(unsafe {{{expected_call}}}, {expected_status});"
+                    if suffix != "f32"
+                    else f"assert_eq!({expected_call}, {expected_status});"
+                ),
+                "// SAFETY: live, disjoint arrays have their exact lengths.",
+                f"assert_eq!(unsafe {{rm_czt_{name}_{suffix}({', '.join(formed)})}}, STATUS_OK);",
                 "assert_eq!(out, expected);",
             ]
-            out += failures(name, suffix, formed, reals)
-            out += ["}", "}"]
+            out += ["}"]
+            setup = [line.replace("let mut expected", "let expected") for line in setup]
+            out += failures(name, suffix, formed, reals, setup)
     run = subprocess.run(
         [
             "/usr/bin/env",
