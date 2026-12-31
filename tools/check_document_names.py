@@ -276,6 +276,14 @@ def main() -> None:
     for path in paths:
         errors += faults(path.as_posix(), (ROOT / path).read_text(), have)
     if "--self-test" in sys.argv:
+        for page, language in {
+            **PAGES,
+            **{f"{folder}/README.md": lang for folder, lang in FOLDERS.items()},
+        }.items():
+            sample = next((n for n in sorted(have[language]) if FAMILY.fullmatch(n)), None)
+            assert sample is not None, (page, language)
+            assert faults(page, f"`{sample}_not_an_export()`", have), page
+            assert faults(page, "build-" + "host123", have), page
         assert faults("python/README.md", "`czt_typo()`", have)
         assert faults("python/README.md", "`cztSpiral()`", have)
         assert not faults("python/README.md", "`czt_spiral()`", have)

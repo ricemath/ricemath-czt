@@ -14,8 +14,8 @@ function run(command, args) {
 test('document name audit and negative controls', () => {
   assert.match(run('python3', ['-I', 'tools/check_document_names.py', '--self-test']), /document names: ok/);
 });
-test('normal C page test compares both extracted examples', () => {
-  assert.match(run('python3', ['-I', 'tools/check_c_page.py', 'target/release']), /2 programs/);
+test('normal C page test compares all three extracted examples', () => {
+  assert.match(run('python3', ['-I', 'tools/check_c_page.py', 'target/release']), /3 programs/);
 });
 test('normal Python tests compare all three extracted examples', () => {
   run('python3', ['-I', 'python/tests/test_czt.py']);
