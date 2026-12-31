@@ -36,7 +36,7 @@ test("closed binding finding passes C contracts and extensions", () => {
     cwd: root, encoding: "utf8", timeout: 55000,
   });
   assert.equal(run.status, 0, run.stdout + run.stderr);
-  assert.match(run.stdout, /5 passed; 0 failed; 0 ignored/);
+  assert.match(run.stdout, /21 passed; 0 failed; 0 ignored/);
   assert.match(run.stdout, /9 passed; 0 failed; 0 ignored/);
-  console.log("C contracts: 5 passed; extensions: 9 passed");
+  console.log("C contracts: 21 passed; extensions: 9 passed");
 });
