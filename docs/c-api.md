@@ -218,12 +218,6 @@ The gate fails when the committed header differs from the exports.
 
 The gate builds the example program, runs it and compares its output with the block below it.
 
----
-**[justanyone.com](https://justanyone.com)** is the home page of Kevin J. Rice, who makes this library.
-
-Copyright (c) 2026 Kevin J. Rice. Licensed under the [MIT licence](https://github.com/ricemath/ricemath-czt/blob/main/LICENSE-MIT) or the [Apache Licence 2.0](https://github.com/ricemath/ricemath-czt/blob/main/LICENSE-APACHE), at your option.
-
-
 ## Number types
 
 The plain functions use `double`. The `_f32` functions use `float`, including their buffers.
