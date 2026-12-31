@@ -21,6 +21,7 @@ No new external input is required to record this recheck verdict.
 
 | Statements | Open work and reason | Evidence needed to close |
 |---|---|---|
+| D1.8 | The original only-libm clause omits the shared num_core crate that AGENTS.md permits. The current tree includes libm 0.2.16 and ricemath-core 0.1.3. | An owner decision on the obsolete clause. Do not remove a permitted dependency to satisfy old wording. |
 | D5.12, D5.14 | Pure Go passes an explicit empirical bound against Rust and mpmath, with negative controls. The original criteria require literal bit equality. Different elementary functions do not establish that claim. | A checked bit comparison that meets the original requirement, or an owner decision on that requirement. This recheck does not change it. |
 | D6.10 | The 22-page pattern check passes. The semantic name audit beyond the four reviewed binding pages is not established. | Review the remaining document scope for names and machine references, with explicit exclusions and evidence. |
 | D6.12 | Direct C, Node and Python snippets run. The repeatable SVERIF driver does not integrate every example into normal binding tests. The browser block still runs under Node with controlled fetch. | Normal binding-test integration for the extra blocks. Retain the real browser HTTP, MIME, CORS and engine limits until those checks run. |

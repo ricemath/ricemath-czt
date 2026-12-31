@@ -32,7 +32,7 @@ Words: yes = checked and holds; no = a documented unmet requirement; SKIPPED = t
 | D1.5 | yes | scratch downstream rustc program implemented every public Float requirement; compilation failed with the private::Sealed bound |
 | D1.6 | yes | fresh_points_dtft_band and dtft_band_complex_samples_match_the_defining_sum pass; real and complex Sample inputs compile |
 | D1.7 | yes | `grep -rnE 'todo!\|unimplemented!\|panic!' src/` -> no line; `grep -L 'status: implemented' spec/*.yaml` -> no file |
-| D1.8 | yes | src/lib.rs has no_std; source scan finds no unsafe, alloc::, Vec< or Box< in src/; cargo tree --offline -p ricemath-czt lists only libm v0.2.16 |
+| D1.8 | no | Recheck 5: cargo tree --offline -p ricemath-czt lists libm 0.2.16 and ricemath-core 0.1.3 (num_core). AGENTS.md permits this shared crate. The original only-libm clause is obsolete; no dependency was added by this recheck. The historical no_std and safety evidence is unchanged. |
 | D1.9 | SKIPPED | Recheck 5 source inventory finds only docs/sources/ci-template/ci-template.md. No permitted pinned SciPy documentation copy is present. Upstream inventory remains a source limit (F4). |
 | D1.10 | yes | standard-library key scan of all eight spec/*.yaml files found all 12 required fields |
 | D1.11 | yes | `cut -f1 tests/fixtures/values.tsv` has band_frequencies 24, czt 32, czt_spiral 18, zoom_fft 24 |
@@ -202,6 +202,8 @@ equality. The regression does not assert that equality. Those claims stay open.
 D5.20 is closed for shared public invalid inputs in all five surfaces and both
 types. Python and wasm allocate scratch internally, so a short public scratch
 argument cannot be supplied. This API exclusion is recorded, not tested away.
+D1.8 retains an obsolete literal dependency clause: the current shared number
+crate is permitted by AGENTS.md, but is absent from the original only-libm text.
 D6.10 retains the broad semantic document audit. D6.12 retains normal binding-test
 integration and real browser limits. D7.3 retains the unproved tolerance ordering.
 D7.10 retains the independently named extension-reference exclusions below.
@@ -990,11 +992,19 @@ The original definitions of done and task plan remain unchanged.
 ### Evidence and disposition
 
 The closed-finding commands are checked by `tools/sverif/recheck.mjs`.
+Its final run passes all three checks in 12.00 s. The C contract count is 21
+on this base; the first driver draft used the historical count of five and
+failed its count assertion after the actual 21 tests passed. The driver now
+requires the observed current count, with no ignored tests.
 The driver rejects a failed command, an empty selection, or ignored tests.
 It also checks the last report line against the lowest open finding grade.
 Given this report, when that driver runs, then its grade check passes.
 Given F1, F2, F3 and F5, when their named targets run in the driver,
 then their recorded tests pass. The full gate remains a merge check.
+
+The new overflow regression requires the Overflow variant for each of F1-F3.
+The old tests also accept a finite success, so their passing result alone was
+not used to claim that exact error behavior. The stronger regression passes.
 
 The first binding attempt failed because release C and wasm artifacts were
 absent. The wasm probe reported ENOENT and the Rust writer reported BrokenPipe
@@ -1013,14 +1023,22 @@ Cargo test targets through mw-test and requires nonempty successful results.
 | `mw-test tools/sverif/errors.mjs` | f32 and f64 each report InvalidInput, Length, Overflow; exit 0 | wasm column of D5.20 |
 | `mw-test tools/sverif/recheck.mjs` | Report grade, 65 SVERIF tests, 21 C contracts and 9 C extensions pass; no ignored tests | F1-F3, F5; criteria 1 and 2 |
 | `python3 -I python/tests/test_czt.py` | 16 tests; OK | F5 and Python error/docstring checks |
+| `mw-test tools/sverif/examples.mjs` | 3 checks pass: two C blocks, four Node blocks, three Python blocks; 1.12 s total | D6.12 direct execution; normal binding-test and real browser limits remain |
 | `python3 -I tools/bibliography.py --check` | bibliography register ok | F4 consistency only |
 | `python3 -I tools/check_pages.py` | user pages: ok, 22 pages | D6.10 pattern check only |
 | `python3 -I tools/check_language_functions.py` | languages: good, 33 functions, 13 languages | binding name coverage |
 | `python3 -I tools/check_fixtures.py` | fixtures: OK | protected fixtures unchanged |
 | Spec and source inventory | Eight specs, 27 missing locators, 27 unread entries; only docs/sources/ci-template/ci-template.md present | D1.9, D6.4, D6.5 remain source limits |
+| Rust formatting and focused Clippy | `cargo fmt --all --check` and `cargo clippy --offline --test sverif -- -D warnings` exit 0 | new test quality |
+| JavaScript syntax | `node --check` on both new Node drivers exits 0 | verification driver syntax |
 | Full gate | Not run; reserved for merge tests | D7.11 and task criterion 3 await merge evidence |
 
 ### Retained scope
+
+D1.8: `cargo tree --offline -p ricemath-czt` lists libm 0.2.16 and
+ricemath-core 0.1.3, the permitted num_core shared crate. The original only-libm
+clause does not describe this base. This is a documentation/criterion limit,
+not an unauthorized dependency. This recheck does not change that criterion.
 
 D5.12 and D5.14: the pure Go comparison calls the checker with `exact=False`;
 C, Python and cgo use `exact=True`. The tested empirical bound is unchanged.
