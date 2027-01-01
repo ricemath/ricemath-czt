@@ -98,3 +98,31 @@ no task may change it. `blood profile --lines` was not run. The findings come fr
 
 Before this change the replay compared 26234 lines bit for bit, and `blood test` ran
 84 tests. These counts must not decrease.
+
+## Optimization attempt: result
+
+The library code is unchanged by this attempt. No public signature changed.
+
+Measurement: `blood bench --save before` and then `blood bench --compare before` on the
+same computer, with identical code, as in the baseline above. The two runs of
+identical code differ by 10 % to 40 % for the czt group. Examples (median ns, run 1
+to run 2): `czt` 3917.6 to 5020.5, `czt_f32` 2587.2 to 3455.7, `czt_spiral` 881.9
+to 1289.7, `czt_u` 12024 to 12698. The noise is above the gain that a change in the
+code of `blood/czt/` could show.
+
+`blood profile --alloc` gave 0 runtime allocations and 0 buffer copies, so no buffer
+reuse or clone removal has a measured cost to remove. Line samples were not
+available (see above).
+
+Attempts and decisions:
+
+- Hand-made status values: none found in `blood/czt/`; the functions already use `fails`.
+- `@inline` and `@cold` hints, private helpers: not applied. No measured gain above the noise.
+- `sincos` (largest function): its operation order, and with it the result bits, must
+  stay the same. No change is justified without a repeatable gain.
+
+Modules left untouched: `band`, `complex`, `direct`, `error`, `fast`, `fft`, `math_*`,
+`spiral`, `uncertainty`, `wide`, `zoom`.
+
+`bench/` must run from a work copy whose `workspace.blood` lists only `czt` and
+`bench`: the `check` package does not compile there, because it needs the test build.
