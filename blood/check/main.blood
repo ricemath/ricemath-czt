@@ -182,9 +182,49 @@ priv fn large_text(f: [str]) -> str fails { std.Malformed, std.Overflow } {
     out
 }
 
+priv fn direct_text(f: [str]) -> str fails { std.Malformed, std.Overflow } {
+    let x = read_list(f[1])?
+    let start = read_f64(f[2])?
+    let step = read_f64(f[3])?
+    let m = std.num.parse_u64(f[4])?
+    let out = Vec.filled(m, ricemath_czt.ZERO)
+    let text = try {
+        ricemath_czt.czt_direct(x, start, step, mut out)?
+        list_text(out)
+    } catch {
+        ricemath_czt.Error.InvalidInput { name, reason } => variant_text(ricemath_czt.Error.InvalidInput { name, reason }),
+        ricemath_czt.Error.Length { name, expected, found } => variant_text(ricemath_czt.Error.Length { name, expected, found }),
+        ricemath_czt.Error.Overflow { function } => variant_text(ricemath_czt.Error.Overflow { function }),
+        ricemath_czt.Error.Write => variant_text(ricemath_czt.Error.Write)
+    }
+    text
+}
+
+priv fn direct_text_f32(f: [str]) -> str fails { std.Malformed, std.Overflow } {
+    let x = read_list_f32(f[1])?
+    let start = read_f32(f[2])?
+    let step = read_f32(f[3])?
+    let m = std.num.parse_u64(f[4])?
+    let out = Vec.filled(m, ricemath_czt.ZERO_f32)
+    let text = try {
+        ricemath_czt.czt_direct_f32(x, start, step, mut out)?
+        list_text_f32(out)
+    } catch {
+        ricemath_czt.Error.InvalidInput { name, reason } => variant_text(ricemath_czt.Error.InvalidInput { name, reason }),
+        ricemath_czt.Error.Length { name, expected, found } => variant_text(ricemath_czt.Error.Length { name, expected, found }),
+        ricemath_czt.Error.Overflow { function } => variant_text(ricemath_czt.Error.Overflow { function }),
+        ricemath_czt.Error.Write => variant_text(ricemath_czt.Error.Write)
+    }
+    text
+}
+
 /// Result text of a well-formed line. Unknown functions or field counts fail.
 priv fn compute(f: [str]) -> str fails { std.Malformed, std.Overflow } {
     let name = f[0]
+    if name == "czt_direct" && f.len() == 6 { return direct_text(f)? }
+    if name == "czt_direct_f32" && f.len() == 6 { return direct_text_f32(f)? }
+    if name == "round" && f.len() == 3 { return f64_text(read_f64(f[1])?.round()) }
+    if name == "roundf" && f.len() == 3 { return f32_text(read_f32(f[1])?.round()) }
     if name == "k_cos" && f.len() == 4 { return f64_text(k_cos(read_f64(f[1])?, read_f64(f[2])?)) }
     if name == "k_cosf" && f.len() == 3 { return f32_text(k_cosf(read_f64(f[1])?)) }
     if name == "k_sinf" && f.len() == 3 { return f32_text(k_sinf(read_f64(f[1])?)) }
@@ -254,6 +294,8 @@ priv fn expected(name: str) -> u64 {
         || name == "Complex.sub_f32" || name == "Complex.mul_f32" { return 5 }
     if name == "Complex.ZERO" || name == "Complex.ZERO_f32" { return 1 }
     if name == "czt_spiral" || name == "czt_spiral_f32" { return 189 }
+    if name == "czt_direct" || name == "czt_direct_f32" { return 56 }
+    if name == "round" || name == "roundf" { return 16 }
     if name == "Error" { return 7 }
     if name == "k_cos" || name == "k_cosf" || name == "k_sinf" { return 2061 }
     if name == "k_sin" { return 4122 }
@@ -266,11 +308,11 @@ priv fn expected(name: str) -> u64 {
     0
 }
 
-priv fn names() -> [str; 23] {
+priv fn names() -> [str; 27] {
     ["Complex.new", "Complex.add", "Complex.sub", "Complex.mul", "Complex.ZERO",
      "Complex.new_f32", "Complex.add_f32", "Complex.sub_f32", "Complex.mul_f32",
      "Complex.ZERO_f32", "czt_spiral", "czt_spiral_f32", "Error", "k_cos", "k_cosf", "k_sin", "k_sinf", "hypot",
-     "rem_pio2", "rem_pio2f", "rem_pio2_large", "sincos", "sincosf"]
+     "rem_pio2", "rem_pio2f", "rem_pio2_large", "sincos", "sincosf", "czt_direct", "czt_direct_f32", "round", "roundf"]
 }
 
 priv struct Outcome { count: u64 = 0, problem: str = "" }
