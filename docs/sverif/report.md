@@ -116,9 +116,9 @@ Words: yes = checked and holds; no = a documented unmet requirement; SKIPPED = t
 | D5.9 | yes | gate Node package run -> WASM fixtures PASS (260 native comparisons, f32 and f64) |
 | D5.10 | yes | GOTOOLCHAIN=local GOPROXY=off GOWORK=off CGO_ENABLED=1 go test -count=1 ./... -> pure Go ok (0.099 s); tests include EveryRustFunctionHasAGoFunction and both-type replay |
 | D5.11 | yes | Recheck 5 binding regression passes Go errors.Is/errors.As checks for InvalidInput, Length and Overflow, including empty input and short scratch in both types. WriteError is tested as a wrapped value; no transform accepts a writer. |
-| D5.12 | SKIPPED | Recheck 5 binding regression passes the empirical 32 (n + 3) eps S bound and its displaced-component negative controls. The pure Go path calls check with exact=False. Literal Rust bit equality remains unproved. |
+| D5.12 | SKIPPED | Recheck 6: fresh_points_bindings_match_rust_and_oracle passes all 640 rows per surface and Go bound negative controls. Pure Go is checked with exact=False. Literal Rust bit equality remains an owner-decision limit. |
 | D5.13 | yes | Recheck 5 binding regression passes all 16 numeric cgo entry points and their F32 twins against Rust bits and mpmath, 20 cases each. ScratchLen also agrees. |
-| D5.14 | SKIPPED | Recheck 5 checks cgo against Rust bits and pure Go against the stated bound. It does not assert pure Go/cgo bit equality; that literal claim stays open. |
+| D5.14 | SKIPPED | Recheck 6: the binding regression passes cgo against Rust bits and pure Go against an empirical bound. It does not assert pure Go/cgo bit equality. The original claim stays an owner-decision limit. |
 | D5.15 | yes | python/pyrmathczt/__init__.py lists 15 names in `__all__` (the 15 of the statement) |
 | D5.16 | yes | python3 -I -m unittest discover -s python/tests -p test_czt.py: 16 tests pass, including Errors.test_null_pointer_and_internal_mapping (status 4 NullPointer and 5 or unknown Internal raise CztInternalError, a ValueError) |
 | D5.17 | yes | direct Python calls for (0,5), (5,0) and (2^64-1,2) returned None; Fixtures.test_scratch_len also passes |
@@ -136,24 +136,24 @@ Words: yes = checked and holds; no = a documented unmet requirement; SKIPPED = t
 | D6.9 | yes | PLAN.md Limits of the scope now names czt_batch as repeated transforms and excludes other batch forms; README.md and spec/czt.yaml name czt_batch |
 | D6.10 | yes | Recheck 6: python3 -I tools/check_document_names.py --self-test passes: 87 documents, 13 explained API-name exclusions. It audits indexed authored documents, resolves API names against declarations and rejects machine references; negative controls pass. Generated and third-party trees are excluded. |
 | D6.11 | yes | Compared the four named binding pages with the C header, wasm TypeScript surface, Go exports and Python __all__. Added the C real-band uncertainty name and explicit Python/cgo error mapping. See the surface inventory below. |
-| D6.12 | SKIPPED | Recheck 5 repeats the C, four Node and three Python snippet runs. A controlled Node fetch does not prove browser HTTP/MIME/CORS behavior. Permanent extraction of every block in the normal binding tests remains unproved; see recheck 5. |
+| D6.12 | yes | Recheck 6: normal tests run all 3 C page blocks, 3 Python README blocks, 4 original JavaScript blocks and 3 generated JavaScript number-form blocks. Go examples pass. Browser source runs with controlled fetch under Node; no real-browser or Office-host result is claimed. |
 | D7.1 | yes | imported original generator and ran its three GROUPS in memory: all 98 data rows match exactly; tools/check_fixtures.py also passes; no fixture was written |
 | D7.2 | yes | rg -n ricemath/cargo/subprocess alternatives in tools/oracle/gen_fixtures.py returns no matches; generator was read and run independently of the crate |
 | D7.3 | no | Recheck 6: transform budgets now use per-function fixture rules with widening negative controls. Retained uncertainty, statistical, binding and extension budgets still lack complete ordering or derivations. See recheck 6; F6 stays grade B. |
-| D7.4 | yes | Recheck 5: all 65 SVERIF tests pass with 0 ignored; the named C contract and extension targets also have 0 ignored tests. |
+| D7.4 | yes | Recheck 6: mw-test tools/sverif/recheck.mjs passes all 65 SVERIF, 21 C contract and 9 C extension tests, with zero ignored tests. |
 | D7.5 | yes | standard-library scan resolved every spec validation test path and found its named Rust function |
 | D7.6 | yes | 57 SVERIF tests include both-type fresh replay, inverse, batch, four uncertainty variants and amplitude checks; C fixture and extension tests run f32 and f64 |
 | D7.7 | yes | isolated sign, grid-denominator and start/step mutations all failed their focused tests; see bounded mutation table below |
 | D7.8 | yes | all 26 workspace release test binaries passed below 0.66 s; all 58 SVERIF tests passed alone below 0.083 s; see measured table below |
 | D7.9 | yes | SVERIF passes range-end, zoom boundary, Bluestein boundary, fractional and uncertainty defining-sum/oracle tests |
 | D7.10 | no | Recheck 5 binding regression supplies independent fresh references for C, Python, pure Go and cgo numeric outputs. The remaining extension reference exclusions are named below; same-library forwarding and related-call properties remain insufficient for the literal every-test claim. |
-| D7.11 | SKIPPED | No current-base gate result. The task reserves tools/gate.sh for merge tests. Historical GATE GREEN results below do not certify this base; focused recheck commands pass. |
+| D7.11 | SKIPPED | No current-base gate result. Session rules prohibit a local whole-gate run. D7.11 and task criterion 3 await tools/gate.sh in merge tests; historical GATE GREEN results do not certify this base. |
 
 ## Findings
 
 ### F1 (closed; was grade C): f32 sum outside the range
 
-Recheck 5 runs `f1_czt_f32_sum_out_of_range_is_overflow` and
+Recheck 6 runs `f1_czt_f32_sum_out_of_range_is_overflow` and
 `large_sums_that_fit_are_right` in `mw-test tools/sverif/recheck.mjs`.
 Both pass without ignore. The new independent regression
 `rechecked_overflow_findings_require_the_overflow_variant` requires Overflow
@@ -162,19 +162,19 @@ The DOD example 1e30 times 1000 fits f32. The out-of-range test uses 1e36.
 
 ### F2 (closed; was grade C): czt of two MAX samples
 
-Recheck 5 runs `f2_czt_max_samples_overflow` in the same driver.
+Recheck 6 runs `f2_czt_max_samples_overflow` in the same driver.
 It passes without ignore. The new independent regression also requires the
 Overflow variant, rather than accepting any finite success.
 
 ### F3 (closed; was grade C): direct transform of two MAX samples
 
-Recheck 5 runs `f3_czt_direct_max_samples_overflow` in the same driver.
+Recheck 6 runs `f3_czt_direct_max_samples_overflow` in the same driver.
 It passes without ignore. The new independent regression also requires the
 Overflow variant, rather than accepting any finite success.
 
 ### F4 (open; grade B): citation and upstream source limits
 
-Recheck 5 confirms 27 missing locators and 27 unread entries across eight specs.
+Recheck 6 confirms 27 missing locators and 27 unread entries across eight specs.
 Eighteen entries cite absent paper texts; seven cite excluded Wikipedia pages;
 two are local definitions with no external source. The source inventory contains
 only the CI template. The permitted pinned SciPy documentation is absent too.
@@ -187,9 +187,9 @@ The grid computes a local formula; the constructor stores its two fields.
 
 ### F5 (closed; was grade B): missing binding tests
 
-Recheck 5 runs the C contract and extension targets through
+Recheck 6 runs the C contract and extension targets through
 `mw-test tools/sverif/recheck.mjs`: 21 contract and 9 extension tests pass,
-with no ignored tests. `python3 -I python/tests/test_czt.py` passes 16 tests,
+with no ignored tests. `python3 -I python/tests/test_czt.py` passes 17 tests,
 including `Extensions.test_u_functions_match_plain_and_reject_bad_std_dev`.
 The fresh binding regression also passes each numeric extension in both types.
 These results preserve the finding closure without claiming that every
@@ -204,9 +204,12 @@ types. Python and wasm allocate scratch internally, so a short public scratch
 argument cannot be supplied. This API exclusion is recorded, not tested away.
 D1.8 retains an obsolete literal dependency clause: the current shared number
 crate is permitted by AGENTS.md, but is absent from the original only-libm text.
-D6.10 retains the broad semantic document audit. D6.12 retains normal binding-test
-integration and real browser limits. D7.3 retains the unproved tolerance ordering.
-D7.10 retains the independently named extension-reference exclusions below.
+D6.10 is closed by the indexed document-name audit and its mutation controls.
+D6.12 is closed for execution of the documented source blocks in normal tests.
+The controlled browser example proves source behavior under Node. It is not a
+real-browser deployment check; that extra check is outside D6.12's stated claim.
+D7.3 retains unproved uncertainty, statistical and boundary tolerance ordering.
+D7.10's reference evidence and literal remaining scope are recorded in recheck 6.
 D7.11 awaits merge tests; no current-base gate result is claimed here.
 No numerical mismatch was found in the focused runs. Every remaining gap keeps
 its original scope. F4 and F6 are the only open findings, so the grade is B.
