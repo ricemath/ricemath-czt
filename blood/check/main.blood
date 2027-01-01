@@ -218,9 +218,100 @@ priv fn direct_text_f32(f: [str]) -> str fails { std.Malformed, std.Overflow } {
     text
 }
 
+priv fn fast_text(f: [str]) -> str fails { std.Malformed, std.Overflow } {
+    let x = read_list(f[1])?
+    let start = read_f64(f[2])?
+    let step = read_f64(f[3])?
+    let m = std.num.parse_u64(f[4])?
+    let capacity = std.num.parse_u64(f[5])?
+    let scratch = Vec.filled(capacity, ricemath_czt.ZERO)
+    let out = Vec.filled(m, ricemath_czt.ZERO)
+    let text = try {
+        ricemath_czt.czt(x, start, step, mut out, mut scratch)?
+        list_text(out)
+    } catch {
+        ricemath_czt.Error.InvalidInput { name, reason } => variant_text(ricemath_czt.Error.InvalidInput { name, reason }),
+        ricemath_czt.Error.Length { name, expected, found } => variant_text(ricemath_czt.Error.Length { name, expected, found }),
+        ricemath_czt.Error.Overflow { function } => variant_text(ricemath_czt.Error.Overflow { function }),
+        ricemath_czt.Error.Write => variant_text(ricemath_czt.Error.Write)
+    }
+    text
+}
+
+priv fn batch_text(f: [str]) -> str fails { std.Malformed, std.Overflow } {
+    let x = read_list(f[1])?
+    let n = std.num.parse_u64(f[2])?
+    let start = read_f64(f[3])?
+    let step = read_f64(f[4])?
+    let m = std.num.parse_u64(f[5])?
+    let capacity = std.num.parse_u64(f[6])?
+    let scratch = Vec.filled(capacity, ricemath_czt.ZERO)
+    let out = Vec.filled(m, ricemath_czt.ZERO)
+    let text = try {
+        ricemath_czt.czt_batch(x, n, start, step, mut out, mut scratch)?
+        list_text(out)
+    } catch {
+        ricemath_czt.Error.InvalidInput { name, reason } => variant_text(ricemath_czt.Error.InvalidInput { name, reason }),
+        ricemath_czt.Error.Length { name, expected, found } => variant_text(ricemath_czt.Error.Length { name, expected, found }),
+        ricemath_czt.Error.Overflow { function } => variant_text(ricemath_czt.Error.Overflow { function }),
+        ricemath_czt.Error.Write => variant_text(ricemath_czt.Error.Write)
+    }
+    text
+}
+
+priv fn fast_text_f32(f: [str]) -> str fails { std.Malformed, std.Overflow } {
+    let x = read_list_f32(f[1])?
+    let start = read_f32(f[2])?
+    let step = read_f32(f[3])?
+    let m = std.num.parse_u64(f[4])?
+    let capacity = std.num.parse_u64(f[5])?
+    let scratch = Vec.filled(capacity, ricemath_czt.ZERO_f32)
+    let out = Vec.filled(m, ricemath_czt.ZERO_f32)
+    let text = try {
+        ricemath_czt.czt_f32(x, start, step, mut out, mut scratch)?
+        list_text_f32(out)
+    } catch {
+        ricemath_czt.Error.InvalidInput { name, reason } => variant_text(ricemath_czt.Error.InvalidInput { name, reason }),
+        ricemath_czt.Error.Length { name, expected, found } => variant_text(ricemath_czt.Error.Length { name, expected, found }),
+        ricemath_czt.Error.Overflow { function } => variant_text(ricemath_czt.Error.Overflow { function }),
+        ricemath_czt.Error.Write => variant_text(ricemath_czt.Error.Write)
+    }
+    text
+}
+
+priv fn batch_text_f32(f: [str]) -> str fails { std.Malformed, std.Overflow } {
+    let x = read_list_f32(f[1])?
+    let n = std.num.parse_u64(f[2])?
+    let start = read_f32(f[3])?
+    let step = read_f32(f[4])?
+    let m = std.num.parse_u64(f[5])?
+    let capacity = std.num.parse_u64(f[6])?
+    let scratch = Vec.filled(capacity, ricemath_czt.ZERO_f32)
+    let out = Vec.filled(m, ricemath_czt.ZERO_f32)
+    let text = try {
+        ricemath_czt.czt_batch_f32(x, n, start, step, mut out, mut scratch)?
+        list_text_f32(out)
+    } catch {
+        ricemath_czt.Error.InvalidInput { name, reason } => variant_text(ricemath_czt.Error.InvalidInput { name, reason }),
+        ricemath_czt.Error.Length { name, expected, found } => variant_text(ricemath_czt.Error.Length { name, expected, found }),
+        ricemath_czt.Error.Overflow { function } => variant_text(ricemath_czt.Error.Overflow { function }),
+        ricemath_czt.Error.Write => variant_text(ricemath_czt.Error.Write)
+    }
+    text
+}
+
 /// Result text of a well-formed line. Unknown functions or field counts fail.
 priv fn compute(f: [str]) -> str fails { std.Malformed, std.Overflow } {
     let name = f[0]
+    if name == "czt_scratch_len" && f.len() == 4 {
+        return match ricemath_czt.czt_scratch_len(std.num.parse_u64(f[1])?, std.num.parse_u64(f[2])?) {
+            .Some(v) => "Some:$v", .None => "None"
+        }
+    }
+    if name == "czt" && f.len() == 7 { return fast_text(f)? }
+    if name == "czt_batch" && f.len() == 8 { return batch_text(f)? }
+    if name == "czt_f32" && f.len() == 7 { return fast_text_f32(f)? }
+    if name == "czt_batch_f32" && f.len() == 8 { return batch_text_f32(f)? }
     if name == "czt_direct" && f.len() == 6 { return direct_text(f)? }
     if name == "czt_direct_f32" && f.len() == 6 { return direct_text_f32(f)? }
     if name == "round" && f.len() == 3 { return f64_text(read_f64(f[1])?.round()) }
@@ -289,6 +380,9 @@ priv fn compute(f: [str]) -> str fails { std.Malformed, std.Overflow } {
 
 /// Number of table lines each ported function must have. Zero means unknown.
 priv fn expected(name: str) -> u64 {
+    if name == "czt_scratch_len" { return 7 }
+    if name == "czt" || name == "czt_f32" { return 61 }
+    if name == "czt_batch" || name == "czt_batch_f32" { return 13 }
     if name == "Complex.new" || name == "Complex.add" || name == "Complex.sub"
         || name == "Complex.mul" || name == "Complex.new_f32" || name == "Complex.add_f32"
         || name == "Complex.sub_f32" || name == "Complex.mul_f32" { return 5 }
@@ -308,11 +402,11 @@ priv fn expected(name: str) -> u64 {
     0
 }
 
-priv fn names() -> [str; 27] {
+priv fn names() -> [str; 32] {
     ["Complex.new", "Complex.add", "Complex.sub", "Complex.mul", "Complex.ZERO",
      "Complex.new_f32", "Complex.add_f32", "Complex.sub_f32", "Complex.mul_f32",
      "Complex.ZERO_f32", "czt_spiral", "czt_spiral_f32", "Error", "k_cos", "k_cosf", "k_sin", "k_sinf", "hypot",
-     "rem_pio2", "rem_pio2f", "rem_pio2_large", "sincos", "sincosf", "czt_direct", "czt_direct_f32", "round", "roundf"]
+     "rem_pio2", "rem_pio2f", "rem_pio2_large", "sincos", "sincosf", "czt_direct", "czt_direct_f32", "round", "roundf", "czt_scratch_len", "czt", "czt_f32", "czt_batch", "czt_batch_f32"]
 }
 
 priv struct Outcome { count: u64 = 0, problem: str = "" }

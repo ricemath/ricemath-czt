@@ -27,6 +27,8 @@ mod rem_pio2f;
 mod sincos;
 #[path = "blood_table/fast.rs"]
 mod fast;
+#[path = "blood_table/dependents.rs"]
+mod dependents;
 
 use ricemath_czt::{Complex, Error, Float, czt_direct, czt_spiral};
 use std::io::{self, Write};
@@ -817,6 +819,7 @@ fn table(writer: &mut impl Write) -> io::Result<()> {
     direct_cases::<f64>(writer)?;
     direct_cases::<f32>(writer)?;
     fast::cases(writer)?;
+    dependents::cases(writer)?;
     round_cases(writer)?;
     kernel_cases(writer)?;
     sincos::cases(writer)?;
