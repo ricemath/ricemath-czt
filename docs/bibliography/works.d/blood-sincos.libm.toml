@@ -1,0 +1,6 @@
+[libm]
+kind = "code"
+authors = ["Jorge Aparicio"]
+title = "libm 0.2.16"
+year = 2018
+checked = "Copyright year from the MIT notice; locked offline source and licence; sincos.rs and sincosf.rs read."

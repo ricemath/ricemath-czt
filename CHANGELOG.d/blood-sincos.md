@@ -1,0 +1,1 @@
+- Port private Blood sincos and sincosf from locked libm. Replay all ten math functions bit for bit and test both outputs at boundaries.

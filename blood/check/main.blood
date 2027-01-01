@@ -193,6 +193,14 @@ priv fn compute(f: [str]) -> str fails { std.Malformed, std.Overflow } {
         let iy: i32 = if f[3] == "0" { 0 } else { 1 }
         return f64_text(k_sin(read_f64(f[1])?, read_f64(f[2])?, iy))
     }
+    if name == "sincos" && f.len() == 3 {
+        let r = sincos(read_f64(f[1])?)
+        return "${f64_text(r.0)},${f64_text(r.1)}"
+    }
+    if name == "sincosf" && f.len() == 3 {
+        let r = sincosf(read_f32(f[1])?)
+        return "${f32_text(r.0)},${f32_text(r.1)}"
+    }
     if name == "hypot" && f.len() == 4 { return f64_text(hypot(read_f64(f[1])?, read_f64(f[2])?)) }
     if name == "rem_pio2" && f.len() == 3 {
         let r = rem_pio2(read_f64(f[1])?)
@@ -249,6 +257,8 @@ priv fn expected(name: str) -> u64 {
     if name == "Error" { return 7 }
     if name == "k_cos" || name == "k_cosf" || name == "k_sinf" { return 2061 }
     if name == "k_sin" { return 4122 }
+    if name == "sincos" { return 2280 }
+    if name == "sincosf" { return 2210 }
     if name == "hypot" { return 2147 }
     if name == "rem_pio2" { return 2602 }
     if name == "rem_pio2f" { return 2482 }
@@ -256,11 +266,11 @@ priv fn expected(name: str) -> u64 {
     0
 }
 
-priv fn names() -> [str; 21] {
+priv fn names() -> [str; 23] {
     ["Complex.new", "Complex.add", "Complex.sub", "Complex.mul", "Complex.ZERO",
      "Complex.new_f32", "Complex.add_f32", "Complex.sub_f32", "Complex.mul_f32",
      "Complex.ZERO_f32", "czt_spiral", "czt_spiral_f32", "Error", "k_cos", "k_cosf", "k_sin", "k_sinf", "hypot",
-     "rem_pio2", "rem_pio2f", "rem_pio2_large"]
+     "rem_pio2", "rem_pio2f", "rem_pio2_large", "sincos", "sincosf"]
 }
 
 priv struct Outcome { count: u64 = 0, problem: str = "" }
