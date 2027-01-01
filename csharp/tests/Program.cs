@@ -25,6 +25,7 @@ public static class Program
             ("coverage", Coverage),
             ("readme example", ReadmeExample),
             ("replay", Replay),
+            ("fresh extensions", FreshExtensions),
             ("errors", Errors),
             ("direct matches fast", DirectMatchesFast),
             ("uncertainty", Uncertainty),
@@ -136,6 +137,65 @@ public static class Program
         {
             Check(Math.Abs(result[i].Re - expect[i]) < 1e-12 && Math.Abs(result[i].Im) < 1e-12, "example value " + i + " is " + result[i].Re);
         }
+    }
+
+    /// <summary>Given the independent mpmath rows of tests/sverif/generated/fresh_points.tsv, when C# runs the variance and phase extensions, then values, variances and phases match them.</summary>
+    private static void FreshExtensions()
+    {
+        string[] lines = File.ReadAllLines(Path.Combine(root, "tests", "sverif", "generated", "fresh_points.tsv"));
+        double epsilon = Math.Pow(2, -52);
+        int variances = 0;
+        int phases = 0;
+        foreach (string line in lines.Where(l => l.Length > 0 && !l.StartsWith('#') && !l.StartsWith("function", StringComparison.Ordinal)))
+        {
+            string[] row = line.Split('\t');
+            if (!row[0].EndsWith("_u", StringComparison.Ordinal))
+            {
+                continue;
+            }
+
+            string[] a = row[1].Split(';');
+            double[] want = Numbers(row[2]);
+            double scale = Math.Max(1.0, double.Parse(row[4], CultureInfo.InvariantCulture));
+            if (row[0] == "amplitude_phase_u")
+            {
+                double[] p = a.Select(t => double.Parse(t, CultureInfo.InvariantCulture)).ToArray();
+                AmplitudePhase64 ap = Spectrum.AmplitudePhaseU(new Complex64(p[0], p[1]), new Variance64(p[2], p[3], p[4]));
+                Check(Math.Abs(ap.Amplitude - want[0]) <= 64 * epsilon, "amplitude of mpmath row");
+                Check(Math.Abs(ap.Phase - want[1]) <= 64 * epsilon, "phase of mpmath row");
+                phases++;
+                continue;
+            }
+
+            double start = double.Parse(a[0], CultureInfo.InvariantCulture);
+            double step = double.Parse(a[1], CultureInfo.InvariantCulture);
+            int m = int.Parse(a[2], CultureInfo.InvariantCulture);
+            double[] x = Numbers(a[3]);
+            double[] sd = Numbers(a[4]);
+            Uncertain64 u = row[0] switch
+            {
+                "czt_u" => Spectrum.CztU(Pairs(x), Pairs(sd), start, step, m),
+                "frft_u" => Spectrum.FrftU(Pairs(x), Pairs(sd), step),
+                "dtft_band_u" => Spectrum.DtftBandU(Pairs(x), Pairs(sd), start, step, m),
+                "zoom_fft_u" => Spectrum.ZoomFftU(Real(x), Real(sd), start, start + (m * step), 1.0, false, m),
+                _ => throw new InvalidOperationException("unknown function " + row[0]),
+            };
+            double bound = scale * 32 * ((x.Length / 2) + 1) * (m + 1) * epsilon;
+            Check(u.Values.Length == m && u.Variances.Length == m, "sizes of " + row[0]);
+            for (int i = 0; i < m; i++)
+            {
+                Check(Math.Abs(u.Values[i].Re - want[2 * i]) <= bound, row[0] + " real differs at " + i);
+                Check(Math.Abs(u.Values[i].Im - want[(2 * i) + 1]) <= bound, row[0] + " imaginary differs at " + i);
+                int j = (2 * m) + (3 * i);
+                Check(Math.Abs(u.Variances[i].Re - want[j]) <= bound, row[0] + " variance re differs at " + i);
+                Check(Math.Abs(u.Variances[i].Im - want[j + 1]) <= bound, row[0] + " variance im differs at " + i);
+                Check(Math.Abs(u.Variances[i].Cov - want[j + 2]) <= bound, row[0] + " covariance differs at " + i);
+            }
+
+            variances++;
+        }
+
+        Check(variances >= 80 && phases >= 20, "coverage of the mpmath extension rows");
     }
 
     /// <summary>Given the fixtures, when the C# binding replays them, then the values match the oracle.</summary>
