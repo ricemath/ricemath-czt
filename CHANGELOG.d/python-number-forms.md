@@ -1,0 +1,1 @@
+- Python selects ratio inputs for integer and Fraction scalars and f32 inputs for NumPy float32 scalars. Generated registrations follow the shared form table. Float calls keep their results.

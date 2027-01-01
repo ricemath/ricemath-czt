@@ -4,17 +4,17 @@
 from ._number_types import install
 
 FORMS = {
-    'frft': ('native', 'rounded', 'yes'),
-    'frft_inverse': ('native', '-', '-'),
-    'dtft_band': ('native', '-', '-'),
-    'czt_direct': ('native', 'rounded', 'yes'),
-    'czt_scratch_len': ('-', '-', '-'),
-    'czt': ('native', 'rounded', 'yes'),
-    'czt_batch': ('native', 'rounded', 'yes'),
-    'czt_spiral': ('native', '-', '-'),
-    'amplitude_phase_u': ('native', '-', '-'),
-    'band_frequencies': ('native', '-', '-'),
-    'zoom_fft': ('native', 'rounded', 'yes'),
+    "frft": ("native", "rounded", "yes"),
+    "frft_inverse": ("native", "-", "-"),
+    "dtft_band": ("native", "-", "-"),
+    "czt_direct": ("native", "rounded", "yes"),
+    "czt_scratch_len": ("-", "-", "-"),
+    "czt": ("native", "rounded", "yes"),
+    "czt_batch": ("native", "rounded", "yes"),
+    "czt_spiral": ("native", "-", "-"),
+    "amplitude_phase_u": ("native", "-", "-"),
+    "band_frequencies": ("native", "-", "-"),
+    "zoom_fft": ("native", "rounded", "yes"),
 }
 
 # C exports selected through the existing Python names:
@@ -38,6 +38,7 @@ FORMS = {
 # zoom_fft_f32
 # zoom_fft_ratio
 # zoom_fft_i64
+
 
 def register(namespace: dict[str, object]) -> None:
     """Attach type dispatch without changing public call signatures."""

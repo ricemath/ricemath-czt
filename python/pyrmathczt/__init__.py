@@ -7,6 +7,7 @@ import sys
 from pathlib import Path
 from typing import TYPE_CHECKING, Any, Final, NoReturn
 
+from ._forms import register as _register
 from ._number_types import Ratio
 
 if TYPE_CHECKING:
@@ -119,7 +120,7 @@ def _bad(name: str, reason: str) -> NoReturn:
     raise CztInvalidInputError(kind, name, reason)
 
 
-def _precision(precision: int) -> tuple[Any, Any, str]:
+def _precision(precision: int | str) -> tuple[Any, Any, str]:
     """Return the complex type, the real type and the symbol suffix."""
     if precision == "ratio":
         return _C64, Ratio, "_ratio"
@@ -428,7 +429,8 @@ def czt_batch(x: Iterable[complex], n: int, start: float, step: float, m: int, *
     """
     c_type, f_type, suffix = _precision(precision)
     args, total = _x_args(c_type, x)
-    args += [_SIZE_T(_count(n, "n")), _scalar(start, "start", f_type), _scalar(step, "step", f_type)]
+    args += [_SIZE_T(_count(n, "n")), _scalar(start, "start", f_type),
+             _scalar(step, "step", f_type)]
     rows = total // n if n else 0
     size = rows * _count(m, "m")
     return _call("czt_batch", suffix, c_type, args, size, _extra(n, size))
@@ -496,7 +498,8 @@ def zoom_fft_u(x: Iterable[float], std_dev: Any, low: float, high: float, rate: 
     values = [_real(v, "x") for v in x]
     args: list[Any] = [(f_type * len(values))(*values), _SIZE_T(len(values))]
     args += _sigma_args(c_type, f_type, std_dev, real=True)
-    args += [_scalar(low, "low", f_type), _scalar(high, "high", f_type), _scalar(rate, "rate", f_type),
+    args += [_scalar(low, "low", f_type), _scalar(high, "high", f_type),
+             _scalar(rate, "rate", f_type),
              ctypes.c_int32(1 if include_high else 0)]
     size = _count(m, "m")
     return _call_u("zoom_fft_u", suffix, c_type, args, size, _extra(len(values), size))
@@ -525,7 +528,5 @@ def amplitude_phase_u(value: complex, variance: tuple[float, float, float], *,
         _raise(status, detail)
     return (float(amplitude.value), float(phase.value))
 
-
-from ._forms import register as _register
 
 _register(globals())
