@@ -1,0 +1,1 @@
+- Resolve six open uncertainty marks. Name the existing CZT form and the bulk form. Give reasons for the list transforms, variance propagation and frequency grid limits. Add a test for the six marks.

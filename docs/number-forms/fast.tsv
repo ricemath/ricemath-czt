@@ -1,4 +1,4 @@
 function	f64	f32	uncertain	ratio	integer	formula	example	reason
 czt_scratch_len	-	-	-	-	-			no real number
 czt	yes	native	yes	rounded	yes		&[Complex::new(1.0, 0.0); 2], 0.0, 0.5, &mut [Complex::ZERO; 2], &mut [Complex::ZERO; 8]	
-czt_batch	yes	native	-	rounded	yes		&[Complex::new(1.0, 0.0); 4], 2, 0.0, 0.5, &mut [Complex::ZERO; 4], &mut [Complex::ZERO; 12]	uncertain: to do
+czt_batch	yes	native	-	rounded	yes		&[Complex::new(1.0, 0.0); 4], 2, 0.0, 0.5, &mut [Complex::ZERO; 4], &mut [Complex::ZERO; 12]	uncertain: a bulk form of czt, which has the form czt_u
