@@ -6,8 +6,22 @@ fn read(path: &str) -> String {
         .expect("package file is readable")
 }
 
+#[cfg(test)]
+fn has_blood() -> bool {
+    let present = std::path::Path::new(env!("CARGO_MANIFEST_DIR"))
+        .join("blood")
+        .is_dir();
+    if !present {
+        println!("blood/ is absent in this copy: check skipped");
+    }
+    present
+}
+
 #[test]
 fn workspace_and_package_declarations() {
+    if !has_blood() {
+        return;
+    }
     let workspace = read("blood/workspace.blood");
     assert!(workspace.contains("members: [\"czt\", \"check\"]"));
     assert!(workspace.contains("toolchain: \"0.0.25\""));
@@ -32,6 +46,9 @@ fn workspace_and_package_declarations() {
 
 #[test]
 fn native_sources_and_adjacent_tests() {
+    if !has_blood() {
+        return;
+    }
     for module in ["error", "complex", "spiral"] {
         let source = read(&format!("blood/czt/{module}.blood"));
         assert!(source.starts_with("namespace ricemath_czt\n"));
@@ -62,6 +79,9 @@ fn native_sources_and_adjacent_tests() {
 
 #[test]
 fn compiler_fault_record() {
+    if !has_blood() {
+        return;
+    }
     let text = read("blood/COMPILER-BUGS.md");
     assert!(text.starts_with("# Blood compiler fault records\n"));
     assert!(!text.contains("<!-- user-page -->"));
@@ -83,7 +103,37 @@ fn compiler_fault_record() {
 
 #[test]
 fn repository_acceptance_tests_stay_out_of_crate_package() {
+    if !has_blood() {
+        return;
+    }
     // These checks need Blood sources and .gitignore, which the Rust crate does not ship.
     let manifest = read("Cargo.toml");
     assert!(manifest.contains("\"!/tests/blood_package.rs\""));
+}
+
+#[test]
+fn blood_gate_step_and_replay() {
+    if !has_blood() {
+        return;
+    }
+    let step = read("tools/gate.d/59-blood.sh");
+    assert!(step.starts_with("step \"Blood"));
+    assert!(step.contains("have blood"));
+    let script = read("tools/check_blood.sh");
+    for part in [
+        "ulimit -v 8388608",
+        "BLOOD_TOOLCHAIN_AUTO=0 BLOOD_OFFLINE=1 nice -n 10 blood",
+        "cargo run --offline --locked --quiet --example blood_table > target/blood/table.tsv",
+        "skipped=0 refused=0",
+        "removed",
+        "duplicated",
+        "changed",
+        "ERROR: the Blood functions and the table",
+    ] {
+        assert!(script.contains(part), "{part}");
+    }
+    let checker = read("blood/check/main.blood");
+    assert!(checker.contains("ERROR: the Blood functions and the table"));
+    let scope = read("tools/gate_scope.py");
+    assert!(scope.contains("\"blood\": (r\"Blood\", (\"blood/\",), (\"blood\",)),"));
 }
