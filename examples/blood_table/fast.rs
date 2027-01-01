@@ -1,5 +1,5 @@
 //! Native fast and dependent-module comparison cases. No expected results are stored.
-use super::*;
+use super::{Bits, Complex, DIRECT_INPUTS, Float, Write, io, list, variant};
 use ricemath_czt::{czt, czt_batch, czt_scratch_len};
 
 fn fast<T: Bits>(
@@ -35,7 +35,10 @@ fn precision<T: Bits>(w: &mut impl Write) -> io::Result<()> {
     for &(parts, start, step, m) in DIRECT_INPUTS {
         let x: Vec<_> = parts
             .chunks_exact(2)
-            .map(|p| Complex::new(T::from_f64(p[0]), T::from_f64(p[1])))
+            .filter_map(|p| match p {
+                &[re, im] => Some(Complex::new(T::from_f64(re), T::from_f64(im))),
+                _ => None,
+            })
             .collect();
         fast(
             w,
@@ -85,6 +88,13 @@ fn precision<T: Bits>(w: &mut impl Write) -> io::Result<()> {
     fast(w, &[one, one], None, T::TINY, T::TINY, 2, 8)?;
     fast(w, &[one, one], None, zero, T::from_f64(0.5), 2, 8)?;
     fast(w, &[one], None, zero, T::from_f64(0.5), 2, 3)?;
+    batch_cases::<T>(w)?;
+    length_edges::<T>(w)
+}
+
+fn batch_cases<T: Bits>(w: &mut impl Write) -> io::Result<()> {
+    let one = Complex::new(T::ONE, T::ZERO);
+    let zero = T::ZERO;
     for n in [0, 2, 4] {
         fast(w, &[one; 3], Some(n), zero, zero, 4, 64)?;
     }
@@ -114,6 +124,10 @@ fn precision<T: Bits>(w: &mut impl Write) -> io::Result<()> {
         4,
         16,
     )?;
+    Ok(())
+}
+
+fn length_edges<T: Bits>(w: &mut impl Write) -> io::Result<()> {
     for n in (1..=70u32).chain([4096]) {
         let mut state = (if n == 4096 { 7u32 } else { n })
             .wrapping_mul(2_654_435_761)

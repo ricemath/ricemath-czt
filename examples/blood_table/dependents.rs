@@ -1,5 +1,5 @@
 //! Replay inputs for the earlier zoom and band modules once fast is available.
-use super::*;
+use super::{Bits, Complex, DIRECT_INPUTS, Float, Write, io, list, variant};
 use ricemath_czt::{band_frequencies, dtft_band, frft, frft_inverse, zoom_fft};
 
 fn zoom<T: Bits>(
@@ -107,7 +107,13 @@ fn precision<T: Bits>(w: &mut impl Write) -> io::Result<()> {
     }
     // The fixture families use the same sample sets; select one per four CZT grids.
     for input in DIRECT_INPUTS.chunks_exact(4) {
-        let real: Vec<_> = input[0].0.chunks_exact(2).map(|p| p[0]).collect();
+        let Some(&(parts, ..)) = input.first() else {
+            continue;
+        };
+        let real: Vec<_> = parts
+            .chunks_exact(2)
+            .filter_map(|p| p.first().copied())
+            .collect();
         for (low, high, rate, include, m) in [
             (1.0, 3.0, 16.0, true, 9),
             (0.0, 8.0, 16.0, false, 16),
@@ -152,6 +158,10 @@ fn precision<T: Bits>(w: &mut impl Write) -> io::Result<()> {
     for m in [0, 1, 2] {
         frequencies::<T>(w, 1.0, 3.0, true, m)?;
     }
+    band_cases::<T>(w)
+}
+
+fn band_cases<T: Bits>(w: &mut impl Write) -> io::Result<()> {
     let one = Complex::new(T::ONE, T::ZERO);
     for name in ["frft", "frft_inverse", "dtft_band", "dtft_band_real"] {
         let mut shapes = std::collections::BTreeSet::new();
