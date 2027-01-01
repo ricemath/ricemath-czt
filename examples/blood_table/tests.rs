@@ -125,3 +125,47 @@ fn fresh_rust_results() {
         assert!(!source.contains(forbidden));
     }
 }
+
+#[test]
+fn module_work_guardrails() {
+    // Given the native modules, when their source is checked, then no foreign
+    // linkage or forbidden standard math call is present in library code.
+    for source in [
+        include_str!("../../blood/czt/complex.blood"),
+        include_str!("../../blood/czt/error.blood"),
+        include_str!("../../blood/czt/spiral.blood"),
+    ] {
+        assert!(source.starts_with("namespace ricemath_czt\n"));
+        for line in source
+            .lines()
+            .filter(|line| !line.trim_start().starts_with("//"))
+        {
+            for forbidden in ["extern", "ffi", "std.sys."] {
+                assert!(!line.contains(forbidden), "{line}");
+            }
+            for name in [
+                "exp", "exp2", "expm1", "ln", "log1p", "log2", "log10", "pow", "sin", "cos",
+                "sin_cos", "tan", "asin", "acos", "atan", "atan2", "sinh", "cosh", "tanh", "cbrt",
+                "hypot", "erf", "erfc",
+            ] {
+                assert!(!line.contains(&format!(".{name}(")), "{line}");
+            }
+        }
+    }
+}
+
+#[test]
+fn comparison_writer_errors_are_returned() {
+    // Given a writer that fails, when the table writes a row, then the caller
+    // gets the I/O error instead of a panic or a silently truncated table.
+    struct Broken;
+    impl Write for Broken {
+        fn write(&mut self, _: &[u8]) -> io::Result<usize> {
+            Err(io::Error::other("test writer failure"))
+        }
+        fn flush(&mut self) -> io::Result<()> {
+            Ok(())
+        }
+    }
+    assert_eq!(table(&mut Broken).unwrap_err().kind(), io::ErrorKind::Other);
+}

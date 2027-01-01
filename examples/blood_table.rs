@@ -320,7 +320,7 @@ fn extreme_cases<T: Bits>(writer: &mut impl Write) -> io::Result<()> {
         (vec![huge, huge], one, one),
         (
             vec![one, one, one],
-            Complex::new(T::ONE / T::MAX, T::ZERO),
+            Complex::new(T::from_f64(1.0 / T::MAX.to_f64()), T::ZERO),
             one,
         ),
         (
