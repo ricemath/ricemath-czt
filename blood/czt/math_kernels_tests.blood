@@ -1,0 +1,9 @@
+namespace ricemath_czt
+
+test "kernel zero contracts and hypot exact triangle" {
+    assert k_cos(0.0, 0.0) == 1.0
+    assert k_cosf(0.0) == 1.0f32
+    assert k_sin(0.0, 0.0, 0) == 0.0
+    assert k_sinf(0.0) == 0.0f32
+    assert hypot(3.0, 4.0) == 5.0
+}
