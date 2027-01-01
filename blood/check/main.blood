@@ -200,7 +200,7 @@ priv fn compute(f: [str]) -> str fails { std.Malformed, std.Overflow } {
     if name == "czt_spiral_f32" && f.len() == 7 { return spiral_text_f32(f)? }
     if name == "Error" && f.len() == 3 {
         let error = read_variant(f[1])?
-        if variant_text(error) != f[1] { return "variant text differs" }
+        if variant_text(error) != f[1] { fail std.Malformed { at: 0 } }
         return ricemath_czt.Error.message(error)
     }
     fail std.Malformed { at: 0 }
@@ -241,8 +241,8 @@ priv fn replay(text: str) -> Outcome {
             return out
         }
         let got = try { compute(f)? } catch {
-            std.Malformed { at } => "malformed field",
-            std.Overflow => "number too large"
+            std.Malformed { at } => { out.problem = "malformed field"; return out },
+            std.Overflow => { out.problem = "number too large"; return out }
         }
         if got != f[f.len() - 1] {
             out.problem = "result differs: ${f[0]} want ${f[f.len() - 1]} got $got"

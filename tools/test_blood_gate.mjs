@@ -47,3 +47,26 @@ test('Given native Blood restrictions, invalid isolated copies name their file',
   assert.equal(run.status, 0, run.stdout + run.stderr);
   assert.match(run.stdout, /check_blood_rules self-test: ok/);
 });
+
+// Test the real shell predicate with summaries that a cached or partial run can report.
+test('Given cached or incomplete test summaries, the gate refuses them', () => {
+  const script = readFileSync(new URL('tools/check_blood.sh', root), 'utf8');
+  const predicate = script.slice(script.indexOf('want='), script.indexOf('lint=$(blood_run'));
+  const good = 'ok listed=0 picked=18 executed=18 passed=18 failed=0 skipped=0 refused=0';
+  for (const [summary, accepted] of [
+    [good, true],
+    [good + ' cached=0', false],
+    ['cached=18\n' + good, false],
+    [good.replace('executed=18', 'executed=0'), false],
+    [good.replace('passed=18', 'passed=17'), false],
+    [good.replace('skipped=0', 'skipped=1'), false],
+    [good.replace('refused=0', 'refused=1'), false],
+    [good.replace('failed=0', 'failed=1'), false],
+  ]) {
+    const run = spawnSync('/bin/sh', ['-c', predicate], {
+      cwd: root, env: { ...process.env, summary, tests: '18' },
+      encoding: 'utf8', timeout: 5000,
+    });
+    assert.equal(run.status === 0, accepted, summary + run.stderr);
+  }
+});

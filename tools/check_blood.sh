@@ -25,7 +25,7 @@ case "$summary" in
   *cached*) echo 'ERROR: Blood test summary reports cached tests' >&2; exit 1 ;;
 esac
 case "$(printf '%s\n' "$summary" | tail -n 1)" in
-  *"$want") ;;
+  "ok listed=0 $want") ;;
   *) echo "ERROR: Blood test summary differs from: $want" >&2; exit 1 ;;
 esac
 lint=$(blood_run lint)
@@ -53,7 +53,7 @@ variants = {
     "duplicated": lines[: index + 1] + lines[index:],
     "changed": lines[:index] + ["\t".join(fields[:-1] + [flipped])] + lines[index + 1 :],
     "unknown": ["Unknown\t0"] + lines,
-    "malformed": lines[:index] + ["Complex.add\tunknown function or field count"] + lines[index + 1 :],
+    "malformed": lines[:index] + ["Complex.add\tmalformed field"] + lines[index + 1 :],
     "absent": [line for line in lines if not line.startswith("Complex.add\t")],
 }
 for name, rows in variants.items():
