@@ -1136,4 +1136,31 @@ has a unit floor. Other retained extension budgets use separate scale floors
 and multipliers. Passing references do not prove these limits satisfy D7.3.
 F6 therefore keeps grade B.
 
+### Reference coverage and the literal D7.10 rule
+
+The new extension replays read generated defining sums and first-derivative
+references, rather than another call to the library for their expected values.
+The general generator and the spreadsheet scalar generator have independent
+50-digit mpmath byte-replay checks. The latter uses equal component uncertainties
+because Excel exposes one scalar uncertainty. No generated value was edited.
+Each boundary checks 20 rows per extension, including the five variance
+transforms and amplitude/phase where that API is exposed. The wasm phase replay
+checks both precisions. Existing fixture and boundary checks remain in place.
+
+The source of an expected value still matters for the original D7.10 claim.
+For example, `capi/tests/extensions.rs` computes expected fields with the Rust
+library and compares C results to those fields or bits. Those checks establish
+ABI behavior. They still use the crate as their only numeric reference in that
+test. The new oracle tests independently anchor the functions, but do not change
+that fact about the retained forwarding tests. D7.10 therefore stays `no` for
+its literal every-test rule. The former missing extension-reference inventory
+is replaced by the executed boundary evidence below, not silently retained.
+No numeric mismatch is inferred from this distinction.
+
+Octave runs the shared MEX gateway and wrappers, not a separate MATLAB runtime.
+Wine runs the XLL harness, not a live Office host. The XLL harness always calls
+`check_fresh_extensions` and requires 20 rows for each of six extensions.
+Its message that the optional results-file replay did not run refers to a
+separate native-results replay; it does not skip the independent 120 rows.
+
 SVERIF: B 2027-01-01 589631be6912f3c8f23dea78da1d7a4bcc8632d5
