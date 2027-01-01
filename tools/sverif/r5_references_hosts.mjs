@@ -10,7 +10,7 @@ function replay(file, pattern) {
     ['--test', '--test-name-pattern=' + pattern, file], {
       cwd: new URL('../../', import.meta.url), encoding: 'utf8', timeout: 55000, env,
     });
-  assert.equal(run.status, 0, (run.stdout + run.stderr).slice(-4500));
+  assert.equal(run.status, 0, (run.stdout + run.stderr).slice(0, 2200));
   assert.match(run.stdout, /# pass 1\b/);
   assert.match(run.stdout, /# fail 0/);
   console.log(pattern + ': PASS');
