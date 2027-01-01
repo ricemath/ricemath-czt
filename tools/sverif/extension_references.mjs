@@ -54,7 +54,7 @@ R_LIBS="$PWD/target/r-sverif" Rscript -e 'library(testthat); library(ricemathczt
 });
 
 test('Perl variance and phase references', () => {
-  check(`RICEMATH_CZT_LIB="$PWD/target/release/libricemath_czt_capi.so" prove -I perl/lib perl/t/40-fresh-extensions.t`, /Result: PASS/);
+  check(`RICEMATH_CZT_LIB="$PWD/target/release/libricemath_czt_capi.so" prove -I perl/lib perl/t/00-dist.t perl/t/21-dist.t perl/t/40-fresh-extensions.t`, /Result: PASS/);
 });
 
 test('Ada variance and phase references in both precisions', () => {
