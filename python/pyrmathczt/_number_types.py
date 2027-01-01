@@ -1,0 +1,89 @@
+"""Shared scalar dispatch for generated Python number forms."""
+
+from __future__ import annotations
+
+import ctypes
+import inspect
+import math
+import sys
+from fractions import Fraction
+from functools import wraps
+from typing import Any, SupportsFloat
+
+
+class Ratio(ctypes.Structure):
+    """The C ABI pair of signed 64-bit integers."""
+
+    _fields_ = [("num", ctypes.c_int64), ("den", ctypes.c_int64)]
+
+    def __init__(self, value: int | Fraction) -> None:
+        """Keep an exact pair; reject overflow before ctypes can wrap it."""
+        pair = Fraction(value)
+        if not all(-(1 << 63) <= v < (1 << 63) for v in (pair.numerator, pair.denominator)):
+            message = "ratio numerator and denominator must fit signed 64-bit integers"
+            raise OverflowError(message)
+        super().__init__(pair.numerator, pair.denominator)
+
+
+def _float32(value: Any) -> bool:
+    numpy = sys.modules.get("numpy")
+    return numpy is not None and isinstance(value, numpy.float32)
+
+
+def _checked(value: Any, name: str, namespace: dict[str, Any]) -> float:
+    if isinstance(value, bool):
+        namespace["_bad"](name, "bool is not a real argument")
+    try:
+        result = float(value)
+    except (OverflowError, ValueError, TypeError):
+        namespace["_bad"](name, "must fit a real number")
+    if isinstance(value, int) and (not math.isfinite(result) or int(result) != value):
+        namespace["_bad"](name, "integer is not exactly representable as a float")
+    return result
+
+
+def _dispatch(function: Any, forms: tuple[str, str, str],
+              namespace: dict[str, Any]) -> Any:
+    signature = inspect.signature(function)
+    scalars = [name for name, p in signature.parameters.items() if p.annotation == "float"]
+
+    @wraps(function)
+    def call(*args: Any, **kwargs: Any) -> Any:
+        bound = signature.bind(*args, **kwargs)
+        values = [bound.arguments[name] for name in scalars]
+        precision = bound.arguments.get("precision", 64)
+        namespace["_precision"](precision)
+        if values and all(_float32(value) for value in values):
+            precision = 32
+        ratio = (forms[1] != "-" and bool(values)
+                 and all(isinstance(value, (int, Fraction)) for value in values)
+                 and not function.__name__.endswith("_u")
+                 and bound.arguments.get("std_dev") is None)
+        for name, value in zip(scalars, values, strict=True):
+            if not isinstance(value, (int, float, Fraction)) and not _float32(value):
+                namespace["_bad"](name, "must be a real number")
+            converted = _checked(value, name, namespace)
+            if precision == 32 and math.isfinite(converted) and not math.isfinite(
+                ctypes.c_float(converted).value,
+            ):
+                namespace["_bad"](name, "value exceeds the f32 range")
+            if isinstance(value, Fraction) and forms[1] == "-":
+                namespace["_bad"](name, "this function has no ratio form")
+            bound.arguments[name] = value if ratio else converted
+        bound.arguments["precision"] = "ratio" if ratio else precision
+        return function(*bound.args, **bound.kwargs)
+
+    call.__annotations__ = dict(function.__annotations__)
+    for name in scalars:
+        call.__annotations__[name] = float | int | Fraction | SupportsFloat
+    return call
+
+
+def install(namespace: dict[str, Any], forms: dict[str, tuple[str, str, str]]) -> None:
+    """Install generated registrations and the existing uncertainty variants."""
+    for name, available in forms.items():
+        if available[0] == "-":
+            continue
+        for variant in (name, name + "_u"):
+            if variant in namespace:
+                namespace[variant] = _dispatch(namespace[variant], available, namespace)
