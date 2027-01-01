@@ -17,7 +17,9 @@ cobc $CC_FLAGS -o "$OUT/test_binding" cobol/tests/test_binding.cob cobol/tests/o
 # shellcheck disable=SC2086
 cobc $CC_FLAGS -o "$OUT/test_fixtures" cobol/tests/test_fixtures.cob cobol/src/rm_czt_cobol.c -I capi/include "$LIB" -ldl -lpthread -lm
 # shellcheck disable=SC2086
+cobc $CC_FLAGS -o "$OUT/test_fresh_extensions" cobol/tests/test_fresh_extensions.cob cobol/src/rm_czt_cobol.c -I capi/include "$LIB" -ldl -lpthread -lm
 cobc $CC_FLAGS -o "$OUT/spectrum" cobol/examples/spectrum.cob "$LIB" -ldl -lpthread -lm
 "$OUT/test_binding"
 "$OUT/test_fixtures"
+"$OUT/test_fresh_extensions"
 "$OUT/spectrum"
