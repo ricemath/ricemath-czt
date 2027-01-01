@@ -181,6 +181,10 @@ fn module_work_guardrails() {
         include_str!("../../blood/czt/complex.blood"),
         include_str!("../../blood/czt/error.blood"),
         include_str!("../../blood/czt/spiral.blood"),
+        include_str!("../../blood/czt/fast.blood"),
+        include_str!("../../blood/czt/wide.blood"),
+        include_str!("../../blood/czt/zoom.blood"),
+        include_str!("../../blood/czt/band.blood"),
     ] {
         assert!(source.starts_with("namespace ricemath_czt\n"));
         for line in source
@@ -241,8 +245,7 @@ fn all_ten_math_functions_have_fixed_sequence_coverage() {
             .filter(|line| line.starts_with(&format!("{name}\t")))
             .collect();
         assert!(rows.len() >= 2000, "{name}: {} rows", rows.len());
-        if name == "sincos" || name == "sincosf"
-                || name == "roundf" {
+        if name == "sincos" || name == "sincosf" || name == "roundf" {
             for row in rows {
                 let f: Vec<_> = row.split('\t').collect();
                 let got = f[2].split(',').collect::<Vec<_>>();

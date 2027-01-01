@@ -114,25 +114,40 @@ fn precision<T: Bits>(w: &mut impl Write) -> io::Result<()> {
         4,
         16,
     )?;
-    for n in [1, 7, 70, 4096] {
+    for n in (1..=70u32).chain([4096]) {
+        let mut state = (if n == 4096 { 7u32 } else { n })
+            .wrapping_mul(2_654_435_761)
+            .wrapping_add(12_345);
+        let mut next = || {
+            state = state.wrapping_mul(1_664_525).wrapping_add(1_013_904_223);
+            f64::from(state >> 8) / f64::from(1u32 << 24) - 0.5
+        };
         let x: Vec<_> = (0..n)
-            .map(|i| {
-                Complex::new(
-                    T::from_f64(f64::from(i) * 0.125),
-                    T::from_f64(f64::from(i) * 0.25),
-                )
-            })
+            .map(|_| Complex::new(T::from_f64(next()), T::from_f64(next())))
             .collect();
-        let m = if n == 4096 { 4096 } else { 33 };
-        fast(
-            w,
-            &x,
-            None,
-            T::from_f64(0.1),
-            T::from_f64(0.0002),
-            m,
-            czt_scratch_len(x.len(), m).unwrap_or(0),
-        )?;
+        if n == 4096 {
+            fast(
+                w,
+                &x,
+                None,
+                T::from_f64(0.1),
+                T::from_f64(0.0002),
+                4096,
+                czt_scratch_len(x.len(), 4096).unwrap_or(0),
+            )?;
+        } else {
+            for (start, step, m) in [(0.0, 0.015625, 70), (-0.3, 0.0123, 9), (0.4, -0.37, 33)] {
+                fast(
+                    w,
+                    &x,
+                    None,
+                    T::from_f64(start),
+                    T::from_f64(step),
+                    m,
+                    czt_scratch_len(x.len(), m).unwrap_or(0),
+                )?;
+            }
+        }
     }
     Ok(())
 }

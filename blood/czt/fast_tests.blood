@@ -212,7 +212,7 @@ priv fn batch_rejected(x: [Complex], n: u64, start: f64, step: f64, m: u64, capa
             Error.Write => break Error.Write }
         break Error.Write
     }
-    if error != Error.Overflow { function: "czt_batch" } { for value in out { assert value == sentinel } }
+    if error != (Error.Overflow { function: "czt_batch" }) { for value in out { assert value == sentinel } }
     error
 }
 
@@ -246,7 +246,7 @@ priv fn batch_rejected_f32(x: [Complex_f32], n: u64, start: f32, step: f32, m: u
             Error.Write => break Error.Write }
         break Error.Write
     }
-    if error != Error.Overflow { function: "czt_batch" } { for value in out { assert value == sentinel } }
+    if error != (Error.Overflow { function: "czt_batch" }) { for value in out { assert value == sentinel } }
     error
 }
 
@@ -267,4 +267,19 @@ test "batch errors exact fields order and overflow f32" {
     let scratch = [ZERO_f32; 12]
     czt_batch_f32([one, one], 2, 0.0, 0.5, mut out, mut scratch)?
     assert (out[0].re - 2.0).abs() < 0.00001
+}
+
+test "fast 4096 phase edge against final direct frequencies" {
+    let x = [ZERO; 4096]
+    let out = [ZERO; 4096]
+    let slow = [ZERO; 3]
+    let scratch = [ZERO; 16384]
+    for i in 0..4096u64 { x[i] = Complex.new(i.to_f64() * 0.125, i.to_f64() * 0.25) }
+    czt(x, 0.1, 0.0002, mut out, mut scratch)?
+    czt_direct(x, 0.1 + 4093.0 * 0.0002, 0.0002, mut slow)?
+    // Direct phase rounding grows with n; the Rust test also bounds this comparison.
+    for i in 0..3u64 {
+        assert (out[4093 + i].re - slow[i].re).abs() < 0.00001
+        assert (out[4093 + i].im - slow[i].im).abs() < 0.00001
+    }
 }

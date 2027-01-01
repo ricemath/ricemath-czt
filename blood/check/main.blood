@@ -631,7 +631,7 @@ priv fn expected(name: str) -> u64 {
     if name == "band_frequencies_f32" { return 12 }
 
     if name == "czt_scratch_len" { return 7 }
-    if name == "czt" || name == "czt_f32" { return 61 }
+    if name == "czt" || name == "czt_f32" { return 268 }
     if name == "czt_batch" || name == "czt_batch_f32" { return 13 }
     if name == "Complex.new" || name == "Complex.add" || name == "Complex.sub"
         || name == "Complex.mul" || name == "Complex.new_f32" || name == "Complex.add_f32"
