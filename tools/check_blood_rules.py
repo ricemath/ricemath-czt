@@ -11,8 +11,12 @@ import shutil
 import sys
 import tempfile
 
-WORKSPACE = 'Workspace { members: ["czt", "check", "example"], toolchain: "0.0.25" }'
+WORKSPACE = 'Workspace { members: ["czt", "check", "example", "bench"], toolchain: "0.0.25" }'
 LIBRARY = 'Package { name: "ricemath_czt", version: "0.1.0", caps: [] }'
+BENCH = (
+    'Package { name: "bench", entry: "bench.main", '
+    'deps: [Dep { name: "ricemath_czt" }], caps: [] }'
+)
 MATH = [
     "exp",
     "exp2",
@@ -75,6 +79,16 @@ def _library(root: pathlib.Path, blood: pathlib.Path) -> list[str]:
     return problems
 
 
+def _bench(root: pathlib.Path, blood: pathlib.Path) -> list[str]:
+    """Check the benchmark package: unpublished, no capability, no foreign interface."""
+    package = blood / "bench" / "package.blood"
+    name = str(package.relative_to(root))
+    text = squash(package.read_text()) if package.is_file() else ""
+    if text.replace(", }", " }").replace(",}", " }") != BENCH:
+        return [f"{name}: must be exactly {BENCH}"]
+    return []
+
+
 def _source(root: pathlib.Path, blood: pathlib.Path, source: pathlib.Path) -> list[str]:
     """Rules of one Blood source file."""
     name = str(source.relative_to(root))
@@ -131,6 +145,7 @@ def check(root: pathlib.Path | str) -> list[str]:
     root = pathlib.Path(root)
     blood = root / "blood"
     problems = _library(root, blood)
+    problems += _bench(root, blood)
     problems += _replay_coverage(root, blood)
     for source in sorted(blood.rglob("*.blood")):
         if ".blood" not in source.relative_to(blood).parts[:-1]:
@@ -169,6 +184,10 @@ def self_test() -> int:
             "namespace ricemath_czt\nextern fn f()",
         ),
         ("blood/check/main.blood", "namespace check", "namespace check\nextern fn f()"),
+        ("blood/bench/main.blood", "namespace bench", "namespace bench\nextern fn f()"),
+        ("blood/bench/package.blood", "caps: []", "caps: [.Fs]"),
+        ("blood/bench/package.blood", "caps: []", "caps: [], ffi: []"),
+        ("blood/bench/package.blood", '    deps: [Dep { name: "ricemath_czt" }],\n', ""),
         (
             "blood/czt/complex.blood",
             "namespace ricemath_czt",

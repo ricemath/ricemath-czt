@@ -1,0 +1,6 @@
+Package {
+    name: "bench",
+    entry: "bench.main",
+    deps: [Dep { name: "ricemath_czt" }],
+    caps: []
+}
