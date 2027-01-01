@@ -1,6 +1,6 @@
 """Write tests/sverif/generated/fresh_points.tsv.
 
-Run: python3 -I tools/sverif/fresh_points.py [--upstream-src PATH]
+Run: python3 -I tools/sverif/fresh_points.py [--upstream-src PATH] [--check]
 
 Fresh oracle points for the public functions. The script reuses the helpers of
 tools/oracle/gen_fixtures.py (read only) and sums the definition with mpmath at 50 digits.
@@ -11,7 +11,6 @@ else a dash.
 """
 
 import argparse
-import datetime as dt
 import importlib
 import importlib.util
 import struct
@@ -254,15 +253,17 @@ def direct_rows() -> None:
         emit("czt_direct", [start, step, m, oracle.pairs(x)], oracle.pairs(out), size)
 
 
-def variance_rows() -> None:
+def variance_rows(
+    names: tuple[str, ...] = ("czt_u", "frft_u", "dtft_band_u", "zoom_fft_u"),
+) -> None:
     """Sum component variances with the squared real and imaginary kernels."""
-    for name in ("czt_u", "frft_u", "dtft_band_u", "zoom_fft_u"):
+    for name in names:
         for k in range(20):
             n, m = 3 + k % 9, 2 + k % 11
             start, step = mp.mpf(k) / 64, mp.mpf(1 + k % 3) / 64
             if name == "frft_u":
                 start, m = mp.mpf(0), n
-            real = name == "zoom_fft_u"
+            real = name in ("zoom_fft_u", "dtft_band_real_u")
             x = signal(n, real=real)
             sig = [
                 complex(abs(draw()) / 32, 0 if real else abs(draw()) / 32)
@@ -306,7 +307,9 @@ def main() -> None:
     """Make the file."""
     cli = argparse.ArgumentParser()
     cli.add_argument("--upstream-src", default=None)
-    STATE["upstream"], up_version = find_upstream(cli.parse_args().upstream_src)
+    cli.add_argument("--check", action="store_true")
+    args = cli.parse_args()
+    STATE["upstream"], up_version = find_upstream(args.upstream_src)
     with mp.workdps(50):
         for group in (
             arc_rows,
@@ -319,6 +322,7 @@ def main() -> None:
             large_phase_rows,
         ):
             group()
+        variance_rows(("dtft_band_real_u",))
     # Every row has a distinct numeric input, including the band grids.
     keys = [(r[0], flat_numbers(r[1])) for r in ROWS]
     if len(keys) != len(set(keys)):
@@ -333,15 +337,20 @@ def main() -> None:
             print(f"SKIPPED row: {r[0]} equals a fixture row", file=sys.stderr)
         else:
             kept.append(r)
-    today = dt.datetime.now(tz=dt.UTC).date().isoformat()
     head = (
-        f"# generator: tools/sverif/fresh_points.py {today} "
+        f"# generator: tools/sverif/fresh_points.py "
         f"mpmath {mp.__version__} upstream {up_version}"
     )
     names = "function\targs\toracle\tupstream\tscale"
     lines = [head, names, *("\t".join(r) for r in kept)]
-    OUT.parent.mkdir(parents=True, exist_ok=True)
-    OUT.write_text("\n".join(lines) + "\n", encoding="utf-8")
+    data = ("\n".join(lines) + "\n").encode("utf-8")
+    if args.check:
+        if OUT.read_bytes() != data:
+            sys.exit("fresh points: byte replay FAILED")
+        print("fresh points: byte replay PASS")
+    else:
+        OUT.parent.mkdir(parents=True, exist_ok=True)
+        OUT.write_bytes(data)
 
 
 if __name__ == "__main__":

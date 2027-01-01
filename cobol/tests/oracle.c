@@ -1,4 +1,4 @@
-/* Independent calls through the C header for the COBOL tests. */
+/* C ABI comparisons for the COBOL boundary tests, not mathematical references. */
 #include "ricemath_czt.h"
 int32_t oracle64(int32_t op, int32_t bad, rm_czt_complex64 *out,
     rm_czt_variance64 *variance, double *values, size_t *count, rm_czt_detail *detail, char *text);
