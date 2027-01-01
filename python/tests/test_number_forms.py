@@ -10,6 +10,7 @@ import sys
 import unittest
 from fractions import Fraction
 from pathlib import Path
+from typing import get_type_hints
 from unittest.mock import patch
 
 ROOT = Path(__file__).resolve().parents[2]
@@ -82,7 +83,7 @@ class NumberForms(unittest.TestCase):
     def test_f32_range_and_hints(self) -> None:
         with self.assertRaises(czt.CztError):
             czt.band_frequencies(0.0, 2.0**128, True, 2, precision=32)
-        self.assertIn("Fraction", str(czt.czt.__annotations__["start"]))
+        self.assertIn("Fraction", str(get_type_hints(czt.czt)["start"]))
         self.assertEqual(list(inspect.signature(czt.czt).parameters),
                          ["x", "start", "step", "m", "precision", "std_dev"])
         self.assertTrue(math.isfinite(czt.band_frequencies(0.0, 1.0, True, 2)[1]))

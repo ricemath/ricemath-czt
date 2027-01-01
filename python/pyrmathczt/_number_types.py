@@ -85,11 +85,14 @@ def _dispatch(function: Any, forms: tuple[str, str, str],
     return call
 
 
-def install(namespace: dict[str, Any], forms: dict[str, tuple[str, str, str]]) -> None:
+def install(namespace: dict[str, Any], forms: dict[str, tuple[str, str, str]],
+            generated: dict[str, Any], calls: dict[str, Any]) -> None:
     """Install generated registrations and the existing uncertainty variants."""
     for name, available in forms.items():
         if available[0] == "-":
             continue
         for variant in (name, name + "_u"):
             if variant in namespace:
-                namespace[variant] = _dispatch(namespace[variant], available, namespace)
+                calls[variant] = _dispatch(namespace[variant], available, namespace)
+                generated[variant].__module__ = namespace["__name__"]
+                namespace[variant] = generated[variant]
