@@ -100,3 +100,56 @@ test_that("a rejected input gives an R error and R goes on", {
   expect_error(band_frequencies(NaN, 1, TRUE, 3), class = "ricemathczt_error")
   expect_equal(czt(c(1, 1), 0, 0.5, 2), c(2 + 0i, 0 + 0i))
 })
+
+# Given the independent mpmath rows of tests/sverif/generated/fresh_points.tsv, when R runs the
+# variance and phase extensions, then the values, variances and phases match them.
+fresh_path <- function() {
+  for (p in c("../../../tests/sverif/generated/fresh_points.tsv",
+              "../../../../tests/sverif/generated/fresh_points.tsv",
+              file.path(Sys.getenv("RICEMATH_ROOT"), "tests/sverif/generated/fresh_points.tsv"))) {
+    if (file.exists(p)) return(p)
+  }
+  stop("fresh points not found")
+}
+
+test_that("the extensions match the independent mpmath rows", {
+  rows <- readLines(fresh_path())
+  rows <- rows[nzchar(rows) & !startsWith(rows, "#") & !startsWith(rows, "function")]
+  eps <- 2^-52
+  variances <- 0L
+  phases <- 0L
+  for (line in rows) {
+    f <- strsplit(line, "\t", fixed = TRUE)[[1L]]
+    if (!endsWith(f[1L], "_u")) next
+    want <- as.numeric(strsplit(f[3L], ",", fixed = TRUE)[[1L]])
+    a <- strsplit(f[2L], ";", fixed = TRUE)[[1L]]
+    scale <- max(1, as.numeric(f[5L]))
+    if (f[1L] == "amplitude_phase_u") {
+      p <- as.numeric(a)
+      r <- amplitude_phase_u(complex(real = p[1L], imaginary = p[2L]), p[3:5])
+      expect_lte(abs(r[["amplitude"]] - want[1L]), 64 * eps)
+      expect_lte(abs(r[["phase"]] - want[2L]), 64 * eps)
+      phases <- phases + 1L
+      next
+    }
+    start <- as.numeric(a[1L])
+    step <- as.numeric(a[2L])
+    m <- as.integer(a[3L])
+    x <- pairs(a[4L])
+    sd <- pairs(a[5L])
+    r <- switch(f[1L],
+      czt_u = czt(x, start, step, m, std_dev = sd),
+      frft_u = frft(x, step, std_dev = sd),
+      dtft_band_u = dtft_band(x, start, step, m, std_dev = sd),
+      dtft_band_real_u = dtft_band(Re(x), start, step, m, std_dev = Re(sd)),
+      zoom_fft_u = zoom_fft(Re(x), start, start + m * step, 1, FALSE, m, std_dev = Re(sd)))
+    bound <- scale * 32 * (length(x) + 1) * (m + 1) * eps
+    expect_equal(length(r$value), m)
+    expect_lte(max(abs(Re(r$value) - want[seq(1L, 2L * m, 2L)])), bound)
+    expect_lte(max(abs(Im(r$value) - want[seq(2L, 2L * m, 2L)])), bound)
+    expect_lte(max(abs(t(unname(r$variance)) - want[-seq_len(2L * m)])), bound)
+    variances <- variances + 1L
+  }
+  expect_gte(variances, 100L)
+  expect_gte(phases, 20L)
+})

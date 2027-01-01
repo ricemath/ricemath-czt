@@ -64,4 +64,8 @@ package Czt_Transform_Tests is
    --  Rust tests/extensions.rs: variances, errors, amplitude and phase.
    procedure Uncertainty_Rules;
 
+   --  The mpmath rows of tests/sverif/generated/fresh_points.tsv: the
+   --  values, variances and phases of the extension functions.
+   procedure Replay_Extensions;
+
 end Czt_Transform_Tests;

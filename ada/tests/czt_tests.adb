@@ -159,6 +159,8 @@ package body Czt_Tests is
       Float_Transform.Band_Rules;
       Long_Transform.Uncertainty_Rules;
       Float_Transform.Uncertainty_Rules;
+      Long_Transform.Replay_Extensions;
+      Float_Transform.Replay_Extensions;
    end Test_Extensions;
 
    function Cargo_Version return String is

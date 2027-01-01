@@ -18,6 +18,7 @@ package body Czt_Transform_Tests is
    package Wide_Direct is new
      Ricemath_Czt.Generic_Direct (Long_Float, Wide_Types, Wide_Help);
    Values_Path : constant String := "tests/fixtures/values.tsv";
+   Fresh_Path  : constant String := "tests/sverif/generated/fresh_points.tsv";
 
    function Number (Text : String) return Long_Float is
       Value : Long_Float;
@@ -1354,5 +1355,155 @@ package body Czt_Transform_Tests is
       Uncertainty_Errors;
       Uncertainty_Broadcast;
    end Uncertainty_Rules;
+
+   --  Given the independent mpmath rows of tests/sverif/generated/
+   --  fresh_points.tsv, the variance and phase functions match them.
+   procedure Replay_Extensions is
+      Data      : constant Table := Read (Fresh_Path);
+      Epsilon   : constant Long_Float := Long_Float (Real'Epsilon);
+      Variances : Natural := 0;
+      Phases    : Natural := 0;
+
+      --  Each value, variance and covariance of one row is within Limit.
+      procedure Check_Row
+        (Output : Complex_Array;
+         Var    : Variance_Array;
+         Expect : Field_Vectors.Vector;
+         Limit  : Long_Float)
+      is
+         M : constant Natural := Output'Length;
+      begin
+         Assert (Natural (Expect.Length) = 5 * M, "expected length");
+         for K in 0 .. M - 1 loop
+            Assert
+              (Czt_Replay.Within
+                 (Help.To_F64 (Output (K).Re),
+                  Number (Field (Expect, 2 * K + 1)),
+                  Limit)
+               and then Czt_Replay.Within
+                          (Help.To_F64 (Output (K).Im),
+                           Number (Field (Expect, 2 * K + 2)),
+                           Limit)
+               and then Czt_Replay.Within
+                          (Help.To_F64 (Var (K).Re),
+                           Number (Field (Expect, 2 * M + 3 * K + 1)),
+                           Limit)
+               and then Czt_Replay.Within
+                          (Help.To_F64 (Var (K).Im),
+                           Number (Field (Expect, 2 * M + 3 * K + 2)),
+                           Limit)
+               and then Czt_Replay.Within
+                          (Help.To_F64 (Var (K).Cov),
+                           Number (Field (Expect, 2 * M + 3 * K + 3)),
+                           Limit),
+               "a value or variance is outside the limit");
+         end loop;
+      end Check_Row;
+
+      procedure Variance_Row (Row : Field_Vectors.Vector; Name : String) is
+         Args    : constant Field_Vectors.Vector :=
+           Split (Field (Row, 2), ';');
+         Start   : constant Real :=
+           Help.From_F64 (Number (Field_Of (Args, 1)));
+         Step    : constant Real :=
+           Help.From_F64 (Number (Field_Of (Args, 2)));
+         M       : constant Natural := Natural'Value (Field_Of (Args, 3));
+         X       : constant Complex_Array := Signal_Of (Field_Of (Args, 4));
+         Sigma   : constant Complex_Array := Signal_Of (Field_Of (Args, 5));
+         Real_X  : Real_Array (X'Range);
+         Real_S  : Real_Array (X'Range);
+         Output  : Complex_Array (0 .. M - 1) := [others => Zero];
+         Var     : Variance_Array (0 .. M - 1) := [others => Zero_Variance];
+         Scratch :
+           Complex_Array
+             (0 .. X'Length + M + Fast.Czt_Scratch_Len (X'Length, M) - 1) :=
+             [others => Zero];
+         Done    : Outcome;
+         Limit   : constant Long_Float :=
+           Czt_Replay.Limit
+             (32.0 * Long_Float (M + 1),
+              X'Length,
+              Epsilon,
+              Long_Float'Max (1.0, Number (Field (Row, 5))));
+      begin
+         for I in X'Range loop
+            Real_X (I) := X (I).Re;
+            Real_S (I) := Sigma (I).Re;
+         end loop;
+         if Name = "czt_u" then
+            Done := Uncert.Czt_U (X, Sigma, Start, Step, Output, Var, Scratch);
+         elsif Name = "frft_u" then
+            Done := Uncert.Frft_U (X, Sigma, Step, Output, Var, Scratch);
+         elsif Name = "dtft_band_u" then
+            Done :=
+              Uncert.Dtft_Band_U (X, Sigma, Start, Step, Output, Var, Scratch);
+         elsif Name = "dtft_band_real_u" then
+            Done :=
+              Uncert.Dtft_Band_Real_U
+                (Real_X, Real_S, Start, Step, Output, Var, Scratch);
+         else
+            Done :=
+              Uncert.Zoom_Fft_U
+                (Real_X,
+                 Real_S,
+                 Start,
+                 Help.From_F64
+                   (Number (Field_Of (Args, 1))
+                    + Long_Float (M) * Number (Field_Of (Args, 2))),
+                 1.0,
+                 False,
+                 Output,
+                 Var,
+                 Scratch);
+         end if;
+         Assert (Done.Ok, "the variance row is valid: " & Name);
+         Check_Row (Output, Var, Czt_Replay.List (Field (Row, 3)), Limit);
+         Variances := Variances + 1;
+      end Variance_Row;
+   begin
+      for Row of Data.Rows loop
+         declare
+            Name : constant String := Field (Row, 1);
+         begin
+            if Name = "czt_u"
+              or else Name = "frft_u"
+              or else Name = "dtft_band_u"
+              or else Name = "dtft_band_real_u"
+              or else Name = "zoom_fft_u"
+            then
+               Variance_Row (Row, Name);
+            elsif Name = "amplitude_phase_u" then
+               declare
+                  Args   : constant Field_Vectors.Vector :=
+                    Split (Field (Row, 2), ';');
+                  Expect : constant Field_Vectors.Vector :=
+                    Czt_Replay.List (Field (Row, 3));
+                  Result : constant Uncert.Amplitude_Phase :=
+                    Uncert.Amplitude_Phase_U
+                      ((Re => Help.From_F64 (Number (Field_Of (Args, 1))),
+                        Im => Help.From_F64 (Number (Field_Of (Args, 2)))),
+                       (Re  => Help.From_F64 (Number (Field_Of (Args, 3))),
+                        Im  => Help.From_F64 (Number (Field_Of (Args, 4))),
+                        Cov => Help.From_F64 (Number (Field_Of (Args, 5)))));
+               begin
+                  Assert (Result.Ok, "the phase row is valid");
+                  Assert
+                    (Czt_Replay.Within
+                       (Help.To_F64 (Result.Amplitude),
+                        Number (Field (Expect, 1)),
+                        64.0 * Epsilon)
+                     and then Czt_Replay.Within
+                                (Help.To_F64 (Result.Phase),
+                                 Number (Field (Expect, 2)),
+                                 64.0 * Epsilon),
+                     "amplitude or phase is outside the limit");
+                  Phases := Phases + 1;
+               end;
+            end if;
+         end;
+      end loop;
+      Assert
+        (Variances >= 100 and then Phases >= 20, "extension row coverage");
+   end Replay_Extensions;
 
 end Czt_Transform_Tests;

@@ -1,0 +1,1 @@
+- Language gate scripts now fail with a named missing-tool error instead of reporting a skipped check.
