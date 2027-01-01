@@ -51,15 +51,19 @@ def build() -> dict[str, str]:
             if suffix == "F32":
                 code.append(f"    {name}{suffix}: single.{name},")
                 if row["uncertain"] != "-":
-                    for _, extra, result in signatures:
-                        if _ == name + "U":
-                            types.append(f"  {name}UF32({extra}): {result};")
-                            code.append(f"    {name}UF32: single.{name}U,")
+                    for method, extra, result in signatures:
+                        types.extend(
+                            [f"  {name}UF32({extra}): {result};"] if method == name + "U" else []
+                        )
+                    code.append(f"    {name}UF32: single.{name}U,")
                 continue
             params = [p.strip().split(": ") for p in matched[0][1].split(",")]
             args = [p.removesuffix("?") for p, _ in params]
             convert = "ratioReal" if suffix == "Ratio" else "integerReal"
-            values = [f"{convert}({p}, '{p}')" if t == "number" else p.removesuffix("?") for p, t in params]
+            values = [
+                f"{convert}({p}, '{p}')" if t == "number" else p.removesuffix("?")
+                for p, t in params
+            ]
             code.append(
                 f"    {name}{suffix}: ({', '.join(args)}) => "
                 f"wide.{name}({', '.join(values)}),"
