@@ -7,6 +7,10 @@ import sys
 from pathlib import Path
 from typing import TYPE_CHECKING, Any, Final, NoReturn
 
+from ._forms import register as _register
+from ._number_types import Ratio, Real
+from ._number_types import is_float32 as _is_float32
+
 if TYPE_CHECKING:
     from collections.abc import Iterable
 
@@ -117,8 +121,10 @@ def _bad(name: str, reason: str) -> NoReturn:
     raise CztInvalidInputError(kind, name, reason)
 
 
-def _precision(precision: int) -> tuple[Any, Any, str]:
+def _precision(precision: int | str) -> tuple[Any, Any, str]:
     """Return the complex type, the real type and the symbol suffix."""
+    if precision == "ratio":
+        return _C64, Ratio, "_ratio"
     if precision == 64:
         return _C64, ctypes.c_double, ""
     if precision == 32:
@@ -127,9 +133,18 @@ def _precision(precision: int) -> tuple[Any, Any, str]:
 
 
 def _real(value: Any, name: str) -> float:
-    if isinstance(value, bool) or not isinstance(value, (int, float)):
+    if isinstance(value, bool) or not (isinstance(value, (int, float)) or _is_float32(value)):
         _bad(name, "must be a real number")
-    return float(value)
+    converted = float(value)
+    if isinstance(value, int) and converted != value:
+        _bad(name, "integer is not exactly representable as a float")
+    return converted
+
+
+
+def _scalar(value: Any, name: str, f_type: Any) -> Any:
+    """Convert a scalar to its selected C ABI type."""
+    return Ratio(value) if f_type is Ratio else f_type(_real(value, name))
 
 
 def _count(value: int, name: str) -> int:
@@ -143,8 +158,12 @@ def _count(value: int, name: str) -> int:
 
 
 def _as_complex(value: Any, name: str) -> complex:
-    if isinstance(value, bool) or not isinstance(value, (int, float, complex)):
+    if isinstance(value, bool) or not (
+        isinstance(value, (int, float, complex)) or _is_float32(value)
+    ):
         _bad(name, "must contain numbers")
+    if isinstance(value, int):
+        return complex(_real(value, name))
     return complex(value)
 
 
@@ -201,7 +220,7 @@ def _x_args(c_type: Any, x: Iterable[complex]) -> tuple[list[Any], int]:
     return [array, _SIZE_T(len(array))], len(array)
 
 
-def czt_direct(x: Iterable[complex], start: float, step: float, m: int, *,
+def czt_direct(x: Iterable[complex], start: Real, step: Real, m: int, *,
                precision: int = 64) -> list[complex]:
     """Transform `x` by the defining sum; `start` and `step` are in cycles per sample.
 
@@ -212,11 +231,11 @@ def czt_direct(x: Iterable[complex], start: float, step: float, m: int, *,
     """
     c_type, f_type, suffix = _precision(precision)
     args, _ = _x_args(c_type, x)
-    args += [f_type(_real(start, "start")), f_type(_real(step, "step"))]
+    args += [_scalar(start, "start", f_type), _scalar(step, "step", f_type)]
     return _call("czt_direct", suffix, c_type, args, _count(m, "m"), None)
 
 
-def czt(x: Iterable[complex], start: float, step: float, m: int, *,
+def czt(x: Iterable[complex], start: Real, step: Real, m: int, *,
         precision: int = 64, std_dev: Any = None) -> Any:
     """Transform `x` quickly by Bluestein's method; the same result as `czt_direct`.
 
@@ -230,7 +249,7 @@ def czt(x: Iterable[complex], start: float, step: float, m: int, *,
         return czt_u(x, std_dev, start, step, m, precision=precision)
     c_type, f_type, suffix = _precision(precision)
     args, n = _x_args(c_type, x)
-    args += [f_type(_real(start, "start")), f_type(_real(step, "step"))]
+    args += [_scalar(start, "start", f_type), _scalar(step, "step", f_type)]
     size = _count(m, "m")
     return _call("czt", suffix, c_type, args, size, _scratch_or_zero(n, size))
 
@@ -253,7 +272,7 @@ def czt_spiral(x: Iterable[complex], a: complex, w: complex, m: int, *,
     return _call("czt_spiral", suffix, c_type, args, size, n + _scratch_or_zero(n, size))
 
 
-def band_frequencies(low: float, high: float, include_high: bool, m: int, *,
+def band_frequencies(low: Real, high: Real, include_high: bool, m: int, *,
                      precision: int = 64) -> list[float]:
     """Return `m` equally spaced frequencies of a band, in the unit of `low` and `high`.
 
@@ -267,7 +286,7 @@ def band_frequencies(low: float, high: float, include_high: bool, m: int, *,
     out = (f_type * size)()
     detail = _Detail()
     fn = getattr(_LIB, f"rm_czt_band_frequencies{suffix}")
-    status = fn(f_type(_real(low, "low")), f_type(_real(high, "high")),
+    status = fn(_scalar(low, "low", f_type), _scalar(high, "high", f_type),
                 ctypes.c_int32(1 if include_high else 0), out, _SIZE_T(size),
                 ctypes.byref(detail))
     if status != 0:
@@ -275,7 +294,7 @@ def band_frequencies(low: float, high: float, include_high: bool, m: int, *,
     return [float(v) for v in out]
 
 
-def zoom_fft(x: Iterable[float], low: float, high: float, rate: float, include_high: bool,
+def zoom_fft(x: Iterable[float], low: Real, high: Real, rate: Real, include_high: bool,
              m: int, *, precision: int = 64, std_dev: Any = None) -> Any:
     """Transform the real signal `x` in the band from `low` to `high`, in hertz.
 
@@ -288,10 +307,11 @@ def zoom_fft(x: Iterable[float], low: float, high: float, rate: float, include_h
     if std_dev is not None:
         return zoom_fft_u(x, std_dev, low, high, rate, include_high, m, precision=precision)
     c_type, f_type, suffix = _precision(precision)
+    sample_type = ctypes.c_double if f_type is Ratio else f_type
     values = [_real(v, "x") for v in x]
     args: list[Any] = [
-        (f_type * len(values))(*values), _SIZE_T(len(values)), f_type(_real(low, "low")),
-        f_type(_real(high, "high")), f_type(_real(rate, "rate")),
+        (sample_type * len(values))(*values), _SIZE_T(len(values)), _scalar(low, "low", f_type),
+        _scalar(high, "high", f_type), _scalar(rate, "rate", f_type),
         ctypes.c_int32(1 if include_high else 0),
     ]
     size = _count(m, "m")
@@ -325,9 +345,14 @@ def _sigma_args(c_type: Any, f_type: Any, std_dev: Any, *, real: bool) -> list[A
     One value is for all samples. A complex value holds the deviation of the real part
     and of the imaginary part.
     """
-    items = [std_dev] if isinstance(std_dev, (int, float, complex)) else list(std_dev)
+    if isinstance(std_dev, (int, float, complex)) or _is_float32(std_dev):
+        items = [std_dev]
+    else:
+        items = list(std_dev)
     for item in items:
-        if isinstance(item, bool) or not isinstance(item, (int, float, complex)):
+        if isinstance(item, bool) or not (
+            isinstance(item, (int, float, complex)) or _is_float32(item)
+        ):
             _bad("std_dev", "must contain numbers")
         if real and isinstance(item, complex):
             _bad("std_dev", "must be real for real samples")
@@ -341,7 +366,7 @@ def _sigma_args(c_type: Any, f_type: Any, std_dev: Any, *, real: bool) -> list[A
     return [array, _SIZE_T(len(items))]
 
 
-def czt_u(x: Iterable[complex], std_dev: Any, start: float, step: float, m: int, *,
+def czt_u(x: Iterable[complex], std_dev: Any, start: Real, step: Real, m: int, *,
           precision: int = 64) -> tuple[list[complex], list[tuple[float, float, float]]]:
     """Transform `x` as `czt` and give the variance of each output.
 
@@ -357,12 +382,12 @@ def czt_u(x: Iterable[complex], std_dev: Any, start: float, step: float, m: int,
     c_type, f_type, suffix = _precision(precision)
     args, n = _x_args(c_type, x)
     args += _sigma_args(c_type, f_type, std_dev, real=False)
-    args += [f_type(_real(start, "start")), f_type(_real(step, "step"))]
+    args += [_scalar(start, "start", f_type), _scalar(step, "step", f_type)]
     size = _count(m, "m")
     return _call_u("czt_u", suffix, c_type, args, size, _extra(n, size))
 
 
-def frft(x: Iterable[complex], alpha: float, *, precision: int = 64,
+def frft(x: Iterable[complex], alpha: Real, *, precision: int = 64,
          std_dev: Any = None) -> Any:
     """Return the fractional Fourier sum of `x`: `sum x[j] exp(-2 pi i j k alpha)`.
 
@@ -377,7 +402,7 @@ def frft(x: Iterable[complex], alpha: float, *, precision: int = 64,
         return frft_u(x, std_dev, alpha, precision=precision)
     c_type, f_type, suffix = _precision(precision)
     args, n = _x_args(c_type, x)
-    args.append(f_type(_real(alpha, "alpha")))
+    args.append(_scalar(alpha, "alpha", f_type))
     return _call("frft", suffix, c_type, args, n, _extra(n, n))
 
 
@@ -392,7 +417,7 @@ def frft_inverse(x: Iterable[complex], *, precision: int = 64) -> list[complex]:
     return _call("frft_inverse", suffix, c_type, args, n, _extra(n, n))
 
 
-def frft_u(x: Iterable[complex], std_dev: Any, alpha: float, *, precision: int = 64
+def frft_u(x: Iterable[complex], std_dev: Any, alpha: Real, *, precision: int = 64
            ) -> tuple[list[complex], list[tuple[float, float, float]]]:
     """Return `frft` and the variance of each output; see `czt_u` for `std_dev`.
 
@@ -402,11 +427,11 @@ def frft_u(x: Iterable[complex], std_dev: Any, alpha: float, *, precision: int =
     c_type, f_type, suffix = _precision(precision)
     args, n = _x_args(c_type, x)
     args += _sigma_args(c_type, f_type, std_dev, real=False)
-    args.append(f_type(_real(alpha, "alpha")))
+    args.append(_scalar(alpha, "alpha", f_type))
     return _call_u("frft_u", suffix, c_type, args, n, _extra(n, n))
 
 
-def czt_batch(x: Iterable[complex], n: int, start: float, step: float, m: int, *,
+def czt_batch(x: Iterable[complex], n: int, start: Real, step: Real, m: int, *,
               precision: int = 64) -> list[complex]:
     """Transform rows of length `n`, one after the other in `x`, with one set of chirp factors.
 
@@ -418,17 +443,19 @@ def czt_batch(x: Iterable[complex], n: int, start: float, step: float, m: int, *
     """
     c_type, f_type, suffix = _precision(precision)
     args, total = _x_args(c_type, x)
-    args += [_SIZE_T(_count(n, "n")), f_type(_real(start, "start")), f_type(_real(step, "step"))]
+    args += [_SIZE_T(_count(n, "n")), _scalar(start, "start", f_type),
+             _scalar(step, "step", f_type)]
     rows = total // n if n else 0
     size = rows * _count(m, "m")
     return _call("czt_batch", suffix, c_type, args, size, _extra(n, size))
 
 
 def _is_real(x: list[Any]) -> bool:
-    return all(isinstance(v, (int, float)) and not isinstance(v, bool) for v in x)
+    return all((isinstance(v, (int, float)) or _is_float32(v))
+               and not isinstance(v, bool) for v in x)
 
 
-def dtft_band(x: Iterable[complex], start: float, step: float, m: int, *,
+def dtft_band(x: Iterable[complex], start: Real, step: Real, m: int, *,
               precision: int = 64, std_dev: Any = None) -> Any:
     """Return the spectrum of real or complex samples at `m` frequencies, in cycles per sample.
 
@@ -442,7 +469,7 @@ def dtft_band(x: Iterable[complex], start: float, step: float, m: int, *,
     c_type, f_type, suffix = _precision(precision)
     items = list(x)
     size = _count(m, "m")
-    scalars = [f_type(_real(start, "start")), f_type(_real(step, "step"))]
+    scalars = [_scalar(start, "start", f_type), _scalar(step, "step", f_type)]
     if _is_real(items):
         args: list[Any] = [(f_type * len(items))(*[v.real for v in items]),
                            _SIZE_T(len(items)), *scalars]
@@ -451,7 +478,7 @@ def dtft_band(x: Iterable[complex], start: float, step: float, m: int, *,
     return _call("dtft_band", suffix, c_type, args + scalars, size, _extra(n, size))
 
 
-def dtft_band_u(x: Iterable[complex], std_dev: Any, start: float, step: float, m: int, *,
+def dtft_band_u(x: Iterable[complex], std_dev: Any, start: Real, step: Real, m: int, *,
                 precision: int = 64
                 ) -> tuple[list[complex], list[tuple[float, float, float]]]:
     """Return `dtft_band` and the variance of each output; see `czt_u` for `std_dev`.
@@ -462,7 +489,7 @@ def dtft_band_u(x: Iterable[complex], std_dev: Any, start: float, step: float, m
     c_type, f_type, suffix = _precision(precision)
     items = list(x)
     size = _count(m, "m")
-    scalars = [f_type(_real(start, "start")), f_type(_real(step, "step"))]
+    scalars = [_scalar(start, "start", f_type), _scalar(step, "step", f_type)]
     if _is_real(items):
         args: list[Any] = [(f_type * len(items))(*[v.real for v in items]),
                            _SIZE_T(len(items))]
@@ -473,7 +500,7 @@ def dtft_band_u(x: Iterable[complex], std_dev: Any, start: float, step: float, m
     return _call_u("dtft_band_u", suffix, c_type, args, size, _extra(n, size))
 
 
-def zoom_fft_u(x: Iterable[float], std_dev: Any, low: float, high: float, rate: float,
+def zoom_fft_u(x: Iterable[float], std_dev: Any, low: Real, high: Real, rate: Real,
                include_high: bool, m: int, *, precision: int = 64
                ) -> tuple[list[complex], list[tuple[float, float, float]]]:
     """Return `zoom_fft` and the variance of each output; `std_dev` is real, see `czt_u`.
@@ -486,7 +513,8 @@ def zoom_fft_u(x: Iterable[float], std_dev: Any, low: float, high: float, rate: 
     values = [_real(v, "x") for v in x]
     args: list[Any] = [(f_type * len(values))(*values), _SIZE_T(len(values))]
     args += _sigma_args(c_type, f_type, std_dev, real=True)
-    args += [f_type(_real(low, "low")), f_type(_real(high, "high")), f_type(_real(rate, "rate")),
+    args += [_scalar(low, "low", f_type), _scalar(high, "high", f_type),
+             _scalar(rate, "rate", f_type),
              ctypes.c_int32(1 if include_high else 0)]
     size = _count(m, "m")
     return _call_u("zoom_fft_u", suffix, c_type, args, size, _extra(len(values), size))
@@ -514,3 +542,6 @@ def amplitude_phase_u(value: complex, variance: tuple[float, float, float], *,
     if status != 0:
         _raise(status, detail)
     return (float(amplitude.value), float(phase.value))
+
+
+_register(globals())

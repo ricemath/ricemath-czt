@@ -79,11 +79,12 @@ class Coverage(unittest.TestCase):
         """Given the README blocks, run the exact source and compare each output."""
         text = (ROOT / "python/README.md").read_text(encoding="utf-8")
         blocks = re.findall(r"^```python\n(.*?)^```", text, re.MULTILINE | re.DOTALL)
-        self.assertEqual(len(blocks), 3)
+        self.assertEqual(len(blocks), 4)
         expected = [
             re.findall(r"^```text\n(.*?)^```", text, re.MULTILINE | re.DOTALL)[0].strip(),
             "InvalidInput step must be from -1 to 1 cycles for each sample",
             "2.000 +- 0.707",
+            "[2.0, 0.0]\n[2.0, 0.0]\n[2.0, 2.0]\n[2.0, 0.0]",
         ]
         for index, (source, output) in enumerate(zip(blocks, expected, strict=True)):
             with self.subTest(block=index):
