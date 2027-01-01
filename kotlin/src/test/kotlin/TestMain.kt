@@ -201,7 +201,7 @@ fun main(args: Array<String>) {
     }
     when (name) {
         "coverage" -> coverage()
-        "replay" -> replay()
+        "replay" -> { replay(); freshExtensions() }
         "errors" -> errors()
         "page" -> page()
         else -> throw IllegalArgumentException("unknown test: $name")
