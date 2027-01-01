@@ -11,17 +11,21 @@ fn number_forms_and_existing_python_contracts() {
         return; // The published Rust package does not contain the Python package.
     }
     let root = std::path::Path::new(env!("CARGO_MANIFEST_DIR"));
-    let built = ["target/release", "python/pyrmathczt", "python/pyrmathczt/_lib"]
+    let built = [
+        "target/release",
+        "python/pyrmathczt",
+        "python/pyrmathczt/_lib",
+    ]
+    .iter()
+    .any(|folder| {
+        [
+            "libricemath_czt_capi.so",
+            "libricemath_czt_capi.dylib",
+            "ricemath_czt_capi.dll",
+        ]
         .iter()
-        .any(|folder| {
-            [
-                "libricemath_czt_capi.so",
-                "libricemath_czt_capi.dylib",
-                "ricemath_czt_capi.dll",
-            ]
-            .iter()
-            .any(|name| root.join(folder).join(name).is_file())
-        });
+        .any(|name| root.join(folder).join(name).is_file())
+    });
     if !built {
         return; // The gate builds the C library before the required Python checks.
     }
