@@ -5,6 +5,21 @@ Licensed under MIT OR Apache-2.0 (see LICENSE-MIT and LICENSE-APACHE).
 The compiled-in crates and their licence texts are listed below. PROVENANCE.md names the sources of
 the methods and the packages that make the test values.
 
+---- Native Blood kernel ports from libm 0.2.16 ----
+origin: FreeBSD /usr/src/lib/msun/src/k_cos.c
+
+ ====================================================
+ Copyright (C) 1993 by Sun Microsystems, Inc. All rights reserved.
+
+ Developed at SunSoft, a Sun Microsystems, Inc. business.
+ Permission to use, copy, modify, and distribute this
+ software is freely granted, provided that this notice
+ is preserved.
+ ====================================================
+
+The float kernels retain the SunPro notice and the conversion credits in each file.
+The hypot source is covered by the libm MIT licence above.
+
 ==== Licence texts of the code that compiled packages contain ====
 
 Rust standard library (https://github.com/rust-lang/rust), MIT OR Apache-2.0
@@ -271,18 +286,3 @@ have been licensed under extremely permissive terms.
 ------------------------------------------------------------------------------
 
 Copyright notices are retained in src/* files where relevant.
-
----- Native Blood kernel ports from libm 0.2.16 ----
-origin: FreeBSD /usr/src/lib/msun/src/k_cos.c
-
- ====================================================
- Copyright (C) 1993 by Sun Microsystems, Inc. All rights reserved.
-
- Developed at SunSoft, a Sun Microsystems, Inc. business.
- Permission to use, copy, modify, and distribute this
- software is freely granted, provided that this notice
- is preserved.
- ====================================================
-
-The float kernels retain the SunPro notice and the conversion credits in each file.
-The hypot source is covered by the libm MIT licence above.
