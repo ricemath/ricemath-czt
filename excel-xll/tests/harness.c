@@ -547,6 +547,191 @@ static void check_new_udfs(HMODULE xll)
     check_uncertainty_udfs(xll);
 }
 
+/* Independent mpmath rows. This is separate from the C forwarding bit checks. */
+#define FRESH_ITEMS 512U
+static double g_fresh_x[FRESH_ITEMS];
+static double g_fresh_sd[FRESH_ITEMS];
+static double g_fresh_want[FRESH_ITEMS];
+
+static size_t fresh_split(char *text, char separator, char **fields, size_t capacity)
+{
+    size_t count = 0U;
+    char *at = text;
+    while (at != NULL && count < capacity) {
+        char *next = strchr(at, separator);
+        fields[count++] = at;
+        if (next != NULL) {
+            *next = '\0';
+        }
+        at = next != NULL ? next + 1 : NULL;
+    }
+    check(at == NULL, "fresh field capacity");
+    return count;
+}
+
+static size_t fresh_numbers(char *text, double *out)
+{
+    size_t count = 0U;
+    char *at = text;
+    while (*at != '\0' && count < FRESH_ITEMS) {
+        char *end = NULL;
+        out[count++] = strtod(at, &end);
+        if (end == at || (*end != '\0' && *end != ',' && *end != '\r' && *end != '\n')) {
+            check(0, "fresh number syntax");
+            return 0U;
+        }
+        at = *end == ',' ? end + 1 : end;
+        if (*at != ',') {
+            if (*at == '\r' || *at == '\n') {
+                break;
+            }
+        }
+    }
+    check(count < FRESH_ITEMS, "fresh number capacity");
+    return count;
+}
+
+static void fresh_compare(const XLOPER12 *result, size_t m, size_t count, double bound, int phase)
+{
+    size_t i;
+    size_t width = phase ? 2U : 5U;
+    check(result != NULL, "fresh result is present");
+    if (result == NULL) {
+        return;
+    }
+    check((result->xltype & xltypeMask) == xltypeMulti, "fresh result is an array");
+    if ((result->xltype & xltypeMask) != xltypeMulti) {
+        return;
+    }
+    check(result->val.array.rows == (int32_t)m && result->val.array.columns == (int32_t)width,
+          "fresh result shape");
+    if (result->val.array.rows != (int32_t)m || result->val.array.columns != (int32_t)width) {
+        return;
+    }
+    check(count == m * width, "fresh oracle shape");
+    for (i = 0U; i < m * width && i < count; i++) {
+        size_t index = i;
+        double difference;
+        if (!phase) {
+            size_t column = i % 5U;
+            size_t row = i / 5U;
+            index = column < 2U ? 2U * row + column : 2U * m + 3U * row + column - 2U;
+        }
+        difference = result->val.array.lparray[i].val.num - g_fresh_want[index];
+        check(result->val.array.lparray[i].xltype == xltypeNum && difference <= bound && difference >= -bound,
+              "XLL independent extension field");
+    }
+}
+
+static XLOPER12 *fresh_transform(HMODULE xll, const char *name, double start, double step, double m)
+{
+    char export_name[64];
+    FARPROC address;
+    (void)snprintf(export_name, sizeof export_name, "xll_%s", name);
+    address = need_proc(xll, export_name);
+    if (address == NULL) {
+        return NULL;
+    }
+    if (strcmp(name, "frft_u") == 0) {
+        udf_unc_frft fn = NULL;
+        load_proc((void *)&fn, address);
+        return fn(&g_replay_arrays[0], &g_replay_arrays[1], step, m);
+    }
+    if (strcmp(name, "zoom_fft_u") == 0) {
+        udf_unc_zoom fn = NULL;
+        load_proc((void *)&fn, address);
+        return fn(&g_replay_arrays[0], &g_replay_arrays[1], start, start + m * step, 1.0, m, 0.0);
+    }
+    {
+        udf_unc_czt fn = NULL;
+        load_proc((void *)&fn, address);
+        return fn(&g_replay_arrays[0], &g_replay_arrays[1], start, step, m);
+    }
+}
+
+static void fresh_row(HMODULE xll, char **row, size_t *counts)
+{
+    const char *names[6] = {"czt_u", "frft_u", "dtft_band_u", "dtft_band_real_u", "zoom_fft_u", "amplitude_phase_u"};
+    char *args[5];
+    size_t kind;
+    size_t count;
+    size_t argc;
+    for (kind = 0U; kind < 6U && strcmp(names[kind], row[0]) != 0; kind++) {
+    }
+    if (kind == 6U) {
+        return;
+    }
+    argc = fresh_split(row[1], ';', args, 5U);
+    check(argc == 5U, "fresh argument count");
+    if (argc != 5U) {
+        return;
+    }
+    count = fresh_numbers(row[2], g_fresh_want);
+    if (kind == 5U) {
+        double value[2] = {strtod(args[0], NULL), strtod(args[1], NULL)};
+        double variance[3] = {strtod(args[2], NULL), strtod(args[3], NULL), strtod(args[4], NULL)};
+        udf_two fn = NULL;
+        FARPROC address = need_proc(xll, "xll_amplitude_phase_u");
+        if (address == NULL) {
+            return;
+        }
+        load_proc((void *)&fn, address);
+        make_array(0U, value, 2U, 2U);
+        make_array(1U, variance, 3U, 3U);
+        fresh_compare(fn(&g_replay_arrays[0], &g_replay_arrays[1]), 1U, count, 64.0 * 0x1p-52, 1);
+    } else {
+        size_t length = fresh_numbers(args[3], g_fresh_x);
+        size_t sd_length = fresh_numbers(args[4], g_fresh_sd);
+        size_t n = length / 2U;
+        double start = strtod(args[0], NULL);
+        double step = strtod(args[1], NULL);
+        double m = strtod(args[2], NULL);
+        double scale = strtod(row[4], NULL);
+        double bound = (scale > 1.0 ? scale : 1.0) * 32.0 * ((double)n + 1.0) * (m + 1.0) * 0x1p-52;
+        check(sd_length == length && length % 2U == 0U, "fresh sample shape");
+        if (kind == 3U || kind == 4U) {
+            size_t i;
+            for (i = 0U; i < n; i++) {
+                g_fresh_x[i] = g_fresh_x[2U * i];
+                g_fresh_sd[i] = g_fresh_sd[2U * i];
+            }
+            make_array(0U, g_fresh_x, n, 1U);
+            make_array(1U, g_fresh_sd, n, 1U);
+        } else {
+            make_array(0U, g_fresh_x, length, 2U);
+            make_array(1U, g_fresh_sd, sd_length, 2U);
+        }
+        fresh_compare(fresh_transform(xll, row[0], start, step, m), (size_t)m, count, bound, 0);
+    }
+    counts[kind]++;
+}
+
+static void check_fresh_extensions(HMODULE xll)
+{
+    FILE *file = fopen("tests/sverif/generated/fresh_points.tsv", "rb");
+    size_t counts[6] = {0U};
+    size_t i;
+    check(file != NULL, "open independent extension fixture");
+    if (file == NULL) {
+        return;
+    }
+    while (fgets(g_line, (int)sizeof g_line, file) != NULL) {
+        char *row[5];
+        if (g_line[0] == '#' || strncmp(g_line, "function\t", 9U) == 0) {
+            continue;
+        }
+        if (fresh_split(g_line, '\t', row, 5U) == 5U) {
+            fresh_row(xll, row, counts);
+        }
+    }
+    check(ferror(file) == 0, "read independent fixture");
+    (void)fclose(file);
+    for (i = 0U; i < 6U; i++) {
+        check(counts[i] == 20U, "all independent extension rows");
+    }
+    (void)puts("XLL independent extensions: 120 rows checked");
+}
+
 int main(int argc, char **argv)
 {
     wchar_t path[MAX_PATH];
@@ -565,6 +750,7 @@ int main(int argc, char **argv)
     check_registration(xll);
     check_udfs(xll);
     check_new_udfs(xll);
+    check_fresh_extensions(xll);
     run_docs_check(xll, "docs/excel-xll.md");
     if (argc >= 3) {
         run_replay(xll, argv[2]);

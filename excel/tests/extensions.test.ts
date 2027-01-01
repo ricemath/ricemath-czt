@@ -3,9 +3,19 @@ import { readFileSync } from "node:fs";
 import { test } from "node:test";
 import { createCzt } from "../../wasm/js/index.js";
 import { setEngine } from "../src/engine.ts";
-import { amplitudePhaseU, cztU, frftU, dtftBandU, dtftBandRealU, zoomFftU } from "../src/functions.ts";
+import {
+  amplitudePhaseU,
+  cztU,
+  frftU,
+  dtftBandU,
+  dtftBandRealU,
+  zoomFftU,
+} from "../src/functions.ts";
 
-const api = await createCzt(readFileSync(process.env.RICEMATH_CZT_WASM ?? "wasm/js/ricemath_czt.wasm"), 64);
+const api = await createCzt(
+  readFileSync(process.env.RICEMATH_CZT_WASM ?? "wasm/js/ricemath_czt.wasm"),
+  64,
+);
 setEngine({ f64: api });
 
 function numbers(text: string): number[] {
@@ -25,12 +35,23 @@ function transform(name: string, a: string[]): number[] {
   const real = x.map((p) => [p[0] ?? 0]);
   let result: number[][];
   switch (name) {
-    case "czt_u": result = cztU(x, sd, start, step, m); break;
-    case "frft_u": result = frftU(x, sd, step, m); break;
-    case "dtft_band_u": result = dtftBandU(x, sd, start, step, m); break;
-    case "dtft_band_real_u": result = dtftBandRealU(real, sd, start, step, m); break;
-    case "zoom_fft_u": result = zoomFftU(real, sd, start, start + m * step, 1, false, m); break;
-    default: throw new Error(name);
+    case "czt_u":
+      result = cztU(x, sd, start, step, m);
+      break;
+    case "frft_u":
+      result = frftU(x, sd, step, m);
+      break;
+    case "dtft_band_u":
+      result = dtftBandU(x, sd, start, step, m);
+      break;
+    case "dtft_band_real_u":
+      result = dtftBandRealU(real, sd, start, step, m);
+      break;
+    case "zoom_fft_u":
+      result = zoomFftU(real, sd, start, start + m * step, 1, false, m);
+      break;
+    default:
+      throw new Error(name);
   }
   return [...result.flatMap((r) => r.slice(0, 2)), ...result.flatMap((r) => r.slice(2))];
 }
@@ -38,16 +59,28 @@ function transform(name: string, a: string[]): number[] {
 // Given independent mpmath rows, when each extension runs, then all numeric fields agree.
 void test("Excel extensions match independent references", () => {
   const counts = new Map<string, number>();
-  const lines = readFileSync("tests/sverif/generated/scalar_extensions.tsv", "utf8").trim().split("\n");
+  const lines = readFileSync("tests/sverif/generated/scalar_extensions.tsv", "utf8")
+    .trim()
+    .split("\n");
   for (const line of lines.slice(2)) {
     const [name = "", args = "", oracle = "", , scale = ""] = line.split("\t");
     const a = args.split(";");
     const want = numbers(oracle);
-    const got = name === "amplitude_phase_u"
-      ? amplitudePhaseU([[Number(a[0]), Number(a[1])]], [[Number(a[2]), Number(a[3]), Number(a[4])]]).flat()
-      : transform(name, a);
-    const bound = name === "amplitude_phase_u" ? 64 * Number.EPSILON
-      : Math.max(1, Number(scale)) * 32 * (numbers(a[3] ?? "").length / 2 + 1) * (Number(a[2]) + 1) * Number.EPSILON;
+    const got =
+      name === "amplitude_phase_u"
+        ? amplitudePhaseU(
+            [[Number(a[0]), Number(a[1])]],
+            [[Number(a[2]), Number(a[3]), Number(a[4])]],
+          ).flat()
+        : transform(name, a);
+    const bound =
+      name === "amplitude_phase_u"
+        ? 64 * Number.EPSILON
+        : Math.max(1, Number(scale)) *
+          32 *
+          (numbers(a[3] ?? "").length / 2 + 1) *
+          (Number(a[2]) + 1) *
+          Number.EPSILON;
     assert.equal(got.length, want.length, name);
     for (const [i, value] of want.entries()) {
       assert.ok(Math.abs((got[i] ?? NaN) - value) <= bound, `${name} field ${i}`);
