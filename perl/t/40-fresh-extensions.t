@@ -16,7 +16,9 @@ my $eps       = 2**-52;
 my $variances = 0;
 my $phases    = 0;
 
-sub numbers { return map { 0 + $_ } split /,/xms, $_[0] }
+sub numbers {
+    return map { 0 + $_ } split /,/xms, $_[0];
+}
 
 sub pairs {
     my @n = @_;

@@ -141,7 +141,7 @@ test_that("the extensions match the independent mpmath rows", {
       czt_u = czt(x, start, step, m, std_dev = sd),
       frft_u = frft(x, step, std_dev = sd),
       dtft_band_u = dtft_band(x, start, step, m, std_dev = sd),
-      dtft_band_real_u = dtft_band_real(Re(x), start, step, m, std_dev = Re(sd)),
+      dtft_band_real_u = dtft_band(Re(x), start, step, m, std_dev = Re(sd)),
       zoom_fft_u = zoom_fft(Re(x), start, start + m * step, 1, FALSE, m, std_dev = Re(sd)))
     bound <- scale * 32 * (length(x) + 1) * (m + 1) * eps
     expect_equal(length(r$value), m)
