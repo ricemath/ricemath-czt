@@ -134,7 +134,7 @@ Words: yes = checked and holds; no = a documented unmet requirement; SKIPPED = t
 | D6.7 | yes | Plain transforms document unchanged output on error. The four uncertainty docs restrict that promise to input errors and now explain that a variance error can follow a value write. This is a document check; it does not close the broader numerical proof. |
 | D6.8 | yes | Read buffer checks in fast, spiral, band, zoom and uncertainty against their doc formulas. The scratch table below gives every surface and its empty-output exception. |
 | D6.9 | yes | PLAN.md Limits of the scope now names czt_batch as repeated transforms and excludes other batch forms; README.md and spec/czt.yaml name czt_batch |
-| D6.10 | yes | Recheck 6: python3 -I tools/check_document_names.py --self-test passes: 87 documents, 13 explained API-name exclusions. It audits indexed authored documents, resolves API names against declarations and rejects machine references; negative controls pass. Generated and third-party trees are excluded. |
+| D6.10 | yes | Recheck 6: python3 -I tools/check_document_names.py --self-test passes: 88 documents, 13 explained API-name exclusions. It audits indexed authored documents, resolves API names against declarations and rejects machine references; negative controls pass. Generated and third-party trees are excluded. |
 | D6.11 | yes | Compared the four named binding pages with the C header, wasm TypeScript surface, Go exports and Python __all__. Added the C real-band uncertainty name and explicit Python/cgo error mapping. See the surface inventory below. |
 | D6.12 | yes | Recheck 6: normal tests run all 3 C page blocks, 3 Python README blocks, 4 original JavaScript blocks and 3 generated JavaScript number-form blocks. Go examples pass. Browser source runs with controlled fetch under Node; no real-browser or Office-host result is claimed. |
 | D7.1 | yes | imported original generator and ran its three GROUPS in memory: all 98 data rows match exactly; tools/check_fixtures.py also passes; no fixture was written |
@@ -146,7 +146,7 @@ Words: yes = checked and holds; no = a documented unmet requirement; SKIPPED = t
 | D7.7 | yes | isolated sign, grid-denominator and start/step mutations all failed their focused tests; see bounded mutation table below |
 | D7.8 | yes | all 26 workspace release test binaries passed below 0.66 s; all 58 SVERIF tests passed alone below 0.083 s; see measured table below |
 | D7.9 | yes | SVERIF passes range-end, zoom boundary, Bluestein boundary, fractional and uncertainty defining-sum/oracle tests |
-| D7.10 | no | Recheck 5 binding regression supplies independent fresh references for C, Python, pure Go and cgo numeric outputs. The remaining extension reference exclusions are named below; same-library forwarding and related-call properties remain insufficient for the literal every-test claim. |
+| D7.10 | no | Recheck 6: added independent extension references pass on the boundaries listed below; Perl cannot load FFI::Platypus. Retained same-library ABI and related-call tests still lack independent references in each test. The literal every-test rule remains open (F6). |
 | D7.11 | SKIPPED | No current-base gate result. Session rules prohibit a local whole-gate run. D7.11 and task criterion 3 await tools/gate.sh in merge tests; historical GATE GREEN results do not certify this base. |
 
 ## Findings
@@ -1091,7 +1091,7 @@ The full gate is reserved for merge tests. No current-base gate result is claime
 
 The dependency tree still includes libm 0.2.16 and ricemath-core 0.1.3.
 AGENTS.md permits the shared num_core crate. D1.8 stays a criterion limit.
-The document-name audit passes with its mutation controls: 87 documents and
+The document-name audit passes with its mutation controls: 88 documents and
 13 explained API-name exclusions. Machine checks still apply to those documents.
 Bibliography consistency passes. It verifies no source locator or read status.
 D1.9, D6.4 and D6.5 retain F4, grade B. No excluded source was read.
@@ -1108,7 +1108,7 @@ D5.12 and D5.14 retain their literal bit-equality claims for an owner decision.
 | `python3 -I python/tests/test_czt.py` | 17 tests, OK | F5; D6.12 Python source blocks |
 | `GOTOOLCHAIN=local GOPROXY=off GOWORK=off go -C go test -count=1 -run '^Example' ./...` | Go examples pass | D6.12 Go examples |
 | `mw-test wasm/tests/number_forms.mjs` | 20 catalogue forms, limits, rounding and 3 page examples pass | D6.12 generated JavaScript blocks |
-| `python3 -I tools/check_document_names.py --self-test` | 87 documents; 13 explained exclusions; exit 0 | D6.10 names and machine forms, with mutation controls |
+| `python3 -I tools/check_document_names.py --self-test` | 88 documents; 13 explained exclusions; exit 0 | D6.10 names and machine forms, with mutation controls |
 | `python3 -I tools/bibliography.py --check` | bibliography register ok | F4 consistency only |
 | `python3 -I tools/check_language_functions.py` | 43 functions, 13 languages; exit 0 | binding declaration coverage |
 | `python3 -I tools/check_fixtures.py` | fixtures: OK | protected fixture integrity |
@@ -1162,5 +1162,20 @@ Wine runs the XLL harness, not a live Office host. The XLL harness always calls
 `check_fresh_extensions` and requires 20 rows for each of six extensions.
 Its message that the optional results-file replay did not run refers to a
 separate native-results replay; it does not skip the independent 120 rows.
+
+### Split reference replay results
+
+`mw-test tools/sverif/r5_references_1.mjs` runs the original checks separately.
+The fresh fixture byte replay, Fortran, COBOL, Java, C#, R and Ada checks pass.
+The Perl check fails before the numeric replay: `FFI::Platypus` is absent.
+The direct `prove` command confirms the missing prerequisite. No module was
+installed, and no Perl numerical result is claimed for this recheck.
+
+`WINEPREFIX=<prepared-prefix> mw-test tools/sverif/r5_references_hosts.mjs`
+passes both checks in 23 s: Octave/MEX and Wine/XLL. Each child takes less than
+one minute. XLL checks all 120 independent extension rows. The optional
+native-results-file replay was not requested. Host-runtime limits remain as
+stated above. The final split drivers reject a failed command or empty test
+selection and require exactly one passing selected test with zero failures.
 
 SVERIF: B 2027-01-01 589631be6912f3c8f23dea78da1d7a4bcc8632d5
