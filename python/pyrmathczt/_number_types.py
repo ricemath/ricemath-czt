@@ -6,9 +6,10 @@ import ctypes
 import inspect
 import math
 import sys
+from collections.abc import Callable
 from fractions import Fraction
 from functools import wraps
-from typing import Any, SupportsFloat
+from typing import Any, NoReturn, SupportsFloat
 
 Real = float | int | Fraction | SupportsFloat
 
@@ -34,14 +35,15 @@ def is_float32(value: Any) -> bool:
 
 
 def _checked(value: Any, name: str, namespace: dict[str, Any]) -> float:
+    bad: Callable[[str, str], NoReturn] = namespace["_bad"]
     if isinstance(value, bool):
-        namespace["_bad"](name, "bool is not a real argument")
+        bad(name, "bool is not a real argument")
     try:
         result = float(value)
     except (OverflowError, ValueError, TypeError):
-        namespace["_bad"](name, "must fit a real number")
+        bad(name, "must fit a real number")
     if isinstance(value, int) and (not math.isfinite(result) or int(result) != value):
-        namespace["_bad"](name, "integer is not exactly representable as a float")
+        bad(name, "integer is not exactly representable as a float")
     return result
 
 

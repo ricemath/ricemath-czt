@@ -10,7 +10,7 @@ import sys
 import unittest
 from fractions import Fraction
 from pathlib import Path
-from typing import get_type_hints
+from typing import Any, get_type_hints
 from unittest.mock import patch
 
 ROOT = Path(__file__).resolve().parents[2]
@@ -93,6 +93,7 @@ class NumberForms(unittest.TestCase):
         with self.assertRaises(czt.CztError):
             czt.band_frequencies(0.0, 2.0**128, True, 2, precision=32)
         self.assertIn("Fraction", str(get_type_hints(czt.czt)["start"]))
+        self.assertEqual(czt.czt.__module__, czt.__name__)
         self.assertEqual(list(inspect.signature(czt.czt).parameters),
                          ["x", "start", "step", "m", "precision", "std_dev"])
         self.assertTrue(math.isfinite(czt.band_frequencies(0.0, 1.0, True, 2)[1]))
@@ -107,8 +108,10 @@ class NumberForms(unittest.TestCase):
                            ("frft", ([1, 1], Fraction(1, 2))),
                            ("zoom_fft", ([1.0, 0.0], 1, 3, 8, True, 3))):
             with self.subTest(name=name):
-                plain = [float(a) if isinstance(a, (int, Fraction)) and not isinstance(a, bool)
-                         else a for a in args]
+                plain: list[Any] = [
+                    float(a) if isinstance(a, (int, Fraction)) and not isinstance(a, bool)
+                    else a for a in args
+                ]
                 if name in {"czt", "czt_direct", "czt_batch", "zoom_fft"}:
                     plain[-1] = args[-1]
                 if name == "czt_batch":
@@ -140,4 +143,4 @@ class NumberForms(unittest.TestCase):
 
 
 if __name__ == "__main__":
-    unittest.main()
+    unittest.main(defaultTest=NumberForms.__name__)

@@ -344,8 +344,10 @@ def _sigma_args(c_type: Any, f_type: Any, std_dev: Any, *, real: bool) -> list[A
     One value is for all samples. A complex value holds the deviation of the real part
     and of the imaginary part.
     """
-    scalar = isinstance(std_dev, (int, float, complex)) or is_float32(std_dev)
-    items = [std_dev] if scalar else list(std_dev)
+    if isinstance(std_dev, (int, float, complex)) or is_float32(std_dev):
+        items = [std_dev]
+    else:
+        items = list(std_dev)
     for item in items:
         if isinstance(item, bool) or not (
             isinstance(item, (int, float, complex)) or is_float32(item)
