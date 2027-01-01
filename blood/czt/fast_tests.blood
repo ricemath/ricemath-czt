@@ -99,7 +99,7 @@ test "fast definition short scratch and batch shape f64" {
     assert (out[0].re - 2.0).abs() < 0.00001
     assert out[1].re.abs() < 0.00001
     let empty: [Complex; 0] = []
-    czt([one], 0.0, 0.0, mut empty, mut empty)?
+    czt([one], 0.0, 0.0, mut empty, mut scratch)?
     for start in [-1.0f64, 1.0f64, -0.0f64] {
         czt([one], start, start, mut out, mut scratch)?
         for v in out { assert (v.re - 1.0).abs() < 0.00001 }
@@ -134,7 +134,7 @@ test "fast versus direct Rust length edges f64" {
     let slow = [ZERO; 70]
     let scratch = [ZERO; 512]
     for n in 1..=70u64 {
-        for i in 0..n { x[i] = Complex.new((i.to_f64() * 0.125).to_f64(), (i.to_f64() * 0.25).to_f64()) }
+        for i in 0..n { x[i] = Complex.new((i.to_f64() * 0.125), (i.to_f64() * 0.25)) }
         for pair in [(0.0f64, 0.015625f64), (-0.3f64, 0.0123f64), (0.4f64, -0.37f64)] {
             czt(x[0..n], pair.0, pair.1, mut out, mut scratch)?
             czt_direct(x[0..n], pair.0, pair.1, mut slow)?
@@ -154,7 +154,7 @@ test "fast definition short scratch and batch shape f32" {
     assert (out[0].re - 2.0).abs() < 0.00001
     assert out[1].re.abs() < 0.00001
     let empty: [Complex_f32; 0] = []
-    czt_f32([one], 0.0, 0.0, mut empty, mut empty)?
+    czt_f32([one], 0.0, 0.0, mut empty, mut scratch)?
     for start in [-1.0f32, 1.0f32, -0.0f32] {
         czt_f32([one], start, start, mut out, mut scratch)?
         for v in out { assert (v.re - 1.0).abs() < 0.00001 }
