@@ -1,3 +1,20 @@
+#![expect(
+    clippy::cast_lossless,
+    clippy::cast_possible_truncation,
+    clippy::cast_possible_wrap,
+    clippy::cast_sign_loss,
+    clippy::cognitive_complexity,
+    clippy::excessive_precision,
+    clippy::explicit_counter_loop,
+    clippy::indexing_slicing,
+    clippy::needless_range_loop,
+    clippy::range_minus_one,
+    clippy::similar_names,
+    clippy::too_many_lines,
+    clippy::unreachable,
+    clippy::unreadable_literal,
+    reason = "Reference copy of locked libm source; operations and literals stay as in the source."
+)]
 /* origin: FreeBSD /usr/src/lib/msun/src/k_rem_pio2.c */
 /*
  * ====================================================

@@ -1,3 +1,19 @@
+#![expect(
+    clippy::approx_constant,
+    clippy::cast_lossless,
+    clippy::cast_possible_truncation,
+    clippy::cast_possible_wrap,
+    clippy::doc_markdown,
+    clippy::eq_op,
+    clippy::excessive_precision,
+    clippy::indexing_slicing,
+    clippy::items_after_statements,
+    clippy::needless_range_loop,
+    clippy::redundant_else,
+    clippy::too_many_lines,
+    clippy::unreadable_literal,
+    reason = "Reference copy of locked libm source; operations and literals stay as in the source."
+)]
 // origin: FreeBSD /usr/src/lib/msun/src/e_rem_pio2.c
 //
 // ====================================================

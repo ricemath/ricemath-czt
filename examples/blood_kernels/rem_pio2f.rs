@@ -1,3 +1,15 @@
+#![expect(
+    clippy::approx_constant,
+    clippy::cast_lossless,
+    clippy::cast_possible_truncation,
+    clippy::cast_possible_wrap,
+    clippy::cast_sign_loss,
+    clippy::doc_markdown,
+    clippy::eq_op,
+    clippy::excessive_precision,
+    clippy::unreadable_literal,
+    reason = "Reference copy of locked libm source; operations and literals stay as in the source."
+)]
 /* origin: FreeBSD /usr/src/lib/msun/src/e_rem_pio2f.c */
 /*
  * Conversion to float by Ian Lance Taylor, Cygnus Support, ian@cygnus.com.
