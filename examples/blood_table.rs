@@ -1,0 +1,439 @@
+//! Disposable Rust comparison output for the native complex and spiral ports.
+//!
+//! Each row is a function name, its inputs in signature order, then its result.
+//! Complex values are real,imaginary lists; slices flatten these pairs. Counts
+//! are decimal. Float fields use their native bits, with a fixed hexadecimal width.
+//! Spiral rows include output and scratch lengths, followed by output or an error
+//! variant with its fields. Error rows give a variant, fields and its Display text.
+//! Zoom and band wait for `fast::czt` and `fast::czt_scratch_len`. The fast module
+//! needs the later libm sine and cosine ports, so neither module is ported here.
+
+use ricemath_czt::{Complex, Error, Float, czt_spiral};
+use std::io::{self, Write};
+
+trait Bits: Float {
+    const SUFFIX: &'static str;
+    const MAX: Self;
+    const TINY: Self;
+    const NAN: Self;
+    fn bits(self) -> String;
+}
+
+impl Bits for f64 {
+    const SUFFIX: &'static str = "";
+    const MAX: Self = Self::MAX;
+    const TINY: Self = Self::from_bits(1);
+    const NAN: Self = Self::from_bits(0x7ff8_0000_0000_0001);
+    fn bits(self) -> String {
+        format!("{:016x}", self.to_bits())
+    }
+}
+
+impl Bits for f32 {
+    const SUFFIX: &'static str = "_f32";
+    const MAX: Self = Self::MAX;
+    const TINY: Self = Self::from_bits(1);
+    const NAN: Self = Self::from_bits(0x7fc0_0001);
+    fn bits(self) -> String {
+        format!("{:08x}", self.to_bits())
+    }
+}
+
+fn pair<T: Bits>(value: Complex<T>) -> String {
+    format!("{},{}", value.re.bits(), value.im.bits())
+}
+
+fn list<T: Bits>(values: &[Complex<T>]) -> String {
+    values
+        .iter()
+        .copied()
+        .map(pair)
+        .collect::<Vec<_>>()
+        .join(",")
+}
+
+fn variant(error: Error) -> String {
+    match error {
+        Error::InvalidInput { name, reason } => format!("InvalidInput:{name}:{reason}"),
+        Error::Length {
+            name,
+            expected,
+            found,
+        } => format!("Length:{name}:{expected}:{found}"),
+        Error::Overflow { function } => format!("Overflow:{function}"),
+        Error::Write => "Write".into(),
+        other => format!("{other:?}"),
+    }
+}
+
+fn complex_cases<T: Bits>(writer: &mut impl Write) -> io::Result<()> {
+    let c = |re, im| Complex::new(T::from_f64(re), T::from_f64(im));
+    let suffix = T::SUFFIX;
+    for (a, b) in [
+        (c(1.0, -2.0), c(3.0, 4.0)),
+        (c(-0.0, 0.0), c(0.0, -0.0)),
+        (c(16_777_216.0, -16_777_216.0), c(1.0, -1.0)),
+        (
+            Complex::new(T::NAN, T::from_f64(f64::INFINITY)),
+            c(f64::NEG_INFINITY, 1.0),
+        ),
+        (Complex::new(T::TINY, T::MAX), c(-1.0, 0.0)),
+    ] {
+        writeln!(
+            writer,
+            "Complex.new{suffix}\t{}\t{}\t{}",
+            a.re.bits(),
+            a.im.bits(),
+            pair(a)
+        )?;
+        for (name, result) in [("add", a + b), ("sub", a - b), ("mul", a * b)] {
+            writeln!(
+                writer,
+                "Complex.{name}{suffix}\t{}\t{}\t{}",
+                pair(a),
+                pair(b),
+                pair(result)
+            )?;
+        }
+    }
+    writeln!(writer, "Complex.ZERO{suffix}\t{}", pair(Complex::<T>::ZERO))
+}
+
+fn spiral<T: Bits>(
+    writer: &mut impl Write,
+    x: &[Complex<T>],
+    a: Complex<T>,
+    w: Complex<T>,
+    m: usize,
+    capacity: usize,
+) -> io::Result<()> {
+    let mut out = vec![Complex::ZERO; m];
+    let mut scratch = vec![Complex::ZERO; capacity];
+    let result = match czt_spiral(x, a, w, &mut out, &mut scratch) {
+        Ok(()) => list(&out),
+        Err(error) => variant(error),
+    };
+    writeln!(
+        writer,
+        "czt_spiral{}\t{}\t{}\t{}\t{m}\t{capacity}\t{result}",
+        T::SUFFIX,
+        list(x),
+        pair(a),
+        pair(w)
+    )
+}
+
+// Only fixture inputs are embedded. Results are computed on every invocation.
+type SpiralInput = (&'static [f64], f64, f64, f64, f64, usize);
+const SPIRAL_INPUTS: &[SpiralInput] = &[
+    (&[1.0, 0.0], 1.0, 0.0, 0.75, -0.5, 6),
+    (&[1.0, 0.0], 0.875, 0.25, 1.0, -0.125, 9),
+    (&[1.0, 0.0], 1.125, 0.0, 0.5, 0.8125, 4),
+    (&[1.0, 0.0, -1.0, 0.0], 1.0, 0.0, 0.75, -0.5, 6),
+    (&[1.0, 0.0, -1.0, 0.0], 0.875, 0.25, 1.0, -0.125, 9),
+    (&[1.0, 0.0, -1.0, 0.0], 1.125, 0.0, 0.5, 0.8125, 4),
+    (
+        &[
+            0.0, 0.0, 1.0, -1.0, 2.0, -2.0, 0.0, -3.0, 1.0, -4.0, 2.0, 0.0, 0.0, -1.0, 1.0, -2.0,
+            2.0, -3.0, 0.0, -4.0, 1.0, 0.0, 2.0, -1.0, 0.0, -2.0, 1.0, -3.0, 2.0, -4.0, 0.0, 0.0,
+            1.0, -1.0,
+        ],
+        1.0,
+        0.0,
+        0.75,
+        -0.5,
+        6,
+    ),
+    (
+        &[
+            0.0, 0.0, 1.0, -1.0, 2.0, -2.0, 0.0, -3.0, 1.0, -4.0, 2.0, 0.0, 0.0, -1.0, 1.0, -2.0,
+            2.0, -3.0, 0.0, -4.0, 1.0, 0.0, 2.0, -1.0, 0.0, -2.0, 1.0, -3.0, 2.0, -4.0, 0.0, 0.0,
+            1.0, -1.0,
+        ],
+        0.875,
+        0.25,
+        1.0,
+        -0.125,
+        9,
+    ),
+    (
+        &[
+            0.0, 0.0, 1.0, -1.0, 2.0, -2.0, 0.0, -3.0, 1.0, -4.0, 2.0, 0.0, 0.0, -1.0, 1.0, -2.0,
+            2.0, -3.0, 0.0, -4.0, 1.0, 0.0, 2.0, -1.0, 0.0, -2.0, 1.0, -3.0, 2.0, -4.0, 0.0, 0.0,
+            1.0, -1.0,
+        ],
+        1.125,
+        0.0,
+        0.5,
+        0.8125,
+        4,
+    ),
+    (
+        &[1.59375, 1.71875, 1.59375, -0.5, -0.53125, 1.78125],
+        1.0,
+        0.0,
+        0.75,
+        -0.5,
+        6,
+    ),
+    (
+        &[1.59375, 1.71875, 1.59375, -0.5, -0.53125, 1.78125],
+        0.875,
+        0.25,
+        1.0,
+        -0.125,
+        9,
+    ),
+    (
+        &[1.59375, 1.71875, 1.59375, -0.5, -0.53125, 1.78125],
+        1.125,
+        0.0,
+        0.5,
+        0.8125,
+        4,
+    ),
+    (
+        &[
+            1.59375, 1.71875, 1.59375, -0.5, -0.53125, 1.78125, -0.53125, -1.25, 1.5625, 0.40625,
+            -0.875, -1.28125, -1.6875, 1.15625, 1.59375, -0.75,
+        ],
+        1.0,
+        0.0,
+        0.75,
+        -0.5,
+        6,
+    ),
+    (
+        &[
+            1.59375, 1.71875, 1.59375, -0.5, -0.53125, 1.78125, -0.53125, -1.25, 1.5625, 0.40625,
+            -0.875, -1.28125, -1.6875, 1.15625, 1.59375, -0.75,
+        ],
+        0.875,
+        0.25,
+        1.0,
+        -0.125,
+        9,
+    ),
+    (
+        &[
+            1.59375, 1.71875, 1.59375, -0.5, -0.53125, 1.78125, -0.53125, -1.25, 1.5625, 0.40625,
+            -0.875, -1.28125, -1.6875, 1.15625, 1.59375, -0.75,
+        ],
+        1.125,
+        0.0,
+        0.5,
+        0.8125,
+        4,
+    ),
+    (
+        &[
+            1.59375, 1.71875, 1.59375, -0.5, -0.53125, 1.78125, -0.53125, -1.25, 1.5625, 0.40625,
+            -0.875, -1.28125, -1.6875, 1.15625, 1.59375, -0.75, -1.90625, -1.5, -1.53125, -1.71875,
+            -0.5, -0.09375, -1.78125, 1.6875, 0.59375, 1.5,
+        ],
+        1.0,
+        0.0,
+        0.75,
+        -0.5,
+        6,
+    ),
+    (
+        &[
+            1.59375, 1.71875, 1.59375, -0.5, -0.53125, 1.78125, -0.53125, -1.25, 1.5625, 0.40625,
+            -0.875, -1.28125, -1.6875, 1.15625, 1.59375, -0.75, -1.90625, -1.5, -1.53125, -1.71875,
+            -0.5, -0.09375, -1.78125, 1.6875, 0.59375, 1.5,
+        ],
+        0.875,
+        0.25,
+        1.0,
+        -0.125,
+        9,
+    ),
+    (
+        &[
+            1.59375, 1.71875, 1.59375, -0.5, -0.53125, 1.78125, -0.53125, -1.25, 1.5625, 0.40625,
+            -0.875, -1.28125, -1.6875, 1.15625, 1.59375, -0.75, -1.90625, -1.5, -1.53125, -1.71875,
+            -0.5, -0.09375, -1.78125, 1.6875, 0.59375, 1.5,
+        ],
+        1.125,
+        0.0,
+        0.5,
+        0.8125,
+        4,
+    ),
+];
+
+fn fixture_cases<T: Bits>(writer: &mut impl Write) -> io::Result<()> {
+    for &(parts, ar, ai, wr, wi, m) in SPIRAL_INPUTS {
+        let x: Vec<_> = parts
+            .chunks_exact(2)
+            .filter_map(|p| match p {
+                &[re, im] => Some(Complex::new(T::from_f64(re), T::from_f64(im))),
+                _ => None,
+            })
+            .collect();
+        spiral(
+            writer,
+            &x,
+            Complex::new(T::from_f64(ar), T::from_f64(ai)),
+            Complex::new(T::from_f64(wr), T::from_f64(wi)),
+            m,
+            m,
+        )?;
+    }
+    Ok(())
+}
+
+fn error_cases<T: Bits>(writer: &mut impl Write) -> io::Result<()> {
+    let one = Complex::new(T::ONE, T::ZERO);
+    let zero = Complex::ZERO;
+    spiral(writer, &[], one, one, 3, 4)?;
+    for bad in [
+        zero,
+        Complex::new(T::from_f64(f64::NAN), T::ZERO),
+        Complex::new(T::ZERO, T::from_f64(f64::INFINITY)),
+        Complex::new(T::from_f64(f64::NEG_INFINITY), T::ONE),
+        Complex::new(T::ONE, T::from_f64(f64::NAN)),
+    ] {
+        spiral(writer, &[one], bad, one, 3, 4)?;
+        spiral(writer, &[one], one, bad, 3, 4)?;
+        if bad != zero {
+            spiral(writer, &[bad], one, one, 3, 4)?;
+        }
+    }
+    for capacity in 0..3 {
+        spiral(writer, &[one], one, one, 3, capacity)?;
+    }
+    // Simultaneously invalid inputs exercise the validation order.
+    spiral(writer, &[], zero, zero, 3, 0)?;
+    spiral(writer, &[one], zero, zero, 3, 0)?;
+    Ok(())
+}
+
+fn extreme_cases<T: Bits>(writer: &mut impl Write) -> io::Result<()> {
+    let one = Complex::new(T::ONE, T::ZERO);
+    let huge = Complex::new(T::MAX, T::ZERO);
+    let tiny = Complex::new(T::TINY, T::ZERO);
+    for (x, a, w) in [
+        (vec![one, one], tiny, one),
+        (vec![one, one], one, huge),
+        (vec![huge, huge], one, one),
+        (
+            vec![one, one, one],
+            Complex::new(T::from_f64(1.0 / T::MAX.to_f64()), T::ZERO),
+            one,
+        ),
+        (
+            vec![Complex::ZERO, huge],
+            Complex::new(T::from_f64(0.5), T::ZERO),
+            one,
+        ),
+        (vec![one], tiny, huge),
+        (vec![Complex::ZERO, one], huge, one),
+        (vec![one, one], one, tiny),
+    ] {
+        spiral(writer, &x, a, w, 4, 5)?;
+    }
+    spiral(writer, &[one], one, one, 0, 0)?;
+    spiral(
+        writer,
+        &[one, one],
+        one,
+        Complex::new(T::from_f64(0.5), T::ZERO),
+        3,
+        4,
+    )
+}
+
+fn circle_cases<T: Bits>(writer: &mut impl Write) -> io::Result<()> {
+    let unit = |cycles| {
+        let (sin, cos) = T::from_f64(core::f64::consts::TAU * cycles).sin_cos();
+        Complex::new(cos, sin)
+    };
+    for n in [1_u32, 7, 23, 67] {
+        let x: Vec<_> = (0..n).map(|i| unit(f64::from(i) * 0.17)).collect();
+        for m in [0, 1, 2, 19, 37] {
+            for (start, step) in [(0.0, 0.0), (-0.3, 0.0123), (0.4, -0.37)] {
+                spiral(writer, &x, unit(start), unit(-step), m, m)?;
+            }
+        }
+    }
+    Ok(())
+}
+
+fn impulse_cases<T: Bits>(writer: &mut impl Write) -> io::Result<()> {
+    for n in [5, 11, 29] {
+        for index in [0, 1, n - 1] {
+            let mut x = vec![Complex::ZERO; n];
+            if let Some(value) = x.get_mut(index) {
+                *value = Complex::new(T::ONE, T::ZERO);
+            }
+            for m in [3, 7, 11] {
+                for w in [0.5, 1.0, 1.25] {
+                    spiral(
+                        writer,
+                        &x,
+                        Complex::new(T::ZERO, T::from_f64(2.0)),
+                        Complex::new(T::from_f64(w), T::ZERO),
+                        m,
+                        m,
+                    )?;
+                }
+            }
+        }
+    }
+    Ok(())
+}
+
+fn precision<T: Bits>(writer: &mut impl Write) -> io::Result<()> {
+    complex_cases::<T>(writer)?;
+    fixture_cases::<T>(writer)?;
+    error_cases::<T>(writer)?;
+    extreme_cases::<T>(writer)?;
+    circle_cases::<T>(writer)?;
+    impulse_cases::<T>(writer)
+}
+
+fn table(writer: &mut impl Write) -> io::Result<()> {
+    precision::<f64>(writer)?;
+    precision::<f32>(writer)?;
+    for error in [
+        Error::InvalidInput {
+            name: "x",
+            reason: "must be finite",
+        },
+        Error::InvalidInput {
+            name: "a",
+            reason: "must be finite and nonzero",
+        },
+        Error::InvalidInput {
+            name: "w",
+            reason: "must be finite and nonzero",
+        },
+        Error::Length {
+            name: "x",
+            expected: 1,
+            found: 0,
+        },
+        Error::Length {
+            name: "scratch",
+            expected: 3,
+            found: 2,
+        },
+        Error::Overflow {
+            function: "czt_spiral",
+        },
+        Error::Write,
+    ] {
+        writeln!(writer, "Error\t{}\t{error}", variant(error))?;
+    }
+    Ok(())
+}
+
+fn main() -> io::Result<()> {
+    table(&mut io::stdout().lock())
+}
+
+#[cfg(test)]
+#[path = "blood_table/tests.rs"]
+mod tests;

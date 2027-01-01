@@ -65,3 +65,7 @@ undocumented_unsafe_blocks = "deny"
 unimplemented = "deny"
 unreachable = "deny"
 unwrap_used = "deny"
+
+[[example]]
+name = "blood_table"
+path = "examples/blood_table.rs"
