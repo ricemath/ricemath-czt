@@ -11,3 +11,4 @@ Expanded tests found a test passing NumPy values to complex-only parameters; res
 Updated language coverage for existing f32 variance exports. Plain fixtures and documentation examples now run in the focused runner.
 Generator now writes the forwarding functions and signatures, not just registrations. Checking generated type hints and replay contracts.
 Generated wrappers preserve documentation and runtime-resolvable type hints. Rechecking focused contracts after generation changes.
+Focused tests and type checks pass. Final review checks fresh-clone test behavior, generated output, and all required lints.
