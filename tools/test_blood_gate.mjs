@@ -70,3 +70,21 @@ test('Given cached or incomplete test summaries, the gate refuses them', () => {
     assert.equal(run.status === 0, accepted, summary + run.stderr);
   }
 });
+
+// Check the language mapping and part order without executing any gate step.
+test('Given Blood paths and titles, scope selection and part order include Blood', () => {
+  const run = spawnSync('python3', ['-I', '-c', `
+import pathlib
+import runpy
+scope = runpy.run_path("tools/gate_scope.py")
+assert scope["kept"](["blood/czt/complex.blood"]) == {"blood"}
+assert scope["kept"](["docs/blood.md"]) == {"blood"}
+assert scope["language"]("Blood native package") == "blood"
+parts = sorted(p.name for p in pathlib.Path("tools/gate.d").glob("[0-9][0-9]-*.sh"))
+assert parts.index("50-language-parity.sh") < parts.index("59-blood.sh")
+assert parts.index("59-blood.sh") < parts.index("60-czt-names.sh")
+print("Blood scope and placement: ok")
+`], { cwd: root, encoding: 'utf8', timeout: 5000 });
+  assert.equal(run.status, 0, run.stdout + run.stderr);
+  assert.match(run.stdout, /Blood scope and placement: ok/);
+});

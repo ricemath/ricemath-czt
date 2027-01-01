@@ -38,7 +38,7 @@ MATH = [
     "erf",
     "erfc",
 ]
-CALL = re.compile(r"\b(?:std\.[\w.]*\.|\.)(" + "|".join(MATH) + r")\b\s*\(")
+CALL = re.compile(r"(?:\bstd\.[\w.]*\.|\.)(" + "|".join(MATH) + r")\b\s*\(")
 QUALIFIED = re.compile(r"\bstd\.(?:math|num|f64|f32)\.(" + "|".join(MATH) + r")\b")
 
 
@@ -120,6 +120,8 @@ def self_test() -> int:
         ("blood/czt/package.blood", '"0.1.0"', '"0.2.0"'),
         ("blood/czt/package.blood", "caps: [] }", "caps: [], deps: [] }"),
         ("blood/check/package.blood", "caps:", "ffi: [], caps:"),
+        ("blood/czt/package.blood", "caps: [] }", "caps: [], test_deps: [] }"),
+        ("blood/czt/package.blood", "caps: [] }", "caps: [], ffi: [] }"),
         ("blood/workspace.blood", ', toolchain: "0.0.25"', ""),
         (
             "blood/czt/complex.blood",
@@ -142,6 +144,14 @@ def self_test() -> int:
             "namespace ricemath_czt",
             "namespace ricemath_czt\nlet a = std.math.hypot(1.0, 2.0)",
         ),
+    ]
+    mutations += [
+        (
+            "blood/czt/complex.blood",
+            "namespace ricemath_czt",
+            f"namespace ricemath_czt\nlet a = (x).{function}()",
+        )
+        for function in MATH
     ]
     for name, old, new in mutations:
         with tempfile.TemporaryDirectory() as tmp:
