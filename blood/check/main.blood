@@ -35,10 +35,12 @@ priv fn f64_text(v: f64) -> str { hex(v.to_bits(), 16) }
 priv fn f32_text(v: f32) -> str { hex(v.to_bits().to_u64(), 8) }
 
 priv fn read_f64(text: str) -> f64 fails { std.Malformed } {
+    if text.len() != 16 { fail std.Malformed { at: 0 } }
     f64.from_bits(parse_hex(text)?)
 }
 
 priv fn read_f32(text: str) -> f32 fails { std.Malformed } {
+    if text.len() != 8 { fail std.Malformed { at: 0 } }
     f32.from_bits(parse_hex(text)?.to_u32())
 }
 
@@ -165,7 +167,7 @@ priv fn spiral_text_f32(f: [str]) -> str fails { std.Malformed, std.Overflow } {
     text
 }
 
-/// Result text of one line, or an empty problem when the function is unknown.
+/// Result text of a well-formed line. Unknown functions or field counts fail.
 priv fn compute(f: [str]) -> str fails { std.Malformed, std.Overflow } {
     let name = f[0]
     if name == "Complex.new" && f.len() == 4 {
@@ -201,7 +203,7 @@ priv fn compute(f: [str]) -> str fails { std.Malformed, std.Overflow } {
         if variant_text(error) != f[1] { return "variant text differs" }
         return ricemath_czt.Error.message(error)
     }
-    "unknown function or field count"
+    fail std.Malformed { at: 0 }
 }
 
 /// Number of table lines each ported function must have. Zero means unknown.

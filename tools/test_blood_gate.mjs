@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { spawnSync } from 'node:child_process';
-import { mkdtempSync, readFileSync, symlinkSync } from 'node:fs';
+import { mkdtempSync, readFileSync, readdirSync, symlinkSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import test from 'node:test';
@@ -30,7 +30,13 @@ test('Given Blood sources, the gate counts declarations without external grep', 
     cwd: root, encoding: 'utf8', timeout: 5000,
   });
   assert.equal(run.status, 0, run.stderr);
-  assert.equal(Number(run.stdout), 18);
+  const folder = new URL('blood/', root);
+  const expected = readdirSync(folder, { recursive: true }).filter(name =>
+    name.endsWith('.blood') && !name.split('/').includes('.blood'),
+  ).reduce((total, name) => total + readFileSync(new URL(name, folder), 'utf8')
+    .split('\n').filter(line => line.trimStart().startsWith('test "')).length, 0);
+  assert.ok(expected > 0);
+  assert.equal(Number(run.stdout), expected);
 });
 
 // Inspect source constraints in isolated copies; the checker starts no Blood process.

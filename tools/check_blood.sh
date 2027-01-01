@@ -53,6 +53,7 @@ variants = {
     "duplicated": lines[: index + 1] + lines[index:],
     "changed": lines[:index] + ["\t".join(fields[:-1] + [flipped])] + lines[index + 1 :],
     "unknown": ["Unknown\t0"] + lines,
+    "malformed": lines[:index] + ["Complex.add\tunknown function or field count"] + lines[index + 1 :],
     "absent": [line for line in lines if not line.startswith("Complex.add\t")],
 }
 for name, rows in variants.items():
