@@ -200,3 +200,71 @@ test "fast versus direct Rust length edges f32" {
         }
     }
 }
+
+priv fn batch_rejected(x: [Complex], n: u64, start: f64, step: f64, m: u64, capacity: u64) -> Error {
+    let sentinel = Complex.new(7.0, -2.0)
+    let out = [sentinel; 4]
+    let scratch = [ZERO; 64]
+    let error = loop {
+        czt_batch(x, n, start, step, mut out[0..m], mut scratch[0..capacity]) catch { Error.InvalidInput { name, reason } => break Error.InvalidInput { name, reason },
+            Error.Length { name, expected, found } => break Error.Length { name, expected, found },
+            Error.Overflow { function } => break Error.Overflow { function },
+            Error.Write => break Error.Write }
+        break Error.Write
+    }
+    if error != Error.Overflow { function: "czt_batch" } { for value in out { assert value == sentinel } }
+    error
+}
+
+test "batch errors exact fields order and overflow f64" {
+    let one = Complex.new(1.0, 0.0)
+    let nan: f64 = 0.0 / 0.0
+    let empty: [Complex; 0] = []
+    assert batch_rejected(empty, 0, nan, nan, 3, 0) == Error.InvalidInput { name: "n", reason: "must be positive" }
+    assert batch_rejected(empty, 2, nan, nan, 3, 0) == Error.Length { name: "x", expected: 2, found: 0 }
+    assert batch_rejected([one, one], 1, nan, nan, 3, 0) == Error.Length { name: "out", expected: 2, found: 3 }
+    assert batch_rejected([Complex.new(nan, 0.0)], 1, nan, nan, 1, 0) == Error.InvalidInput { name: "x", reason: "must be finite" }
+    assert batch_rejected([one], 1, nan, nan, 1, 0) == Error.InvalidInput { name: "start", reason: "must be from -1 to 1 cycles for each sample" }
+    assert batch_rejected([one], 1, 0.0, nan, 1, 0) == Error.InvalidInput { name: "step", reason: "must be from -1 to 1 cycles for each sample" }
+    assert batch_rejected([one, one], 2, 0.0, 0.5, 2, 0) == Error.Length { name: "scratch", expected: 12, found: 0 }
+    let huge = Complex.new(f64.from_bits(0x7fefffffffffffffu64), 0.0)
+    assert batch_rejected([huge, huge], 2, 0.0, 0.0, 2, 64) == Error.Overflow { function: "czt_batch" }
+    let out = [ZERO; 2]
+    let scratch = [ZERO; 12]
+    czt_batch([one, one], 2, 0.0, 0.5, mut out, mut scratch)?
+    assert (out[0].re - 2.0).abs() < 0.00001
+}
+
+priv fn batch_rejected_f32(x: [Complex_f32], n: u64, start: f32, step: f32, m: u64, capacity: u64) -> Error {
+    let sentinel = Complex_f32.new_f32(7.0, -2.0)
+    let out = [sentinel; 4]
+    let scratch = [ZERO_f32; 64]
+    let error = loop {
+        czt_batch_f32(x, n, start, step, mut out[0..m], mut scratch[0..capacity]) catch { Error.InvalidInput { name, reason } => break Error.InvalidInput { name, reason },
+            Error.Length { name, expected, found } => break Error.Length { name, expected, found },
+            Error.Overflow { function } => break Error.Overflow { function },
+            Error.Write => break Error.Write }
+        break Error.Write
+    }
+    if error != Error.Overflow { function: "czt_batch" } { for value in out { assert value == sentinel } }
+    error
+}
+
+test "batch errors exact fields order and overflow f32" {
+    let one = Complex_f32.new_f32(1.0, 0.0)
+    let nan: f32 = 0.0 / 0.0
+    let empty: [Complex_f32; 0] = []
+    assert batch_rejected_f32(empty, 0, nan, nan, 3, 0) == Error.InvalidInput { name: "n", reason: "must be positive" }
+    assert batch_rejected_f32(empty, 2, nan, nan, 3, 0) == Error.Length { name: "x", expected: 2, found: 0 }
+    assert batch_rejected_f32([one, one], 1, nan, nan, 3, 0) == Error.Length { name: "out", expected: 2, found: 3 }
+    assert batch_rejected_f32([Complex_f32.new_f32(nan, 0.0)], 1, nan, nan, 1, 0) == Error.InvalidInput { name: "x", reason: "must be finite" }
+    assert batch_rejected_f32([one], 1, nan, nan, 1, 0) == Error.InvalidInput { name: "start", reason: "must be from -1 to 1 cycles for each sample" }
+    assert batch_rejected_f32([one], 1, 0.0, nan, 1, 0) == Error.InvalidInput { name: "step", reason: "must be from -1 to 1 cycles for each sample" }
+    assert batch_rejected_f32([one, one], 2, 0.0, 0.5, 2, 0) == Error.Length { name: "scratch", expected: 12, found: 0 }
+    let huge = Complex_f32.new_f32(f32.from_bits(0x7f7fffffu32), 0.0)
+    assert batch_rejected_f32([huge, huge], 2, 0.0, 0.0, 2, 64) == Error.Overflow { function: "czt_batch" }
+    let out = [ZERO_f32; 2]
+    let scratch = [ZERO_f32; 12]
+    czt_batch_f32([one, one], 2, 0.0, 0.5, mut out, mut scratch)?
+    assert (out[0].re - 2.0).abs() < 0.00001
+}

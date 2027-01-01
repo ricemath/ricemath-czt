@@ -395,7 +395,9 @@ fn precision<T: Bits>(w: &mut impl Write) -> io::Result<()> {
             (2, 2, 0.0, 0.5, 0),
             (2, 0, 0.0, 0.5, 0),
         ] {
-            if name == "frft_inverse" && !shapes.insert((n, m, capacity)) { continue; }
+            if name == "frft_inverse" && !shapes.insert((n, m, capacity)) {
+                continue;
+            }
             band(
                 w,
                 name,

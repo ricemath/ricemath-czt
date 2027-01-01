@@ -64,6 +64,7 @@ fn rust_table_encoding() {
             }
             let width = if name.ends_with("_f32")
                 || name == "sincosf"
+                || name == "roundf"
                 || (name == "rem_pio2f" && index == 1)
                 || (single_result && index == last)
             {
@@ -240,7 +241,8 @@ fn all_ten_math_functions_have_fixed_sequence_coverage() {
             .filter(|line| line.starts_with(&format!("{name}\t")))
             .collect();
         assert!(rows.len() >= 2000, "{name}: {} rows", rows.len());
-        if name == "sincos" || name == "sincosf" {
+        if name == "sincos" || name == "sincosf"
+                || name == "roundf" {
             for row in rows {
                 let f: Vec<_> = row.split('\t').collect();
                 let got = f[2].split(',').collect::<Vec<_>>();
@@ -255,6 +257,63 @@ fn all_ten_math_functions_have_fixed_sequence_coverage() {
                     assert_eq!(f[2], format!("{:08x},{:08x}", s.to_bits(), c.to_bits()));
                 }
             }
+        }
+    }
+}
+
+#[test]
+fn fast_and_dependency_fixture_inputs_are_complete() {
+    let fixtures = include_str!("../../tests/fixtures/values.tsv");
+    let mut output = Vec::new();
+    table(&mut output).unwrap();
+    let text = String::from_utf8(output).unwrap();
+    for suffix in ["", "_f32"] {
+        for name in [
+            "czt",
+            "czt_batch",
+            "zoom_fft",
+            "band_frequencies",
+            "frft",
+            "frft_inverse",
+            "dtft_band",
+            "dtft_band_real",
+        ] {
+            assert!(
+                text.lines()
+                    .filter(|l| l.starts_with(&format!("{name}{suffix}\t")))
+                    .count()
+                    >= 3,
+                "{name}{suffix}"
+            );
+        }
+    }
+    for line in fixtures.lines() {
+        let f: Vec<_> = line.split('\t').collect();
+        if f[0] != "czt" {
+            continue;
+        }
+        let args: Vec<_> = f[1].split(';').collect();
+        let start: f64 = args[0].parse().unwrap();
+        let step: f64 = args[1].parse().unwrap();
+        let m: usize = args[2].parse().unwrap();
+        let values: Vec<f64> = args[3].split(',').map(|v| v.parse().unwrap()).collect();
+        assert!(
+            DIRECT_INPUTS
+                .iter()
+                .any(|&(p, a, b, len)| p == values && a == start && b == step && len == m)
+        );
+    }
+    for path in ["fast", "zoom", "band"] {
+        let source = std::fs::read_to_string(format!("blood/czt/{path}.blood")).unwrap();
+        let checker = include_str!("../../blood/check/main.blood");
+        for line in source.lines().filter(|l| l.starts_with("pub fn ")) {
+            let name = line
+                .strip_prefix("pub fn ")
+                .unwrap()
+                .split('(')
+                .next()
+                .unwrap();
+            assert!(checker.contains(&format!("\"{name}\"")), "{name}");
         }
     }
 }
