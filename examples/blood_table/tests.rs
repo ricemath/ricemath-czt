@@ -33,7 +33,7 @@ fn rust_table_encoding() {
             if index == last && field.contains(':') {
                 continue;
             }
-            let width = if name.ends_with("_f32")
+            let width = if name.ends_with("_f32") || name == "sincosf"
                 || (name == "rem_pio2f" && index == 1)
                 || (single_result && index == last)
             {

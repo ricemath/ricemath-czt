@@ -18,6 +18,8 @@ mod k_sin;
 mod k_sinf;
 #[path = "blood_table/reduction.rs"]
 mod reduction;
+#[path = "blood_table/sincos.rs"]
+mod sincos;
 #[path = "blood_kernels/rem_pio2.rs"]
 mod rem_pio2;
 #[path = "blood_kernels/rem_pio2_large.rs"]
@@ -413,6 +415,7 @@ fn precision<T: Bits>(writer: &mut impl Write) -> io::Result<()> {
 
 fn table(writer: &mut impl Write) -> io::Result<()> {
     kernel_cases(writer)?;
+    sincos::cases(writer)?;
     reduction::reduction_cases(writer)?;
     precision::<f64>(writer)?;
     precision::<f32>(writer)?;

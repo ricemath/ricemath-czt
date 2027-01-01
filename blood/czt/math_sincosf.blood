@@ -1,18 +1,18 @@
 // origin: FreeBSD /usr/src/lib/msun/src/s_sinf.c
-// 
+//
 // Conversion to float by Ian Lance Taylor, Cygnus Support, ian@cygnus.com.
 // Optimized by Bruce D. Evans.
-// 
-// 
+//
+//
 // ====================================================
 // Copyright (C) 1993 by Sun Microsystems, Inc. All rights reserved.
-// 
+//
 // Developed at SunPro, a Sun Microsystems, Inc. business.
 // Permission to use, copy, modify, and distribute this
 // software is freely granted, provided that this notice
 // is preserved.
 // ====================================================
-// 
+//
 //
 
 // Ported from locked libm 0.2.16; evaluation order is preserved.
@@ -113,6 +113,6 @@ priv fn sincosf(x: f32) -> (f32, f32) {
         0 => (s, c),
         1 => (c, -s),
         2 => (-s, -c),
-        3 => (-c, s),
-        #[cfg(debug_assertions)]
-        _ => unreachable!(),
+        _ => (-c, s)
+    }
+}
