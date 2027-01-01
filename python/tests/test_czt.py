@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import asyncio
 import doctest
 import inspect
 import math
@@ -73,6 +74,30 @@ class Coverage(unittest.TestCase):
 
     def test_docstring_examples(self) -> None:
         self.assertEqual(doctest.testmod(pyrmathczt).failed, 0)
+
+    def test_all_readme_blocks(self) -> None:
+        """Given the README blocks, run the exact source and compare each output."""
+        text = (ROOT / "python/README.md").read_text(encoding="utf-8")
+        blocks = re.findall(r"^```python\n(.*?)^```", text, re.MULTILINE | re.DOTALL)
+        self.assertEqual(len(blocks), 3)
+        expected = [
+            re.findall(r"^```text\n(.*?)^```", text, re.MULTILINE | re.DOTALL)[0].strip(),
+            "InvalidInput step must be from -1 to 1 cycles for each sample",
+            "2.000 +- 0.707",
+        ]
+        for index, (source, output) in enumerate(zip(blocks, expected, strict=True)):
+            with self.subTest(block=index):
+                self.assertEqual(asyncio.run(self.run_block(source)), output)
+
+    async def run_block(self, source: str) -> str:
+        prefix = f"import sys; sys.path.insert(0, {str(ROOT / 'python')!r}); import pyrmathczt\n"
+        process = await asyncio.create_subprocess_exec(
+            sys.executable, "-I", "-c", prefix + source,
+            stdout=asyncio.subprocess.PIPE, stderr=asyncio.subprocess.PIPE,
+        )
+        stdout, stderr = await asyncio.wait_for(process.communicate(), timeout=10)
+        self.assertEqual(process.returncode, 0, stderr.decode())
+        return stdout.decode().strip()
 
 
 class Fixtures(unittest.TestCase):
