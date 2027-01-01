@@ -65,13 +65,11 @@ class NumberForms(unittest.TestCase):
     def test_numpy_selects_native_f32(self) -> None:
         import numpy as np
         for name, args in _examples().items():
-            if not any(isinstance(value, float) for value in args):
+            signature = inspect.signature(getattr(czt, name))
+            if not any(p.annotation == "Real" for p in signature.parameters.values()):
                 continue
             converted = [np.float32(value) if isinstance(value, float) else value for value in args]
-            if name == "band_frequencies":
-                capture = "_precision"
-            else:
-                capture = "_call"
+            capture = "_precision" if name == "band_frequencies" else "_call"
             original = getattr(czt, capture)
             with self.subTest(name=name), patch.object(czt, capture, wraps=original) as called:
                 narrow = getattr(czt, name)(*converted)
@@ -88,6 +86,9 @@ class NumberForms(unittest.TestCase):
         self.assertEqual(list(inspect.signature(czt.czt).parameters),
                          ["x", "start", "step", "m", "precision", "std_dev"])
         self.assertTrue(math.isfinite(czt.band_frequencies(0.0, 1.0, True, 2)[1]))
+
+    def test_import_does_not_load_numpy(self) -> None:
+        self.assertNotIn("numpy", sys.modules)
 
     def test_ratio_and_integer(self) -> None:
         for name, args in (("czt", ([1, 1], 0, Fraction(1, 2), 2)),

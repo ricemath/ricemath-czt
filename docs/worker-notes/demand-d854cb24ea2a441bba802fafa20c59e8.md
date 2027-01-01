@@ -7,3 +7,4 @@ Added table-generated registrations and shared dispatch. mw-test treats Python p
 C library built offline. Added focused Rust runner for Python tests; checking dispatch and lint failures.
 Focused runner caught a ratio sample-buffer mismatch in zoom_fft; kept sample buffers f64 and ratio scalars exact.
 Initial contracts pass. Added per-function f32, ratio and integer coverage, NumPy dispatch checks, and Number types documentation.
+Expanded tests found a test passing NumPy values to complex-only parameters; restricted scalar inference checks to real scalar signatures.

@@ -4,6 +4,12 @@ use std::process::Command;
 
 #[test]
 fn number_forms_and_existing_python_contracts() {
+    if !std::path::Path::new(env!("CARGO_MANIFEST_DIR"))
+        .join("python/tests/test_number_forms.py")
+        .is_file()
+    {
+        return; // The published Rust package does not contain the Python package.
+    }
     for path in [
         "python/tests/test_number_forms.py",
         "python/tests/test_czt.py",
