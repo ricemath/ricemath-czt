@@ -1,0 +1,1 @@
+Plan: read AGENTS.md, blood/README.md, PERFORMANCE.md; check blood compiler and git tags; write blood/ANNOUNCEMENT.md with status line, venues, texts, truth list; add CHANGELOG.d line if AGENTS.md asks.
