@@ -1403,8 +1403,10 @@ package body Czt_Transform_Tests is
       procedure Variance_Row (Row : Field_Vectors.Vector; Name : String) is
          Args    : constant Field_Vectors.Vector :=
            Split (Field (Row, 2), ';');
-         Start   : constant Real := Help.From_F64 (Number (Field_Of (Args, 1)));
-         Step    : constant Real := Help.From_F64 (Number (Field_Of (Args, 2)));
+         Start   : constant Real :=
+           Help.From_F64 (Number (Field_Of (Args, 1)));
+         Step    : constant Real :=
+           Help.From_F64 (Number (Field_Of (Args, 2)));
          M       : constant Natural := Natural'Value (Field_Of (Args, 3));
          X       : constant Complex_Array := Signal_Of (Field_Of (Args, 4));
          Sigma   : constant Complex_Array := Signal_Of (Field_Of (Args, 5));
