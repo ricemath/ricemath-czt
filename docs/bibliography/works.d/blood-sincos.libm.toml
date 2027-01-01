@@ -1,6 +1,6 @@
 [libm]
 kind = "code"
-authors = ["The Rust Project Contributors"]
+authors = ["Jorge Aparicio"]
 title = "libm 0.2.16"
-year = 2026
-checked = "Locked offline source and MIT licence; sincos.rs and sincosf.rs read."
+year = 2018
+checked = "Copyright year from the MIT notice; locked offline source and licence; sincos.rs and sincosf.rs read."
