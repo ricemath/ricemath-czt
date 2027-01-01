@@ -528,6 +528,18 @@ priv fn dtft_band_real_text_f32(f: [str]) -> str fails { std.Malformed, std.Over
 /// Result text of a well-formed line. Unknown functions or field counts fail.
 priv fn compute(f: [str]) -> str fails { std.Malformed, std.Overflow } {
     let name = f[0]
+    if name == "czt_u" && f.len() == 9 { return czt_u_text(f)? }
+    if name == "frft_u" && f.len() == 8 { return frft_u_text(f)? }
+    if name == "dtft_band_u" && f.len() == 9 { return dtft_band_u_text(f)? }
+    if name == "dtft_band_u_real" && f.len() == 9 { return dtft_band_u_real_text(f)? }
+    if name == "zoom_fft_u" && f.len() == 11 { return zoom_fft_u_text(f)? }
+    if name == "amplitude_phase_u" && f.len() == 4 { return amplitude_u_text(f)? }
+    if name == "czt_u_f32" && f.len() == 9 { return czt_u_text_f32(f)? }
+    if name == "frft_u_f32" && f.len() == 8 { return frft_u_text_f32(f)? }
+    if name == "dtft_band_u_f32" && f.len() == 9 { return dtft_band_u_text_f32(f)? }
+    if name == "dtft_band_u_real_f32" && f.len() == 9 { return dtft_band_u_real_text_f32(f)? }
+    if name == "zoom_fft_u_f32" && f.len() == 11 { return zoom_fft_u_text_f32(f)? }
+    if name == "amplitude_phase_u_f32" && f.len() == 4 { return amplitude_u_text_f32(f)? }
     if name == "zoom_fft_f32" && f.len() == 9 { return zoom_text_f32(f)? }
     if name == "band_frequencies_f32" && f.len() == 6 { return frequencies_text_f32(f)? }
     if name == "frft_f32" && f.len() == 6 { return frft_text_f32(f)? }
@@ -652,9 +664,10 @@ priv fn expected(name: str) -> u64 {
     0
 }
 
-priv fn names() -> [str; 44] {
+priv fn names() -> [str; 56] {
     ["Complex.new", "Complex.add", "Complex.sub", "Complex.mul", "Complex.ZERO",
      "Complex.new_f32", "Complex.add_f32", "Complex.sub_f32", "Complex.mul_f32",
+     "czt_u", "frft_u", "dtft_band_u", "dtft_band_u_real", "zoom_fft_u", "amplitude_phase_u", "czt_u_f32", "frft_u_f32", "dtft_band_u_f32", "dtft_band_u_real_f32", "zoom_fft_u_f32", "amplitude_phase_u_f32",
      "Complex.ZERO_f32", "czt_spiral", "czt_spiral_f32", "Error", "k_cos", "k_cosf", "k_sin", "k_sinf", "hypot",
      "rem_pio2", "rem_pio2f", "rem_pio2_large", "sincos", "sincosf", "czt_direct", "czt_direct_f32", "round", "roundf", "czt_scratch_len", "czt", "czt_f32", "czt_batch", "czt_batch_f32", "frft", "frft_inverse", "dtft_band", "dtft_band_real", "zoom_fft", "band_frequencies", "frft_f32", "frft_inverse_f32", "dtft_band_f32", "dtft_band_real_f32", "zoom_fft_f32", "band_frequencies_f32"]
 }

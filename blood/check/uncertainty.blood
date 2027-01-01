@@ -1,0 +1,253 @@
+namespace check
+
+priv fn variance_text(values: [ricemath_czt.Variance]) -> str {
+    let parts: Vec<str> = Vec.new()
+    for v in values { parts.push("${f64_text(v.re)},${f64_text(v.im)},${f64_text(v.cov)}") }
+    std.text.join(parts, ",")
+}
+
+priv fn amplitude_u_text(f: [str]) -> str fails { std.Malformed } {
+    let value = read_pair(f[1])?
+    let p = f[2].split(",")
+    if p.len() != 3 { fail std.Malformed { at: 0 } }
+    let variance = ricemath_czt.Variance { re: read_f64(p[0])?, im: read_f64(p[1])?, cov: read_f64(p[2])? }
+    try {
+        let result = ricemath_czt.amplitude_phase_u(value, variance)?
+        "${f64_text(result.0)},${f64_text(result.1)}"
+    } catch { ricemath_czt.Error.InvalidInput { name, reason } => variant_text(ricemath_czt.Error.InvalidInput { name, reason }),
+        ricemath_czt.Error.Length { name, expected, found } => variant_text(ricemath_czt.Error.Length { name, expected, found }),
+        ricemath_czt.Error.Overflow { function } => variant_text(ricemath_czt.Error.Overflow { function }),
+        ricemath_czt.Error.Write => variant_text(ricemath_czt.Error.Write) }
+}
+
+priv fn czt_u_text(f: [str]) -> str fails { std.Malformed, std.Overflow } {
+    let x = read_list(f[1])?
+    let std_dev = read_list(f[2])?
+    let start = read_f64(f[3])?
+    let step = read_f64(f[4])?
+    let m = std.num.parse_u64(f[5])?
+    let vlen = std.num.parse_u64(f[6])?
+    let capacity = std.num.parse_u64(f[7])?
+    let out = Vec.filled(m, ricemath_czt.ZERO)
+    let variance = Vec.filled(vlen, ricemath_czt.Variance {})
+    let scratch = Vec.filled(capacity, ricemath_czt.ZERO)
+    
+    try {
+        ricemath_czt.czt_u(x, std_dev, start, step, mut out, mut variance, mut scratch)?
+        "${list_text(out)};${variance_text(variance)}"
+    } catch { ricemath_czt.Error.InvalidInput { name, reason } => variant_text(ricemath_czt.Error.InvalidInput { name, reason }),
+        ricemath_czt.Error.Length { name, expected, found } => variant_text(ricemath_czt.Error.Length { name, expected, found }),
+        ricemath_czt.Error.Overflow { function } => variant_text(ricemath_czt.Error.Overflow { function }),
+        ricemath_czt.Error.Write => variant_text(ricemath_czt.Error.Write) }
+}
+
+priv fn frft_u_text(f: [str]) -> str fails { std.Malformed, std.Overflow } {
+    let x = read_list(f[1])?
+    let std_dev = read_list(f[2])?
+    let alpha = read_f64(f[3])?
+    let m = std.num.parse_u64(f[4])?
+    let vlen = std.num.parse_u64(f[5])?
+    let capacity = std.num.parse_u64(f[6])?
+    let out = Vec.filled(m, ricemath_czt.ZERO)
+    let variance = Vec.filled(vlen, ricemath_czt.Variance {})
+    let scratch = Vec.filled(capacity, ricemath_czt.ZERO)
+    
+    try {
+        ricemath_czt.frft_u(x, std_dev, alpha, mut out, mut variance, mut scratch)?
+        "${list_text(out)};${variance_text(variance)}"
+    } catch { ricemath_czt.Error.InvalidInput { name, reason } => variant_text(ricemath_czt.Error.InvalidInput { name, reason }),
+        ricemath_czt.Error.Length { name, expected, found } => variant_text(ricemath_czt.Error.Length { name, expected, found }),
+        ricemath_czt.Error.Overflow { function } => variant_text(ricemath_czt.Error.Overflow { function }),
+        ricemath_czt.Error.Write => variant_text(ricemath_czt.Error.Write) }
+}
+
+priv fn dtft_band_u_text(f: [str]) -> str fails { std.Malformed, std.Overflow } {
+    let x = read_list(f[1])?
+    let std_dev = read_list(f[2])?
+    let start = read_f64(f[3])?
+    let step = read_f64(f[4])?
+    let m = std.num.parse_u64(f[5])?
+    let vlen = std.num.parse_u64(f[6])?
+    let capacity = std.num.parse_u64(f[7])?
+    let out = Vec.filled(m, ricemath_czt.ZERO)
+    let variance = Vec.filled(vlen, ricemath_czt.Variance {})
+    let scratch = Vec.filled(capacity, ricemath_czt.ZERO)
+    
+    try {
+        ricemath_czt.dtft_band_u(x, std_dev, start, step, mut out, mut variance, mut scratch)?
+        "${list_text(out)};${variance_text(variance)}"
+    } catch { ricemath_czt.Error.InvalidInput { name, reason } => variant_text(ricemath_czt.Error.InvalidInput { name, reason }),
+        ricemath_czt.Error.Length { name, expected, found } => variant_text(ricemath_czt.Error.Length { name, expected, found }),
+        ricemath_czt.Error.Overflow { function } => variant_text(ricemath_czt.Error.Overflow { function }),
+        ricemath_czt.Error.Write => variant_text(ricemath_czt.Error.Write) }
+}
+
+priv fn dtft_band_u_real_text(f: [str]) -> str fails { std.Malformed, std.Overflow } {
+    let x = read_reals(f[1])?
+    let std_dev = read_reals(f[2])?
+    let start = read_f64(f[3])?
+    let step = read_f64(f[4])?
+    let m = std.num.parse_u64(f[5])?
+    let vlen = std.num.parse_u64(f[6])?
+    let capacity = std.num.parse_u64(f[7])?
+    let out = Vec.filled(m, ricemath_czt.ZERO)
+    let variance = Vec.filled(vlen, ricemath_czt.Variance {})
+    let scratch = Vec.filled(capacity, ricemath_czt.ZERO)
+    
+    try {
+        ricemath_czt.dtft_band_u_real(x, std_dev, start, step, mut out, mut variance, mut scratch)?
+        "${list_text(out)};${variance_text(variance)}"
+    } catch { ricemath_czt.Error.InvalidInput { name, reason } => variant_text(ricemath_czt.Error.InvalidInput { name, reason }),
+        ricemath_czt.Error.Length { name, expected, found } => variant_text(ricemath_czt.Error.Length { name, expected, found }),
+        ricemath_czt.Error.Overflow { function } => variant_text(ricemath_czt.Error.Overflow { function }),
+        ricemath_czt.Error.Write => variant_text(ricemath_czt.Error.Write) }
+}
+
+priv fn zoom_fft_u_text(f: [str]) -> str fails { std.Malformed, std.Overflow } {
+    let x = read_reals(f[1])?
+    let std_dev = read_reals(f[2])?
+    let start = read_f64(f[3])?
+    let step = read_f64(f[4])?
+    let rate = read_f64(f[5])?
+    let include = read_bool(f[6])?
+    let m = std.num.parse_u64(f[7])?
+    let vlen = std.num.parse_u64(f[8])?
+    let capacity = std.num.parse_u64(f[9])?
+    let out = Vec.filled(m, ricemath_czt.ZERO)
+    let variance = Vec.filled(vlen, ricemath_czt.Variance {})
+    let scratch = Vec.filled(capacity, ricemath_czt.ZERO)
+    let output = (out[0..m], variance[0..vlen])
+    try {
+        ricemath_czt.zoom_fft_u(x, std_dev, start, step, rate, include, mut output, mut scratch)?
+        "${list_text(output.0)};${variance_text(output.1)}"
+    } catch { ricemath_czt.Error.InvalidInput { name, reason } => variant_text(ricemath_czt.Error.InvalidInput { name, reason }),
+        ricemath_czt.Error.Length { name, expected, found } => variant_text(ricemath_czt.Error.Length { name, expected, found }),
+        ricemath_czt.Error.Overflow { function } => variant_text(ricemath_czt.Error.Overflow { function }),
+        ricemath_czt.Error.Write => variant_text(ricemath_czt.Error.Write) }
+}
+
+priv fn variance_text_f32(values: [ricemath_czt.Variance_f32]) -> str {
+    let parts: Vec<str> = Vec.new()
+    for v in values { parts.push("${f32_text(v.re)},${f32_text(v.im)},${f32_text(v.cov)}") }
+    std.text.join(parts, ",")
+}
+
+priv fn amplitude_u_text_f32(f: [str]) -> str fails { std.Malformed } {
+    let value = read_pair_f32(f[1])?
+    let p = f[2].split(",")
+    if p.len() != 3 { fail std.Malformed { at: 0 } }
+    let variance = ricemath_czt.Variance_f32 { re: read_f32(p[0])?, im: read_f32(p[1])?, cov: read_f32(p[2])? }
+    try {
+        let result = ricemath_czt.amplitude_phase_u_f32(value, variance)?
+        "${f32_text(result.0)},${f32_text(result.1)}"
+    } catch { ricemath_czt.Error.InvalidInput { name, reason } => variant_text(ricemath_czt.Error.InvalidInput { name, reason }),
+        ricemath_czt.Error.Length { name, expected, found } => variant_text(ricemath_czt.Error.Length { name, expected, found }),
+        ricemath_czt.Error.Overflow { function } => variant_text(ricemath_czt.Error.Overflow { function }),
+        ricemath_czt.Error.Write => variant_text(ricemath_czt.Error.Write) }
+}
+
+priv fn czt_u_text_f32(f: [str]) -> str fails { std.Malformed, std.Overflow } {
+    let x = read_list_f32(f[1])?
+    let std_dev = read_list_f32(f[2])?
+    let start = read_f32(f[3])?
+    let step = read_f32(f[4])?
+    let m = std.num.parse_u64(f[5])?
+    let vlen = std.num.parse_u64(f[6])?
+    let capacity = std.num.parse_u64(f[7])?
+    let out = Vec.filled(m, ricemath_czt.ZERO_f32)
+    let variance = Vec.filled(vlen, ricemath_czt.Variance_f32 {})
+    let scratch = Vec.filled(capacity, ricemath_czt.ZERO_f32)
+    
+    try {
+        ricemath_czt.czt_u_f32(x, std_dev, start, step, mut out, mut variance, mut scratch)?
+        "${list_text_f32(out)};${variance_text_f32(variance)}"
+    } catch { ricemath_czt.Error.InvalidInput { name, reason } => variant_text(ricemath_czt.Error.InvalidInput { name, reason }),
+        ricemath_czt.Error.Length { name, expected, found } => variant_text(ricemath_czt.Error.Length { name, expected, found }),
+        ricemath_czt.Error.Overflow { function } => variant_text(ricemath_czt.Error.Overflow { function }),
+        ricemath_czt.Error.Write => variant_text(ricemath_czt.Error.Write) }
+}
+
+priv fn frft_u_text_f32(f: [str]) -> str fails { std.Malformed, std.Overflow } {
+    let x = read_list_f32(f[1])?
+    let std_dev = read_list_f32(f[2])?
+    let alpha = read_f32(f[3])?
+    let m = std.num.parse_u64(f[4])?
+    let vlen = std.num.parse_u64(f[5])?
+    let capacity = std.num.parse_u64(f[6])?
+    let out = Vec.filled(m, ricemath_czt.ZERO_f32)
+    let variance = Vec.filled(vlen, ricemath_czt.Variance_f32 {})
+    let scratch = Vec.filled(capacity, ricemath_czt.ZERO_f32)
+    
+    try {
+        ricemath_czt.frft_u_f32(x, std_dev, alpha, mut out, mut variance, mut scratch)?
+        "${list_text_f32(out)};${variance_text_f32(variance)}"
+    } catch { ricemath_czt.Error.InvalidInput { name, reason } => variant_text(ricemath_czt.Error.InvalidInput { name, reason }),
+        ricemath_czt.Error.Length { name, expected, found } => variant_text(ricemath_czt.Error.Length { name, expected, found }),
+        ricemath_czt.Error.Overflow { function } => variant_text(ricemath_czt.Error.Overflow { function }),
+        ricemath_czt.Error.Write => variant_text(ricemath_czt.Error.Write) }
+}
+
+priv fn dtft_band_u_text_f32(f: [str]) -> str fails { std.Malformed, std.Overflow } {
+    let x = read_list_f32(f[1])?
+    let std_dev = read_list_f32(f[2])?
+    let start = read_f32(f[3])?
+    let step = read_f32(f[4])?
+    let m = std.num.parse_u64(f[5])?
+    let vlen = std.num.parse_u64(f[6])?
+    let capacity = std.num.parse_u64(f[7])?
+    let out = Vec.filled(m, ricemath_czt.ZERO_f32)
+    let variance = Vec.filled(vlen, ricemath_czt.Variance_f32 {})
+    let scratch = Vec.filled(capacity, ricemath_czt.ZERO_f32)
+    
+    try {
+        ricemath_czt.dtft_band_u_f32(x, std_dev, start, step, mut out, mut variance, mut scratch)?
+        "${list_text_f32(out)};${variance_text_f32(variance)}"
+    } catch { ricemath_czt.Error.InvalidInput { name, reason } => variant_text(ricemath_czt.Error.InvalidInput { name, reason }),
+        ricemath_czt.Error.Length { name, expected, found } => variant_text(ricemath_czt.Error.Length { name, expected, found }),
+        ricemath_czt.Error.Overflow { function } => variant_text(ricemath_czt.Error.Overflow { function }),
+        ricemath_czt.Error.Write => variant_text(ricemath_czt.Error.Write) }
+}
+
+priv fn dtft_band_u_real_text_f32(f: [str]) -> str fails { std.Malformed, std.Overflow } {
+    let x = read_reals_f32(f[1])?
+    let std_dev = read_reals_f32(f[2])?
+    let start = read_f32(f[3])?
+    let step = read_f32(f[4])?
+    let m = std.num.parse_u64(f[5])?
+    let vlen = std.num.parse_u64(f[6])?
+    let capacity = std.num.parse_u64(f[7])?
+    let out = Vec.filled(m, ricemath_czt.ZERO_f32)
+    let variance = Vec.filled(vlen, ricemath_czt.Variance_f32 {})
+    let scratch = Vec.filled(capacity, ricemath_czt.ZERO_f32)
+    
+    try {
+        ricemath_czt.dtft_band_u_real_f32(x, std_dev, start, step, mut out, mut variance, mut scratch)?
+        "${list_text_f32(out)};${variance_text_f32(variance)}"
+    } catch { ricemath_czt.Error.InvalidInput { name, reason } => variant_text(ricemath_czt.Error.InvalidInput { name, reason }),
+        ricemath_czt.Error.Length { name, expected, found } => variant_text(ricemath_czt.Error.Length { name, expected, found }),
+        ricemath_czt.Error.Overflow { function } => variant_text(ricemath_czt.Error.Overflow { function }),
+        ricemath_czt.Error.Write => variant_text(ricemath_czt.Error.Write) }
+}
+
+priv fn zoom_fft_u_text_f32(f: [str]) -> str fails { std.Malformed, std.Overflow } {
+    let x = read_reals_f32(f[1])?
+    let std_dev = read_reals_f32(f[2])?
+    let start = read_f32(f[3])?
+    let step = read_f32(f[4])?
+    let rate = read_f32(f[5])?
+    let include = read_bool(f[6])?
+    let m = std.num.parse_u64(f[7])?
+    let vlen = std.num.parse_u64(f[8])?
+    let capacity = std.num.parse_u64(f[9])?
+    let out = Vec.filled(m, ricemath_czt.ZERO_f32)
+    let variance = Vec.filled(vlen, ricemath_czt.Variance_f32 {})
+    let scratch = Vec.filled(capacity, ricemath_czt.ZERO_f32)
+    let output = (out[0..m], variance[0..vlen])
+    try {
+        ricemath_czt.zoom_fft_u_f32(x, std_dev, start, step, rate, include, mut output, mut scratch)?
+        "${list_text_f32(output.0)};${variance_text_f32(output.1)}"
+    } catch { ricemath_czt.Error.InvalidInput { name, reason } => variant_text(ricemath_czt.Error.InvalidInput { name, reason }),
+        ricemath_czt.Error.Length { name, expected, found } => variant_text(ricemath_czt.Error.Length { name, expected, found }),
+        ricemath_czt.Error.Overflow { function } => variant_text(ricemath_czt.Error.Overflow { function }),
+        ricemath_czt.Error.Write => variant_text(ricemath_czt.Error.Write) }
+}
