@@ -111,11 +111,12 @@ pub fn dtft_band_u_real(x: [f64], std_dev: [f64], start: f64, step: f64, mut out
 /// Zoom values and variances. The output pair keeps Rust argument order.
 /// Errors: uncertainty checks precede zoom checks. See uncertainty_tests.blood.
 pub fn zoom_fft_u(x: [f64], std_dev: [f64], low: f64, high: f64, rate: f64, include_high: bool, mut output: ([Complex], [Variance]), mut scratch: [Complex]) fails { Error } {
-    uncertainty_check_real(x.len(), std_dev, output.0.len(), output.1, scratch)?
-    zoom_fft(x, low, high, rate, include_high, mut output.0, mut scratch)?
+    let (out, variance) = output
+    uncertainty_check_real(x.len(), std_dev, out.len(), variance, scratch)?
+    zoom_fft(x, low, high, rate, include_high, mut out, mut scratch)?
     let start = low / rate
-    let step = ((high - low) / rate) / intervals(output.0.len(), include_high)
-    uncertainty_propagate_real(x.len(), std_dev, start, step, mut output.1, mut scratch)?
+    let step = ((high - low) / rate) / intervals(out.len(), include_high)
+    uncertainty_propagate_real(x.len(), std_dev, start, step, mut variance, mut scratch)?
 }
 
 /// First derivative amplitude and phase uncertainties; computation uses f64.
@@ -252,11 +253,12 @@ pub fn dtft_band_u_real_f32(x: [f32], std_dev: [f32], start: f32, step: f32, mut
 /// Zoom values and variances. The output pair keeps Rust argument order.
 /// Errors: uncertainty checks precede zoom checks. See uncertainty_tests.blood.
 pub fn zoom_fft_u_f32(x: [f32], std_dev: [f32], low: f32, high: f32, rate: f32, include_high: bool, mut output: ([Complex_f32], [Variance_f32]), mut scratch: [Complex_f32]) fails { Error } {
-    uncertainty_check_real_f32(x.len(), std_dev, output.0.len(), output.1, scratch)?
-    zoom_fft_f32(x, low, high, rate, include_high, mut output.0, mut scratch)?
+    let (out, variance) = output
+    uncertainty_check_real_f32(x.len(), std_dev, out.len(), variance, scratch)?
+    zoom_fft_f32(x, low, high, rate, include_high, mut out, mut scratch)?
     let start = (low.to_f64() / rate.to_f64()).to_f32()
-    let step = (((high.to_f64() - low.to_f64()) / rate.to_f64()) / intervals(output.0.len(), include_high)).to_f32()
-    uncertainty_propagate_real_f32(x.len(), std_dev, start, step, mut output.1, mut scratch)?
+    let step = (((high.to_f64() - low.to_f64()) / rate.to_f64()) / intervals(out.len(), include_high)).to_f32()
+    uncertainty_propagate_real_f32(x.len(), std_dev, start, step, mut variance, mut scratch)?
 }
 
 /// First derivative amplitude and phase uncertainties; computation uses f64.

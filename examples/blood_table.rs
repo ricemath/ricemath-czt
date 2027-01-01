@@ -29,6 +29,8 @@ mod rem_pio2_large;
 mod rem_pio2f;
 #[path = "blood_table/sincos.rs"]
 mod sincos;
+#[path = "blood_table/uncertainty.rs"]
+mod uncertainty;
 
 use ricemath_czt::{Complex, Error, Float, czt_direct, czt_spiral};
 use std::io::{self, Write};
@@ -820,6 +822,7 @@ fn table(writer: &mut impl Write) -> io::Result<()> {
     direct_cases::<f32>(writer)?;
     fast::cases(writer)?;
     dependents::cases(writer)?;
+    uncertainty::cases(writer)?;
     round_cases(writer)?;
     kernel_cases(writer)?;
     sincos::cases(writer)?;

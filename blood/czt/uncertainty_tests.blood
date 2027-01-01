@@ -23,10 +23,8 @@ test "uncertainty values and broadcast f64" {
         if mode == 2 { dtft_band_u([one; 3], [sd], 0.125, 0.0625, mut out, mut variance, mut scratch)?; dtft_band([one; 3], 0.125, 0.0625, mut plain, mut scratch)? }
         if mode == 3 { dtft_band_u_real([1.0; 3], [0.25], 0.125, 0.0625, mut out, mut variance, mut scratch)?; dtft_band_real([1.0; 3], 0.125, 0.0625, mut plain, mut scratch)? }
         if mode == 4 {
-            let output = (out, variance)
+            let output = (out[0..4], variance[0..4])
             zoom_fft_u([1.0; 3], [0.25], 1.0, 5.0, 16.0, true, mut output, mut scratch)?
-            out = output.0
-            variance = output.1
             zoom_fft([1.0; 3], 1.0, 5.0, 16.0, true, mut plain, mut scratch)?
         }
         for k in 0..4u64 { assert out[k].re.to_bits() == plain[k].re.to_bits(); assert out[k].im.to_bits() == plain[k].im.to_bits() }
@@ -43,7 +41,7 @@ test "czt_u errors and check order f64" {
     let one = Complex.new(1.0, 0.0)
     let out = [Complex.new(9.0, 8.0); 4]
     let variance = [Variance { re: 1.0, im: 2.0, cov: 3.0 }; 4]
-    let output = (out, variance)
+    let output = (out[0..4], variance[0..4])
     let scratch = [ZERO; 64]
     let empty: [Complex; 0] = []
     let error = loop { czt_u([one; 3], empty, 0.0, 0.1, mut out, mut variance, mut scratch) catch { Error.InvalidInput { name, reason } => break Error.InvalidInput { name, reason }, Error.Length { name, expected, found } => break Error.Length { name, expected, found }, Error.Overflow { function } => break Error.Overflow { function }, Error.Write => break Error.Write }; break Error.Write }
@@ -64,7 +62,7 @@ test "frft_u errors and check order f64" {
     let one = Complex.new(1.0, 0.0)
     let out = [Complex.new(9.0, 8.0); 4]
     let variance = [Variance { re: 1.0, im: 2.0, cov: 3.0 }; 4]
-    let output = (out, variance)
+    let output = (out[0..4], variance[0..4])
     let scratch = [ZERO; 64]
     let empty: [Complex; 0] = []
     let error = loop { frft_u([one; 3], empty, 0.1, mut out, mut variance, mut scratch) catch { Error.InvalidInput { name, reason } => break Error.InvalidInput { name, reason }, Error.Length { name, expected, found } => break Error.Length { name, expected, found }, Error.Overflow { function } => break Error.Overflow { function }, Error.Write => break Error.Write }; break Error.Write }
@@ -85,7 +83,7 @@ test "dtft_band_u errors and check order f64" {
     let one = Complex.new(1.0, 0.0)
     let out = [Complex.new(9.0, 8.0); 4]
     let variance = [Variance { re: 1.0, im: 2.0, cov: 3.0 }; 4]
-    let output = (out, variance)
+    let output = (out[0..4], variance[0..4])
     let scratch = [ZERO; 64]
     let empty: [Complex; 0] = []
     let error = loop { dtft_band_u([one; 3], empty, 0.0, 0.1, mut out, mut variance, mut scratch) catch { Error.InvalidInput { name, reason } => break Error.InvalidInput { name, reason }, Error.Length { name, expected, found } => break Error.Length { name, expected, found }, Error.Overflow { function } => break Error.Overflow { function }, Error.Write => break Error.Write }; break Error.Write }
@@ -106,7 +104,7 @@ test "dtft_band_u_real errors and check order f64" {
     let one = Complex.new(1.0, 0.0)
     let out = [Complex.new(9.0, 8.0); 4]
     let variance = [Variance { re: 1.0, im: 2.0, cov: 3.0 }; 4]
-    let output = (out, variance)
+    let output = (out[0..4], variance[0..4])
     let scratch = [ZERO; 64]
     let empty: [f64; 0] = []
     let error = loop { dtft_band_u_real([1.0; 3], empty, 0.0, 0.1, mut out, mut variance, mut scratch) catch { Error.InvalidInput { name, reason } => break Error.InvalidInput { name, reason }, Error.Length { name, expected, found } => break Error.Length { name, expected, found }, Error.Overflow { function } => break Error.Overflow { function }, Error.Write => break Error.Write }; break Error.Write }
@@ -127,7 +125,7 @@ test "zoom_fft_u errors and check order f64" {
     let one = Complex.new(1.0, 0.0)
     let out = [Complex.new(9.0, 8.0); 4]
     let variance = [Variance { re: 1.0, im: 2.0, cov: 3.0 }; 4]
-    let output = (out, variance)
+    let output = (out[0..4], variance[0..4])
     let scratch = [ZERO; 64]
     let empty: [f64; 0] = []
     let error = loop { zoom_fft_u([1.0; 3], empty, 0.0, 1.0, 2.0, false, mut output, mut scratch) catch { Error.InvalidInput { name, reason } => break Error.InvalidInput { name, reason }, Error.Length { name, expected, found } => break Error.Length { name, expected, found }, Error.Overflow { function } => break Error.Overflow { function }, Error.Write => break Error.Write }; break Error.Write }
@@ -180,10 +178,8 @@ test "uncertainty values and broadcast f32" {
         if mode == 2 { dtft_band_u_f32([one; 3], [sd], 0.125, 0.0625, mut out, mut variance, mut scratch)?; dtft_band_f32([one; 3], 0.125, 0.0625, mut plain, mut scratch)? }
         if mode == 3 { dtft_band_u_real_f32([1.0; 3], [0.25], 0.125, 0.0625, mut out, mut variance, mut scratch)?; dtft_band_real_f32([1.0; 3], 0.125, 0.0625, mut plain, mut scratch)? }
         if mode == 4 {
-            let output = (out, variance)
+            let output = (out[0..4], variance[0..4])
             zoom_fft_u_f32([1.0; 3], [0.25], 1.0, 5.0, 16.0, true, mut output, mut scratch)?
-            out = output.0
-            variance = output.1
             zoom_fft_f32([1.0; 3], 1.0, 5.0, 16.0, true, mut plain, mut scratch)?
         }
         for k in 0..4u64 { assert out[k].re.to_bits() == plain[k].re.to_bits(); assert out[k].im.to_bits() == plain[k].im.to_bits() }
@@ -200,7 +196,7 @@ test "czt_u errors and check order f32" {
     let one = Complex_f32.new_f32(1.0, 0.0)
     let out = [Complex_f32.new_f32(9.0, 8.0); 4]
     let variance = [Variance_f32 { re: 1.0, im: 2.0, cov: 3.0 }; 4]
-    let output = (out, variance)
+    let output = (out[0..4], variance[0..4])
     let scratch = [ZERO_f32; 64]
     let empty: [Complex_f32; 0] = []
     let error = loop { czt_u_f32([one; 3], empty, 0.0, 0.1, mut out, mut variance, mut scratch) catch { Error.InvalidInput { name, reason } => break Error.InvalidInput { name, reason }, Error.Length { name, expected, found } => break Error.Length { name, expected, found }, Error.Overflow { function } => break Error.Overflow { function }, Error.Write => break Error.Write }; break Error.Write }
@@ -221,7 +217,7 @@ test "frft_u errors and check order f32" {
     let one = Complex_f32.new_f32(1.0, 0.0)
     let out = [Complex_f32.new_f32(9.0, 8.0); 4]
     let variance = [Variance_f32 { re: 1.0, im: 2.0, cov: 3.0 }; 4]
-    let output = (out, variance)
+    let output = (out[0..4], variance[0..4])
     let scratch = [ZERO_f32; 64]
     let empty: [Complex_f32; 0] = []
     let error = loop { frft_u_f32([one; 3], empty, 0.1, mut out, mut variance, mut scratch) catch { Error.InvalidInput { name, reason } => break Error.InvalidInput { name, reason }, Error.Length { name, expected, found } => break Error.Length { name, expected, found }, Error.Overflow { function } => break Error.Overflow { function }, Error.Write => break Error.Write }; break Error.Write }
@@ -242,7 +238,7 @@ test "dtft_band_u errors and check order f32" {
     let one = Complex_f32.new_f32(1.0, 0.0)
     let out = [Complex_f32.new_f32(9.0, 8.0); 4]
     let variance = [Variance_f32 { re: 1.0, im: 2.0, cov: 3.0 }; 4]
-    let output = (out, variance)
+    let output = (out[0..4], variance[0..4])
     let scratch = [ZERO_f32; 64]
     let empty: [Complex_f32; 0] = []
     let error = loop { dtft_band_u_f32([one; 3], empty, 0.0, 0.1, mut out, mut variance, mut scratch) catch { Error.InvalidInput { name, reason } => break Error.InvalidInput { name, reason }, Error.Length { name, expected, found } => break Error.Length { name, expected, found }, Error.Overflow { function } => break Error.Overflow { function }, Error.Write => break Error.Write }; break Error.Write }
@@ -263,7 +259,7 @@ test "dtft_band_u_real errors and check order f32" {
     let one = Complex_f32.new_f32(1.0, 0.0)
     let out = [Complex_f32.new_f32(9.0, 8.0); 4]
     let variance = [Variance_f32 { re: 1.0, im: 2.0, cov: 3.0 }; 4]
-    let output = (out, variance)
+    let output = (out[0..4], variance[0..4])
     let scratch = [ZERO_f32; 64]
     let empty: [f32; 0] = []
     let error = loop { dtft_band_u_real_f32([1.0; 3], empty, 0.0, 0.1, mut out, mut variance, mut scratch) catch { Error.InvalidInput { name, reason } => break Error.InvalidInput { name, reason }, Error.Length { name, expected, found } => break Error.Length { name, expected, found }, Error.Overflow { function } => break Error.Overflow { function }, Error.Write => break Error.Write }; break Error.Write }
@@ -284,7 +280,7 @@ test "zoom_fft_u errors and check order f32" {
     let one = Complex_f32.new_f32(1.0, 0.0)
     let out = [Complex_f32.new_f32(9.0, 8.0); 4]
     let variance = [Variance_f32 { re: 1.0, im: 2.0, cov: 3.0 }; 4]
-    let output = (out, variance)
+    let output = (out[0..4], variance[0..4])
     let scratch = [ZERO_f32; 64]
     let empty: [f32; 0] = []
     let error = loop { zoom_fft_u_f32([1.0; 3], empty, 0.0, 1.0, 2.0, false, mut output, mut scratch) catch { Error.InvalidInput { name, reason } => break Error.InvalidInput { name, reason }, Error.Length { name, expected, found } => break Error.Length { name, expected, found }, Error.Overflow { function } => break Error.Overflow { function }, Error.Write => break Error.Write }; break Error.Write }
