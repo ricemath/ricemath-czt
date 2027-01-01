@@ -177,6 +177,7 @@ public static class Program
                 "czt_u" => Spectrum.CztU(Pairs(x), Pairs(sd), start, step, m),
                 "frft_u" => Spectrum.FrftU(Pairs(x), Pairs(sd), step),
                 "dtft_band_u" => Spectrum.DtftBandU(Pairs(x), Pairs(sd), start, step, m),
+                "dtft_band_real_u" => Spectrum.DtftBandRealU(Real(x), Real(sd), start, step, m),
                 "zoom_fft_u" => Spectrum.ZoomFftU(Real(x), Real(sd), start, start + (m * step), 1.0, false, m),
                 _ => throw new InvalidOperationException("unknown function " + row[0]),
             };
@@ -195,7 +196,7 @@ public static class Program
             variances++;
         }
 
-        Check(variances >= 80 && phases >= 20, "coverage of the mpmath extension rows");
+        Check(variances >= 100 && phases >= 20, "coverage of the mpmath extension rows");
     }
 
     /// <summary>Given the fixtures, when the C# binding replays them, then the values match the oracle.</summary>

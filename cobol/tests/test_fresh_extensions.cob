@@ -84,7 +84,7 @@
               END-READ
            END-PERFORM
            CLOSE FIXTURES
-           IF ROWS < 80 OR PHASES < 20
+           IF ROWS < 100 OR PHASES < 20
               DISPLAY "FAIL fresh extension coverage " ROWS " " PHASES
               ADD 1 TO FAILS
            END-IF
@@ -106,7 +106,7 @@
               INTO F1 F2 F3 F4 F5
            MOVE F1 TO FNAME
            IF FNAME NOT = "czt_u" AND "frft_u" AND "dtft_band_u"
-              AND "zoom_fft_u" AND "amplitude_phase_u"
+              AND "dtft_band_real_u" AND "zoom_fft_u" AND "amplitude_phase_u"
               EXIT PARAGRAPH
            END-IF
            COMPUTE SCALE = FUNCTION NUMVAL-F(F5)
@@ -161,6 +161,12 @@
               WHEN "dtft_band_u"
                  CALL STATIC "rm_czt_dtft_band_u" USING BY REFERENCE X64 BY VALUE NXU
                     BY REFERENCE SIG64 BY VALUE NXU BY VALUE START64 BY VALUE STEP64
+                    BY REFERENCE OUT64 BY VALUE M BY REFERENCE VAR64 BY VALUE M
+                    BY REFERENCE SCR64 BY VALUE NSCR BY REFERENCE DET
+                    RETURNING ST
+              WHEN "dtft_band_real_u"
+                 CALL STATIC "rm_czt_dtft_band_real_u" USING BY REFERENCE RX64 BY VALUE NXU
+                    BY REFERENCE RSG64 BY VALUE NXU BY VALUE START64 BY VALUE STEP64
                     BY REFERENCE OUT64 BY VALUE M BY REFERENCE VAR64 BY VALUE M
                     BY REFERENCE SCR64 BY VALUE NSCR BY REFERENCE DET
                     RETURNING ST

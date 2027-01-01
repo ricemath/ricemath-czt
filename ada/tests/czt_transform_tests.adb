@@ -1437,6 +1437,10 @@ package body Czt_Transform_Tests is
          elsif Name = "dtft_band_u" then
             Done :=
               Uncert.Dtft_Band_U (X, Sigma, Start, Step, Output, Var, Scratch);
+         elsif Name = "dtft_band_real_u" then
+            Done :=
+              Uncert.Dtft_Band_Real_U
+                (Real_X, Real_S, Start, Step, Output, Var, Scratch);
          else
             Done :=
               Uncert.Zoom_Fft_U
@@ -1464,6 +1468,7 @@ package body Czt_Transform_Tests is
             if Name = "czt_u"
               or else Name = "frft_u"
               or else Name = "dtft_band_u"
+              or else Name = "dtft_band_real_u"
               or else Name = "zoom_fft_u"
             then
                Variance_Row (Row, Name);
@@ -1497,7 +1502,7 @@ package body Czt_Transform_Tests is
             end if;
          end;
       end loop;
-      Assert (Variances >= 80 and then Phases >= 20, "extension row coverage");
+      Assert (Variances >= 100 and then Phases >= 20, "extension row coverage");
    end Replay_Extensions;
 
 end Czt_Transform_Tests;

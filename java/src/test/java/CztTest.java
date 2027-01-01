@@ -312,6 +312,7 @@ public final class CztTest {
                 case "czt_u" -> u = Czt.cztU(x, sd, start, step, m);
                 case "frft_u" -> u = Czt.frftU(x, sd, step);
                 case "dtft_band_u" -> u = Czt.dtftBandU(x, sd, start, step, m);
+                case "dtft_band_real_u" -> u = Czt.dtftBandRealU(realParts(x), realParts(sd), start, step, m);
                 case "zoom_fft_u" -> u = Czt.zoomFftU(realParts(x), realParts(sd), start, start + m * step, 1.0, false, m);
                 default -> throw new AssertionError("unknown function " + name);
             }
@@ -325,7 +326,7 @@ public final class CztTest {
             }
             variances++;
         }
-        check(variances >= 80 && phases >= 20, "coverage of the mpmath extension rows");
+        check(variances >= 100 && phases >= 20, "coverage of the mpmath extension rows");
     }
 
     /**

@@ -56,6 +56,11 @@ while ( my $line = <$fh> ) {
     elsif ( $name eq 'dtft_band_u' ) {
         $r = Math::RiceMath::Czt::dtft_band_u( pairs(@x), pairs(@sd), $start, $step, $m );
     }
+    elsif ( $name eq 'dtft_band_real_u' ) {
+        my @rx = map { $x[ 2 * $_ ] } 0 .. $#x / 2;
+        my @rs = map { $sd[ 2 * $_ ] } 0 .. $#sd / 2;
+        $r = Math::RiceMath::Czt::dtft_band_real_u( \@rx, \@rs, $start, $step, $m );
+    }
     else {
         my @rx = map { $x[ 2 * $_ ] } 0 .. $#x / 2;
         my @rs = map { $sd[ 2 * $_ ] } 0 .. $#sd / 2;
@@ -73,6 +78,6 @@ while ( my $line = <$fh> ) {
     $variances++;
 }
 close $fh or die "cannot close $path: $!";
-ok( $variances >= 80 && $phases >= 20, 'coverage of the mpmath extension rows' );
+ok( $variances >= 100 && $phases >= 20, 'coverage of the mpmath extension rows' );
 
 done_testing;

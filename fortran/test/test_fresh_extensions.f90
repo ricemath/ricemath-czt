@@ -39,7 +39,7 @@ program test_fresh_extensions
       call require(abs(phase - want(2)) <= 64 * epsilon(1.0_c_double), 'phase')
       phases = phases + 1
       deallocate(numbers)
-    case ('czt_u', 'frft_u', 'dtft_band_u', 'zoom_fft_u')
+    case ('czt_u', 'frft_u', 'dtft_band_u', 'dtft_band_real_u', 'zoom_fft_u')
       read(args(1), *) start
       read(args(2), *) step
       read(args(3), *) m
@@ -60,6 +60,8 @@ program test_fresh_extensions
         status = frft_u(x, sd, step, out, variance, scratch, detail)
       case ('dtft_band_u')
         status = dtft_band_u(x, sd, start, step, out, variance, scratch, detail)
+      case ('dtft_band_real_u')
+        status = dtft_band_real_u(real_x, real_sd, start, step, out, variance, scratch, detail)
       case ('zoom_fft_u')
         status = zoom_fft_u(real_x, real_sd, start, start + m * step, 1.0_c_double, 0_c_int32_t, &
           out, variance, scratch, detail)
@@ -79,7 +81,7 @@ program test_fresh_extensions
     deallocate(want)
   end do
   close(unit)
-  call require(rows >= 80 .and. phases >= 20, 'fresh extension coverage')
+  call require(rows >= 100 .and. phases >= 20, 'fresh extension coverage')
   print '(A,I0,A,I0,A)', 'Fortran: ', rows, ' variance rows and ', phases, ' phase rows PASS against mpmath'
 contains
   subroutine require(ok, label)

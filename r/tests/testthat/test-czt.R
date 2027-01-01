@@ -109,7 +109,7 @@ fresh_path <- function() {
               file.path(Sys.getenv("RICEMATH_ROOT"), "tests/sverif/generated/fresh_points.tsv"))) {
     if (file.exists(p)) return(p)
   }
-  skip("fresh points not found")
+  stop("fresh points not found")
 }
 
 test_that("the extensions match the independent mpmath rows", {
@@ -141,6 +141,7 @@ test_that("the extensions match the independent mpmath rows", {
       czt_u = czt(x, start, step, m, std_dev = sd),
       frft_u = frft(x, step, std_dev = sd),
       dtft_band_u = dtft_band(x, start, step, m, std_dev = sd),
+      dtft_band_real_u = dtft_band_real(Re(x), start, step, m, std_dev = Re(sd)),
       zoom_fft_u = zoom_fft(Re(x), start, start + m * step, 1, FALSE, m, std_dev = Re(sd)))
     bound <- scale * 32 * (length(x) + 1) * (m + 1) * eps
     expect_equal(length(r$value), m)
@@ -149,6 +150,6 @@ test_that("the extensions match the independent mpmath rows", {
     expect_lte(max(abs(t(unname(r$variance)) - want[-seq_len(2L * m)])), bound)
     variances <- variances + 1L
   }
-  expect_gte(variances, 80L)
+  expect_gte(variances, 100L)
   expect_gte(phases, 20L)
 })
