@@ -22,7 +22,11 @@ fn rust_table_encoding() {
         let single_result = matches!(name, "k_cosf" | "k_sinf");
         let last = fields.len() - 1;
         for (index, field) in fields.iter().enumerate().skip(1) {
-            let integer = if name.starts_with("czt_direct") {
+            let integer = if name.starts_with("frft_u") {
+                matches!(index, 4..=6)
+            } else if name.starts_with("czt_u") || name.starts_with("dtft_band_u") {
+                matches!(index, 5..=7)
+            } else if name.starts_with("czt_direct") {
                 index == 4
             } else if name.starts_with("zoom_fft") {
                 matches!(index, 5..=7)
@@ -94,6 +98,11 @@ fn complete_comparison_cases() {
             "Complex.sub",
             "Complex.mul",
             "czt_spiral",
+            "czt_u",
+            "frft_u",
+            "dtft_band_u",
+            "dtft_band_u_real",
+            "amplitude_phase_u",
         ] {
             let prefix = format!("{name}{suffix}\t");
             assert!(

@@ -1,29 +1,23 @@
 namespace ricemath_czt
-
 // Private arithmetic modulo 2^128. Only shifts divide; fast needs no general division.
 @derive(Copy, Eq, Show)
 priv struct Wide { hi: u64 = 0, lo: u64 = 0 }
-
 @overflow(wrap)
 priv fn wide_add(a: Wide, b: Wide) -> Wide {
-    let lo = a.lo + b.lo
-    let carry: u64 = if lo < a.lo { 1 } else { 0 }
+    let lo = a.lo + b.lo; let carry: u64 = if lo < a.lo { 1 } else { 0 }
     Wide { hi: a.hi + b.hi + carry, lo }
 }
-
 @overflow(wrap)
 priv fn wide_sub(a: Wide, b: Wide) -> Wide {
     let borrow: u64 = if a.lo < b.lo { 1 } else { 0 }
     Wide { hi: a.hi - b.hi - borrow, lo: a.lo - b.lo }
 }
-
 priv fn wide_shl(a: Wide, n: u64) -> Wide {
     if n >= 128 { return Wide {} }
     if n == 0 { return a }
     if n >= 64 { return Wide { hi: a.lo << (n - 64), lo: 0 } }
     Wide { hi: (a.hi << n) | (a.lo >> (64 - n)), lo: a.lo << n }
 }
-
 // Logical division by 2^n, including counts beyond the word width.
 priv fn wide_shr(a: Wide, n: u64) -> Wide {
     if n >= 128 { return Wide {} }
@@ -31,13 +25,10 @@ priv fn wide_shr(a: Wide, n: u64) -> Wide {
     if n >= 64 { return Wide { hi: 0, lo: a.hi >> (n - 64) } }
     Wide { hi: a.hi >> n, lo: (a.lo >> n) | (a.hi << (64 - n)) }
 }
-
 // Four base-2^32 limbs retain the low 128 bits of the product.
 @overflow(wrap)
 priv fn wide_mul(a: Wide, b: Wide) -> Wide {
-    let aa = [a.lo & 4294967295u64, a.lo >> 32, a.hi & 4294967295u64, a.hi >> 32]
-    let bb = [b.lo & 4294967295u64, b.lo >> 32, b.hi & 4294967295u64, b.hi >> 32]
-    let out = [0u64; 4]
+    let aa = [a.lo & 4294967295u64, a.lo >> 32, a.hi & 4294967295u64, a.hi >> 32]; let bb = [b.lo & 4294967295u64, b.lo >> 32, b.hi & 4294967295u64, b.hi >> 32]; let out = [0u64; 4]
     for i in 0..4u64 {
         let carry: u64 = 0
         for j in 0..(4u64 - i) {
@@ -48,5 +39,4 @@ priv fn wide_mul(a: Wide, b: Wide) -> Wide {
     }
     Wide { hi: out[2] | (out[3] << 32), lo: out[0] | (out[1] << 32) }
 }
-
 priv fn phase_mask(a: Wide) -> Wide { Wide { hi: a.hi & 8589934591u64, lo: a.lo } }

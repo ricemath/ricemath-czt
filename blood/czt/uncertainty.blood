@@ -1,0 +1,279 @@
+// Not ported: zoom_fft_u: Blood 0.0.25 cannot construct a mutable tuple of slice views; see COMPILER-BUGS.md.
+// Not ported: zoom_fft_u_f32: same mutable tuple-of-slices limit.
+namespace ricemath_czt
+/// Component variances and covariance in squared sample units. See uncertainty_tests.blood.
+@derive(Copy, Eq, Show)
+pub struct Variance { pub re: f64 = 0.0, pub im: f64 = 0.0, pub cov: f64 = 0.0 }
+priv fn uncertainty_check(n: u64, std_dev: [Complex], m: u64, variance: [Variance], scratch: [Complex]) fails { Error } {
+    if std_dev.len() != 1 && std_dev.len() != n { fail Error.Length { name: "std_dev", expected: n, found: std_dev.len() } }
+    for s in std_dev {
+        if !is_finite(s.re) || !is_finite(s.im) || s.re < 0.0 || s.im < 0.0 { fail Error.InvalidInput { name: "std_dev", reason: "must be finite and nonnegative" } }
+    }
+    if variance.len() != m { fail Error.Length { name: "variance", expected: m, found: variance.len() } }
+    if m == 0 || n == 0 { return }
+    let .Some(work) = czt_scratch_len(n, m) else { fail Error.Overflow { function: "uncertainty" } }
+    if n > 18446744073709551615u64 - work || m > 18446744073709551615u64 - work - n { fail Error.Overflow { function: "uncertainty" } }
+    let total = work + n + m
+    if scratch.len() < total { fail Error.Length { name: "scratch", expected: total, found: scratch.len() } }
+}
+priv fn uncertainty_propagate(n: u64, std_dev: [Complex], start: f64, step: f64, mut variance: [Variance], mut scratch: [Complex]) fails { Error } {
+    let m = variance.len()
+    if m == 0 { return }
+    let sum: f64 = 0.0
+    for j in 0..n {
+        if std_dev.len() == 0 { fail Error.Length { name: "std_dev", expected: n, found: 0 } }
+        let s = std_dev[if j < std_dev.len() { j } else { 0u64 }]; let re = s.re * s.re; let im: f64 = s.im * s.im
+        sum = sum + re + im
+        scratch[j] = Complex.new(re - im, 0.0)
+    }
+    let twice_start: f64 = (2.0 * start) % 1.0; let twice_step: f64 = (2.0 * step) % 1.0
+    uncertainty_transform(n, m, twice_start, twice_step, mut scratch)?
+    for k in 0..m {
+        let c = scratch[k]; let re = (sum + c.re) * 0.5; let im = (sum - c.re) * 0.5
+        variance[k] = Variance { re: if re < 0.0 { 0.0 } else { re }, im: if im < 0.0 { 0.0 } else { im }, cov: c.im * 0.5 }
+    }
+}
+priv fn uncertainty_check_real(n: u64, std_dev: [f64], m: u64, variance: [Variance], scratch: [Complex]) fails { Error } {
+    if std_dev.len() != 1 && std_dev.len() != n { fail Error.Length { name: "std_dev", expected: n, found: std_dev.len() } }
+    for s in std_dev {
+        if !is_finite(s) || s < 0.0 { fail Error.InvalidInput { name: "std_dev", reason: "must be finite and nonnegative" } }
+    }
+    if variance.len() != m { fail Error.Length { name: "variance", expected: m, found: variance.len() } }
+    if m == 0 || n == 0 { return }
+    let .Some(work) = czt_scratch_len(n, m) else { fail Error.Overflow { function: "uncertainty" } }
+    if n > 18446744073709551615u64 - work || m > 18446744073709551615u64 - work - n { fail Error.Overflow { function: "uncertainty" } }
+    let total = work + n + m
+    if scratch.len() < total { fail Error.Length { name: "scratch", expected: total, found: scratch.len() } }
+}
+priv fn uncertainty_propagate_real(n: u64, std_dev: [f64], start: f64, step: f64, mut variance: [Variance], mut scratch: [Complex]) fails { Error } {
+    let m = variance.len()
+    if m == 0 { return }
+    let sum: f64 = 0.0
+    for j in 0..n {
+        if std_dev.len() == 0 { fail Error.Length { name: "std_dev", expected: n, found: 0 } }
+        let s = std_dev[if j < std_dev.len() { j } else { 0u64 }]; let re = s * s; let im: f64 = 0.0 * 0.0
+        sum = sum + re + im
+        scratch[j] = Complex.new(re - im, 0.0)
+    }
+    let twice_start: f64 = (2.0 * start) % 1.0; let twice_step: f64 = (2.0 * step) % 1.0
+    uncertainty_transform(n, m, twice_start, twice_step, mut scratch)?
+    for k in 0..m {
+        let c = scratch[k]; let re = (sum + c.re) * 0.5; let im = (sum - c.re) * 0.5
+        variance[k] = Variance { re: if re < 0.0 { 0.0 } else { re }, im: if im < 0.0 { 0.0 } else { im }, cov: c.im * 0.5 }
+    }
+}
+/// Compute czt and exact independent-component variances with Rust check order.
+/// Errors: invalid std_dev, variance or scratch, then czt errors. See uncertainty_tests.blood.
+pub fn czt_u(x: [Complex], std_dev: [Complex], start: f64, step: f64, mut out: [Complex], mut variance: [Variance], mut scratch: [Complex]) fails { Error } {
+    uncertainty_check(x.len(), std_dev, out.len(), variance, scratch)?
+    czt(x, start, step, mut out, mut scratch)?
+    uncertainty_propagate(x.len(), std_dev, start, step, mut variance, mut scratch)?
+}
+/// Compute frft and exact independent-component variances with Rust check order.
+/// Errors: invalid std_dev, variance or scratch, then frft errors. See uncertainty_tests.blood.
+pub fn frft_u(x: [Complex], std_dev: [Complex], alpha: f64, mut out: [Complex], mut variance: [Variance], mut scratch: [Complex]) fails { Error } {
+    uncertainty_check(x.len(), std_dev, out.len(), variance, scratch)?
+    frft(x, alpha, mut out, mut scratch)?
+    uncertainty_propagate(x.len(), std_dev, 0.0, alpha, mut variance, mut scratch)?
+}
+/// Compute dtft_band and exact independent-component variances with Rust check order.
+/// Errors: invalid std_dev, variance or scratch, then dtft_band errors. See uncertainty_tests.blood.
+pub fn dtft_band_u(x: [Complex], std_dev: [Complex], start: f64, step: f64, mut out: [Complex], mut variance: [Variance], mut scratch: [Complex]) fails { Error } {
+    uncertainty_check(x.len(), std_dev, out.len(), variance, scratch)?
+    dtft_band(x, start, step, mut out, mut scratch)?
+    uncertainty_propagate(x.len(), std_dev, start, step, mut variance, mut scratch)?
+}
+/// Compute dtft_band_real and exact independent-component variances with Rust check order.
+/// Errors: invalid std_dev, variance or scratch, then dtft_band_real errors. See uncertainty_tests.blood.
+pub fn dtft_band_u_real(x: [f64], std_dev: [f64], start: f64, step: f64, mut out: [Complex], mut variance: [Variance], mut scratch: [Complex]) fails { Error } {
+    uncertainty_check_real(x.len(), std_dev, out.len(), variance, scratch)?
+    dtft_band_real(x, start, step, mut out, mut scratch)?
+    uncertainty_propagate_real(x.len(), std_dev, start, step, mut variance, mut scratch)?
+}
+/// First derivative amplitude and phase uncertainties; computation uses f64.
+/// Errors: nonfinite value, invalid variance, unresolved value. See uncertainty_tests.blood.
+pub fn amplitude_phase_u(value: Complex, variance: Variance) -> (f64, f64) fails { Error } {
+    let re = value.re; let im = value.im; let vr = variance.re; let vi = variance.im
+    let cov = variance.cov
+    if !is_finite(re) || !is_finite(im) { fail Error.InvalidInput { name: "value", reason: "must be finite" } }
+    if !is_finite(vr) || !is_finite(vi) || !is_finite(cov) || vr < 0.0 || vi < 0.0 || cov.abs() > vr.sqrt() * vi.sqrt() {
+        fail Error.InvalidInput { name: "variance", reason: "must be finite and positive semidefinite" }
+    }
+    let radius = hypot(re, im)
+    if radius <= (vr + vi).sqrt() { fail Error.InvalidInput { name: "value", reason: "is zero within its uncertainty" } }
+    let a = re / radius; let b = im / radius; let amplitude = a * a * vr + b * b * vi + 2.0 * a * b * cov; let phase = b * b * vr + a * a * vi - 2.0 * a * b * cov
+    let amplitude = if amplitude > 0.0 { amplitude } else { 0.0f64 }; let phase = if phase > 0.0 { phase } else { 0.0f64 }
+    (amplitude.sqrt(), phase.sqrt() / radius)
+}
+/// Component variances and covariance in squared sample units. See uncertainty_tests.blood.
+@derive(Copy, Eq, Show)
+pub struct Variance_f32 { pub re: f32 = 0.0, pub im: f32 = 0.0, pub cov: f32 = 0.0 }
+priv fn uncertainty_check_f32(n: u64, std_dev: [Complex_f32], m: u64, variance: [Variance_f32], scratch: [Complex_f32]) fails { Error } {
+    if std_dev.len() != 1 && std_dev.len() != n { fail Error.Length { name: "std_dev", expected: n, found: std_dev.len() } }
+    for s in std_dev {
+        if !is_finite_f32(s.re) || !is_finite_f32(s.im) || s.re < 0.0 || s.im < 0.0 { fail Error.InvalidInput { name: "std_dev", reason: "must be finite and nonnegative" } }
+    }
+    if variance.len() != m { fail Error.Length { name: "variance", expected: m, found: variance.len() } }
+    if m == 0 || n == 0 { return }
+    let .Some(work) = czt_scratch_len(n, m) else { fail Error.Overflow { function: "uncertainty" } }
+    if n > 18446744073709551615u64 - work || m > 18446744073709551615u64 - work - n { fail Error.Overflow { function: "uncertainty" } }
+    let total = work + n + m
+    if scratch.len() < total { fail Error.Length { name: "scratch", expected: total, found: scratch.len() } }
+}
+priv fn uncertainty_propagate_f32(n: u64, std_dev: [Complex_f32], start: f32, step: f32, mut variance: [Variance_f32], mut scratch: [Complex_f32]) fails { Error } {
+    let m = variance.len()
+    if m == 0 { return }
+    let sum: f32 = 0.0
+    for j in 0..n {
+        if std_dev.len() == 0 { fail Error.Length { name: "std_dev", expected: n, found: 0 } }
+        let s = std_dev[if j < std_dev.len() { j } else { 0u64 }]; let re = s.re * s.re; let im: f32 = s.im * s.im
+        sum = sum + re + im
+        scratch[j] = Complex_f32.new_f32(re - im, 0.0)
+    }
+    let twice_start: f32 = ((2.0f64 * start.to_f64()) % 1.0).to_f32(); let twice_step: f32 = ((2.0f64 * step.to_f64()) % 1.0).to_f32()
+    uncertainty_transform_f32(n, m, twice_start, twice_step, mut scratch)?
+    for k in 0..m {
+        let c = scratch[k]; let re = (sum + c.re) * 0.5; let im = (sum - c.re) * 0.5
+        variance[k] = Variance_f32 { re: if re < 0.0 { 0.0 } else { re }, im: if im < 0.0 { 0.0 } else { im }, cov: c.im * 0.5 }
+    }
+}
+priv fn uncertainty_check_real_f32(n: u64, std_dev: [f32], m: u64, variance: [Variance_f32], scratch: [Complex_f32]) fails { Error } {
+    if std_dev.len() != 1 && std_dev.len() != n { fail Error.Length { name: "std_dev", expected: n, found: std_dev.len() } }
+    for s in std_dev {
+        if !is_finite_f32(s) || s < 0.0 { fail Error.InvalidInput { name: "std_dev", reason: "must be finite and nonnegative" } }
+    }
+    if variance.len() != m { fail Error.Length { name: "variance", expected: m, found: variance.len() } }
+    if m == 0 || n == 0 { return }
+    let .Some(work) = czt_scratch_len(n, m) else { fail Error.Overflow { function: "uncertainty" } }
+    if n > 18446744073709551615u64 - work || m > 18446744073709551615u64 - work - n { fail Error.Overflow { function: "uncertainty" } }
+    let total = work + n + m
+    if scratch.len() < total { fail Error.Length { name: "scratch", expected: total, found: scratch.len() } }
+}
+priv fn uncertainty_propagate_real_f32(n: u64, std_dev: [f32], start: f32, step: f32, mut variance: [Variance_f32], mut scratch: [Complex_f32]) fails { Error } {
+    let m = variance.len()
+    if m == 0 { return }
+    let sum: f32 = 0.0
+    for j in 0..n {
+        if std_dev.len() == 0 { fail Error.Length { name: "std_dev", expected: n, found: 0 } }
+        let s = std_dev[if j < std_dev.len() { j } else { 0u64 }]; let re = s * s; let im: f32 = 0.0 * 0.0
+        sum = sum + re + im
+        scratch[j] = Complex_f32.new_f32(re - im, 0.0)
+    }
+    let twice_start: f32 = ((2.0f64 * start.to_f64()) % 1.0).to_f32(); let twice_step: f32 = ((2.0f64 * step.to_f64()) % 1.0).to_f32()
+    uncertainty_transform_f32(n, m, twice_start, twice_step, mut scratch)?
+    for k in 0..m {
+        let c = scratch[k]; let re = (sum + c.re) * 0.5; let im = (sum - c.re) * 0.5
+        variance[k] = Variance_f32 { re: if re < 0.0 { 0.0 } else { re }, im: if im < 0.0 { 0.0 } else { im }, cov: c.im * 0.5 }
+    }
+}
+/// Compute czt and exact independent-component variances with Rust check order.
+/// Errors: invalid std_dev, variance or scratch, then czt errors. See uncertainty_tests.blood.
+pub fn czt_u_f32(x: [Complex_f32], std_dev: [Complex_f32], start: f32, step: f32, mut out: [Complex_f32], mut variance: [Variance_f32], mut scratch: [Complex_f32]) fails { Error } {
+    uncertainty_check_f32(x.len(), std_dev, out.len(), variance, scratch)?
+    czt_f32(x, start, step, mut out, mut scratch)?
+    uncertainty_propagate_f32(x.len(), std_dev, start, step, mut variance, mut scratch)?
+}
+/// Compute frft and exact independent-component variances with Rust check order.
+/// Errors: invalid std_dev, variance or scratch, then frft errors. See uncertainty_tests.blood.
+pub fn frft_u_f32(x: [Complex_f32], std_dev: [Complex_f32], alpha: f32, mut out: [Complex_f32], mut variance: [Variance_f32], mut scratch: [Complex_f32]) fails { Error } {
+    uncertainty_check_f32(x.len(), std_dev, out.len(), variance, scratch)?
+    frft_f32(x, alpha, mut out, mut scratch)?
+    uncertainty_propagate_f32(x.len(), std_dev, 0.0, alpha, mut variance, mut scratch)?
+}
+/// Compute dtft_band and exact independent-component variances with Rust check order.
+/// Errors: invalid std_dev, variance or scratch, then dtft_band errors. See uncertainty_tests.blood.
+pub fn dtft_band_u_f32(x: [Complex_f32], std_dev: [Complex_f32], start: f32, step: f32, mut out: [Complex_f32], mut variance: [Variance_f32], mut scratch: [Complex_f32]) fails { Error } {
+    uncertainty_check_f32(x.len(), std_dev, out.len(), variance, scratch)?
+    dtft_band_f32(x, start, step, mut out, mut scratch)?
+    uncertainty_propagate_f32(x.len(), std_dev, start, step, mut variance, mut scratch)?
+}
+/// Compute dtft_band_real and exact independent-component variances with Rust check order.
+/// Errors: invalid std_dev, variance or scratch, then dtft_band_real errors. See uncertainty_tests.blood.
+pub fn dtft_band_u_real_f32(x: [f32], std_dev: [f32], start: f32, step: f32, mut out: [Complex_f32], mut variance: [Variance_f32], mut scratch: [Complex_f32]) fails { Error } {
+    uncertainty_check_real_f32(x.len(), std_dev, out.len(), variance, scratch)?
+    dtft_band_real_f32(x, start, step, mut out, mut scratch)?
+    uncertainty_propagate_real_f32(x.len(), std_dev, start, step, mut variance, mut scratch)?
+}
+/// First derivative amplitude and phase uncertainties; computation uses f64.
+/// Errors: nonfinite value, invalid variance, unresolved value. See uncertainty_tests.blood.
+pub fn amplitude_phase_u_f32(value: Complex_f32, variance: Variance_f32) -> (f32, f32) fails { Error } {
+    let re = value.re.to_f64(); let im = value.im.to_f64(); let vr = variance.re.to_f64(); let vi = variance.im.to_f64()
+    let cov = variance.cov.to_f64()
+    if !is_finite(re) || !is_finite(im) { fail Error.InvalidInput { name: "value", reason: "must be finite" } }
+    if !is_finite(vr) || !is_finite(vi) || !is_finite(cov) || vr < 0.0 || vi < 0.0 || cov.abs() > vr.sqrt() * vi.sqrt() {
+        fail Error.InvalidInput { name: "variance", reason: "must be finite and positive semidefinite" }
+    }
+    let radius = hypot(re, im)
+    if radius <= (vr + vi).sqrt() { fail Error.InvalidInput { name: "value", reason: "is zero within its uncertainty" } }
+    let a = re / radius; let b = im / radius; let amplitude = a * a * vr + b * b * vi + 2.0 * a * b * cov; let phase = b * b * vr + a * a * vi - 2.0 * a * b * cov
+    let amplitude = if amplitude > 0.0 { amplitude } else { 0.0f64 }; let phase = if phase > 0.0 { phase } else { 0.0f64 }
+    (amplitude.sqrt().to_f32(), (phase.sqrt() / radius).to_f32())
+}
+// One mutable buffer avoids overlapping Blood views; the FFT operation order is unchanged.
+priv fn uncertainty_transform(n: u64, m: u64, start: f64, step: f64, mut scratch: [Complex]) fails { Error } {
+    for i in 0..n {
+        if !is_finite(scratch[i].re) || !is_finite(scratch[i].im) { fail Error.InvalidInput { name: "x", reason: "must be finite" } }
+    }
+    for pair in [("start", start), ("step", step)] {
+        if !(pair.1 >= -1.0 && pair.1 <= 1.0) { fail Error.InvalidInput { name: pair.0.clone(), reason: "must be from -1 to 1 cycles for each sample" } }
+    }
+    let .Some(work) = czt_scratch_len(n, m) else { fail Error.Overflow { function: "czt" } }; let len = work / 2; let end = n + work
+    let kernel = n + len; let s = fixed(start); let t = fixed(step)
+    for i in n..end { scratch[i] = ZERO }
+    for i in 0..n {
+        let phase = wide_add(product(i, wide_shl(s, 1)), square(i, t))
+        scratch[n + i] = scratch[i].mul(cis(wide_sub(Wide {}, phase)))
+    }
+    for j in 0..m { scratch[kernel + j] = cis(square(j, t)) }
+    for i in 0..(n - 1) { scratch[end - 1 - i] = cis(square(i + 1, t)) }
+    fft(mut scratch[n..kernel], true)
+    fft(mut scratch[kernel..end], true)
+    for i in 0..len { scratch[n + i] = scratch[n + i].mul(scratch[kernel + i]) }
+    fft(mut scratch[n..kernel], false)
+    let inverse: f64 = 1.0; let count = len
+    loop {
+        if count <= 1 { break }
+        inverse = inverse * 0.5
+        count = count / 2
+    }
+    for k in 0..m {
+        let value = scratch[n + k].mul(cis(wide_sub(Wide {}, square(k, t))))
+        scratch[n + k] = Complex.new(value.re * inverse, value.im * inverse)
+    }
+    for k in 0..m { if !is_finite(scratch[n + k].re) || !is_finite(scratch[n + k].im) { fail Error.Overflow { function: "czt" } } }
+    for k in 0..m { scratch[k] = scratch[n + k] }
+}
+// One mutable buffer avoids overlapping Blood views; the FFT operation order is unchanged.
+priv fn uncertainty_transform_f32(n: u64, m: u64, start: f32, step: f32, mut scratch: [Complex_f32]) fails { Error } {
+    for i in 0..n {
+        if !is_finite_f32(scratch[i].re) || !is_finite_f32(scratch[i].im) { fail Error.InvalidInput { name: "x", reason: "must be finite" } }
+    }
+    for pair in [("start", start), ("step", step)] {
+        if !(pair.1 >= -1.0 && pair.1 <= 1.0) { fail Error.InvalidInput { name: pair.0.clone(), reason: "must be from -1 to 1 cycles for each sample" } }
+    }
+    let .Some(work) = czt_scratch_len(n, m) else { fail Error.Overflow { function: "czt" } }; let len = work / 2; let end = n + work
+    let kernel = n + len; let s = fixed(start.to_f64()); let t = fixed(step.to_f64())
+    for i in n..end { scratch[i] = ZERO_f32 }
+    for i in 0..n {
+        let phase = wide_add(product(i, wide_shl(s, 1)), square(i, t))
+        scratch[n + i] = scratch[i].mul_f32(cis_f32(wide_sub(Wide {}, phase)))
+    }
+    for j in 0..m { scratch[kernel + j] = cis_f32(square(j, t)) }
+    for i in 0..(n - 1) { scratch[end - 1 - i] = cis_f32(square(i + 1, t)) }
+    fft_f32(mut scratch[n..kernel], true)
+    fft_f32(mut scratch[kernel..end], true)
+    for i in 0..len { scratch[n + i] = scratch[n + i].mul_f32(scratch[kernel + i]) }
+    fft_f32(mut scratch[n..kernel], false)
+    let inverse: f32 = 1.0; let count = len
+    loop {
+        if count <= 1 { break }
+        inverse = inverse * 0.5
+        count = count / 2
+    }
+    for k in 0..m {
+        let value = scratch[n + k].mul_f32(cis_f32(wide_sub(Wide {}, square(k, t))))
+        scratch[n + k] = Complex_f32.new_f32(value.re * inverse, value.im * inverse)
+    }
+    for k in 0..m { if !is_finite_f32(scratch[n + k].re) || !is_finite_f32(scratch[n + k].im) { fail Error.Overflow { function: "czt" } } }
+    for k in 0..m { scratch[k] = scratch[n + k] }
+}

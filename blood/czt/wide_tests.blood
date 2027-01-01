@@ -1,20 +1,13 @@
 namespace ricemath_czt
-
 test "wide carry borrow maximum and multiplication" {
-    let max = Wide { hi: 18446744073709551615u64, lo: 18446744073709551615u64 }
-    let one = Wide { hi: 0, lo: 1 }
-    assert wide_add(max, one) == Wide { hi: 0, lo: 0 }
-    assert wide_sub(Wide { hi: 0, lo: 0 }, one) == max
-    assert wide_add(Wide { hi: 0, lo: 18446744073709551615u64 }, one) == Wide { hi: 1, lo: 0 }
-    assert wide_mul(max, max) == one
+    let max = Wide { hi: 18446744073709551615u64, lo: 18446744073709551615u64 }; let one = Wide { hi: 0, lo: 1 }
+    assert wide_add(max, one) == Wide { hi: 0, lo: 0 }; assert wide_sub(Wide { hi: 0, lo: 0 }, one) == max
+    assert wide_add(Wide { hi: 0, lo: 18446744073709551615u64 }, one) == Wide { hi: 1, lo: 0 }; assert wide_mul(max, max) == one
     assert wide_mul(Wide { hi: 0, lo: 4294967296u64 }, Wide { hi: 0, lo: 4294967296u64 }) == Wide { hi: 1, lo: 0 }
 }
-
 test "wide shifts and division by powers of two" {
     let value = Wide { hi: 1, lo: 3 }
-    assert wide_shr(value, 64) == Wide { hi: 0, lo: 1 }
-    assert wide_shr(value, 1) == Wide { hi: 0, lo: 9223372036854775809u64 }
-    assert wide_shl(value, 64) == Wide { hi: 3, lo: 0 }
-    assert wide_shr(value, 128) == Wide { hi: 0, lo: 0 }
+    assert wide_shr(value, 64) == Wide { hi: 0, lo: 1 }; assert wide_shr(value, 1) == Wide { hi: 0, lo: 9223372036854775809u64 }
+    assert wide_shl(value, 64) == Wide { hi: 3, lo: 0 }; assert wide_shr(value, 128) == Wide { hi: 0, lo: 0 }
     assert wide_shl(value, 128) == Wide { hi: 0, lo: 0 }
 }

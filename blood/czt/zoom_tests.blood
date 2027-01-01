@@ -1,9 +1,6 @@
 namespace ricemath_czt
-
 priv fn zoom_rejected(x: [f64], low: f64, high: f64, rate: f64, capacity: u64) -> Error {
-    let sentinel = Complex.new(7.0, -2.0)
-    let out = [sentinel; 3]
-    let scratch = [ZERO; 64]
+    let sentinel = Complex.new(7.0, -2.0); let out = [sentinel; 3]; let scratch = [ZERO; 64]
     let error = loop {
         zoom_fft(x, low, high, rate, true, mut out, mut scratch[0..capacity]) catch {
             Error.InvalidInput { name, reason } => break Error.InvalidInput { name, reason },
@@ -16,10 +13,8 @@ priv fn zoom_rejected(x: [f64], low: f64, high: f64, rate: f64, capacity: u64) -
     for value in out { assert value == sentinel }
     error
 }
-
 test "zoom validation order all Rust errors f64" {
-    let nan: f64 = 0.0 / 0.0
-    let inf: f64 = 1.0 / 0.0
+    let nan: f64 = 0.0 / 0.0; let inf: f64 = 1.0 / 0.0
     for low in [-1.0f64, nan, inf] {
         assert zoom_rejected([1.0], low, nan, nan, 0) == Error.InvalidInput { name: "low", reason: "must be finite and nonnegative" }
     }
@@ -35,7 +30,6 @@ test "zoom validation order all Rust errors f64" {
     assert zoom_rejected([nan], 1.0, 2.0, 4.0, 0) == Error.InvalidInput { name: "x", reason: "must be finite" }
     assert zoom_rejected([1.0], 1.0, 2.0, 4.0, 0) == Error.Length { name: "scratch", expected: 9, found: 0 }
 }
-
 test "zoom grid endpoints one empty and impulse f64" {
     let grid = [0.0f64; 3]
     band_frequencies(1.0, 3.0, true, mut grid)?
@@ -43,8 +37,7 @@ test "zoom grid endpoints one empty and impulse f64" {
     band_frequencies(1.0, 3.0, true, mut grid[0..1])?
     assert grid[0] == 1.0
     band_frequencies(1.0, 3.0, true, mut grid[0..0])?
-    let out = [ZERO; 3]
-    let scratch = [ZERO; 10]
+    let out = [ZERO; 3]; let scratch = [ZERO; 10]
     zoom_fft([1.0, 0.0], 1.0, 3.0, 8.0, true, mut out, mut scratch)?
     for value in out { assert (value.re - 1.0).abs() < 0.00001; assert value.im.abs() < 0.00001 }
     zoom_fft([1.0], 1.0, 3.0, 8.0, false, mut out[0..0], mut scratch[0..0])?
@@ -59,13 +52,9 @@ test "zoom grid endpoints one empty and impulse f64" {
         assert error != Error.Write
     }
 }
-
 priv fn nan_value() -> f64 { 0.0 / 0.0 }
-
 priv fn zoom_rejected_f32(x: [f32], low: f32, high: f32, rate: f32, capacity: u64) -> Error {
-    let sentinel = Complex_f32.new_f32(7.0, -2.0)
-    let out = [sentinel; 3]
-    let scratch = [ZERO_f32; 64]
+    let sentinel = Complex_f32.new_f32(7.0, -2.0); let out = [sentinel; 3]; let scratch = [ZERO_f32; 64]
     let error = loop {
         zoom_fft_f32(x, low, high, rate, true, mut out, mut scratch[0..capacity]) catch {
             Error.InvalidInput { name, reason } => break Error.InvalidInput { name, reason },
@@ -78,10 +67,8 @@ priv fn zoom_rejected_f32(x: [f32], low: f32, high: f32, rate: f32, capacity: u6
     for value in out { assert value == sentinel }
     error
 }
-
 test "zoom validation order all Rust errors f32" {
-    let nan: f32 = 0.0 / 0.0
-    let inf: f32 = 1.0 / 0.0
+    let nan: f32 = 0.0 / 0.0; let inf: f32 = 1.0 / 0.0
     for low in [-1.0f32, nan, inf] {
         assert zoom_rejected_f32([1.0], low, nan, nan, 0) == Error.InvalidInput { name: "low", reason: "must be finite and nonnegative" }
     }
@@ -97,7 +84,6 @@ test "zoom validation order all Rust errors f32" {
     assert zoom_rejected_f32([nan], 1.0, 2.0, 4.0, 0) == Error.InvalidInput { name: "x", reason: "must be finite" }
     assert zoom_rejected_f32([1.0], 1.0, 2.0, 4.0, 0) == Error.Length { name: "scratch", expected: 9, found: 0 }
 }
-
 test "zoom grid endpoints one empty and impulse f32" {
     let grid = [0.0f32; 3]
     band_frequencies_f32(1.0, 3.0, true, mut grid)?
@@ -105,8 +91,7 @@ test "zoom grid endpoints one empty and impulse f32" {
     band_frequencies_f32(1.0, 3.0, true, mut grid[0..1])?
     assert grid[0] == 1.0
     band_frequencies_f32(1.0, 3.0, true, mut grid[0..0])?
-    let out = [ZERO_f32; 3]
-    let scratch = [ZERO_f32; 10]
+    let out = [ZERO_f32; 3]; let scratch = [ZERO_f32; 10]
     zoom_fft_f32([1.0, 0.0], 1.0, 3.0, 8.0, true, mut out, mut scratch)?
     for value in out { assert (value.re - 1.0).abs() < 0.00001; assert value.im.abs() < 0.00001 }
     zoom_fft_f32([1.0], 1.0, 3.0, 8.0, false, mut out[0..0], mut scratch[0..0])?
@@ -121,5 +106,4 @@ test "zoom grid endpoints one empty and impulse f32" {
         assert error != Error.Write
     }
 }
-
 priv fn nan_value_f32() -> f32 { 0.0 / 0.0 }

@@ -1,0 +1,1 @@
+- Add native Blood uncertainty and amplitude/phase propagation in both precisions with native tests and Rust table replay; document the mutable output tuple limit that prevents zoom uncertainty.
