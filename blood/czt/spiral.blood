@@ -1,0 +1,123 @@
+namespace ricemath_czt
+
+priv fn is_finite(v: f64) -> bool {
+    v == v && v - v == 0.0
+}
+
+priv fn finite(value: Complex) -> Complex fails { Error } {
+    if is_finite(value.re) && is_finite(value.im) { return value }
+    fail Error.Overflow { function: "czt_spiral" }
+}
+
+priv fn inverse(value: Complex) -> Complex fails { Error } {
+    let real = if value.re < 0.0 { -value.re } else { value.re }
+    let imag = if value.im < 0.0 { -value.im } else { value.im }
+    let scale = if real > imag { real } else { imag }
+    let real = value.re / scale
+    let imag = value.im / scale
+    let norm = real * real + imag * imag
+    finite(Complex.new((real / norm) / scale, (-imag / norm) / scale))?
+}
+
+/// Compute out[k] = sum x[n] a^(-n) w^(k*n), using repeated multiplication.
+/// Errors: empty or nonfinite x; nonfinite or zero a or w; short scratch;
+/// nonfinite inverse, power, term or sum. Checks use the Rust order.
+/// Output is unchanged on error. Scratch needs at least out.len() elements.
+/// Example and all error cases: spiral_tests.blood.
+pub fn czt_spiral(
+    x: [Complex], a: Complex, w: Complex,
+    mut out: [Complex], mut scratch: [Complex]
+) fails { Error } {
+    if x.len() == 0 { fail Error.Length { name: "x", expected: 1, found: 0 } }
+    for v in x {
+        if !is_finite(v.re) || !is_finite(v.im) {
+            fail Error.InvalidInput { name: "x", reason: "must be finite" }
+        }
+    }
+    for pair in [("a", a), ("w", w)] {
+        let name = pair.0
+        let value = pair.1
+        if !is_finite(value.re) || !is_finite(value.im)
+            || (value.re == 0.0 && value.im == 0.0) {
+            fail Error.InvalidInput { name, reason: "must be finite and nonzero" }
+        }
+    }
+    if out.len() == 0 { return }
+    if scratch.len() < out.len() {
+        fail Error.Length { name: "scratch", expected: out.len(), found: scratch.len() }
+    }
+    let one = Complex.new(1.0, 0.0)
+    let point = if x.len() > 1 { inverse(a)? } else { one }
+    for k in 0..out.len() {
+        if k > 0 && x.len() > 1 { point = finite(point.mul(w))? }
+        let power = one
+        let sum = ZERO
+        for n in 0..x.len() {
+            if n > 0 { power = finite(power.mul(point))? }
+            sum = finite(sum.add(finite(x[n].mul(power))?))?
+        }
+        scratch[k] = sum
+    }
+    for k in 0..out.len() { out[k] = scratch[k] }
+}
+
+priv fn is_finite_f32(v: f32) -> bool {
+    v == v && v - v == 0.0
+}
+
+priv fn finite_f32(value: Complex_f32) -> Complex_f32 fails { Error } {
+    if is_finite_f32(value.re) && is_finite_f32(value.im) { return value }
+    fail Error.Overflow { function: "czt_spiral" }
+}
+
+priv fn inverse_f32(value: Complex_f32) -> Complex_f32 fails { Error } {
+    let real = if value.re < 0.0 { -value.re } else { value.re }
+    let imag = if value.im < 0.0 { -value.im } else { value.im }
+    let scale = if real > imag { real } else { imag }
+    let real = value.re / scale
+    let imag = value.im / scale
+    let norm = real * real + imag * imag
+    finite_f32(Complex_f32.new_f32((real / norm) / scale, (-imag / norm) / scale))?
+}
+
+/// Compute out[k] = sum x[n] a^(-n) w^(k*n), using repeated multiplication.
+/// Errors: empty or nonfinite x; nonfinite or zero a or w; short scratch;
+/// nonfinite inverse, power, term or sum. Checks use the Rust order.
+/// Output is unchanged on error. Scratch needs at least out.len() elements.
+/// Example and all error cases: spiral_tests.blood.
+pub fn czt_spiral_f32(
+    x: [Complex_f32], a: Complex_f32, w: Complex_f32,
+    mut out: [Complex_f32], mut scratch: [Complex_f32]
+) fails { Error } {
+    if x.len() == 0 { fail Error.Length { name: "x", expected: 1, found: 0 } }
+    for v in x {
+        if !is_finite_f32(v.re) || !is_finite_f32(v.im) {
+            fail Error.InvalidInput { name: "x", reason: "must be finite" }
+        }
+    }
+    for pair in [("a", a), ("w", w)] {
+        let name = pair.0
+        let value = pair.1
+        if !is_finite_f32(value.re) || !is_finite_f32(value.im)
+            || (value.re == 0.0 && value.im == 0.0) {
+            fail Error.InvalidInput { name, reason: "must be finite and nonzero" }
+        }
+    }
+    if out.len() == 0 { return }
+    if scratch.len() < out.len() {
+        fail Error.Length { name: "scratch", expected: out.len(), found: scratch.len() }
+    }
+    let one = Complex_f32.new_f32(1.0, 0.0)
+    let point = if x.len() > 1 { inverse_f32(a)? } else { one }
+    for k in 0..out.len() {
+        if k > 0 && x.len() > 1 { point = finite_f32(point.mul_f32(w))? }
+        let power = one
+        let sum = ZERO_f32
+        for n in 0..x.len() {
+            if n > 0 { power = finite_f32(power.mul_f32(point))? }
+            sum = finite_f32(sum.add_f32(finite_f32(x[n].mul_f32(power))?))?
+        }
+        scratch[k] = sum
+    }
+    for k in 0..out.len() { out[k] = scratch[k] }
+}

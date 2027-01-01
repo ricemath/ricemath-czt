@@ -1,0 +1,20 @@
+namespace ricemath_czt
+
+/// Why a function gave no result. Field names and texts match the Rust API.
+@derive(Copy, Eq, Show)
+pub enum Error {
+    InvalidInput { name: str, reason: str },
+    Length { name: str, expected: u64, found: u64 },
+    Overflow { function: str },
+    Write
+}
+
+/// Format the Rust error text. Cannot fail. See error_tests.blood.
+pub fn Error.message(error: Error) -> str {
+    match error {
+        .InvalidInput { name, reason } => "$name: $reason",
+        .Length { name, expected, found } => "$name: length $found, expected $expected",
+        .Overflow { function } => "$function: the value does not fit",
+        .Write => "the writer reported an error"
+    }
+}
