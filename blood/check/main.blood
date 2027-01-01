@@ -629,6 +629,13 @@ priv fn compute(f: [str]) -> str fails { std.Malformed, std.Overflow } {
 
 /// Number of table lines each ported function must have. Zero means unknown.
 priv fn expected(name: str) -> u64 {
+    if name == "czt_u" || name == "czt_u_f32" { return 41 }
+    if name == "frft_u" || name == "frft_u_f32" { return 36 }
+    if name == "dtft_band_u" || name == "dtft_band_u_f32" { return 41 }
+    if name == "dtft_band_u_real" || name == "dtft_band_u_real_f32" { return 38 }
+    if name == "zoom_fft_u" || name == "zoom_fft_u_f32" { return 43 }
+    if name == "amplitude_phase_u" || name == "amplitude_phase_u_f32" { return 24 }
+
     if name == "frft" { return 11 }
     if name == "frft_inverse" { return 9 }
     if name == "dtft_band" { return 11 }
