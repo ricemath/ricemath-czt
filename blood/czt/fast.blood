@@ -1,10 +1,8 @@
 namespace ricemath_czt
 // Fixed phases count 2^-96 units, modulo 2^97, as in src/fast.rs.
 priv fn fixed(t: f64) -> Wide {
-    let bits = t.to_bits()
-    let exponent = ((bits >> 52) & 2047u64).to_i32()
-    let mantissa = bits & 4503599627370495u64
-    let power: i32 = -1074
+    let bits = t.to_bits(); let exponent = ((bits >> 52) & 2047u64).to_i32()
+    let mantissa = bits & 4503599627370495u64; let power: i32 = -1074
     if exponent != 0 { mantissa = mantissa | 4503599627370496u64; power = exponent - 1075 }
     let shift = power + 96
     let value = Wide { hi: 0, lo: mantissa }
@@ -21,8 +19,7 @@ priv fn square(k: u64, t: Wide) -> Wide {
 /// Example: czt_scratch_len(5, 4) is Some(16). See fast_tests.blood.
 pub fn czt_scratch_len(n: u64, m: u64) -> Option<u64> {
     if n == 0 || m == 0 || n > 18446744073709551615u64 - m { return .None }
-    let target = n + m - 1
-    let len: u64 = 1
+    let target = n + m - 1; let len: u64 = 1
     loop {
         if len >= target { break }
         if len > 4611686018427387904u64 { return .None }
@@ -32,8 +29,7 @@ pub fn czt_scratch_len(n: u64, m: u64) -> Option<u64> {
     .Some(len * 2)
 }
 priv fn cis(p: Wide) -> Complex {
-    let value = phase_mask(p)
-    let scale: f64 = 1.0 / 4294967296.0
+    let value = phase_mask(p); let scale: f64 = 1.0 / 4294967296.0
     let turns = ((value.hi & 4294967295u64).to_f64()
         + (value.hi >> 32).to_f64() * 4294967296.0
         + ((value.lo >> 32).to_f64() + (value.lo & 4294967295u64).to_f64() * scale) * scale) * scale
@@ -58,8 +54,7 @@ pub fn czt(x: [Complex], start: f64, step: f64, mut out: [Complex], mut scratch:
     if m == 0 { return }
     let .Some(total) = czt_scratch_len(x.len(), m) else { fail Error.Overflow { function: "czt" } }
     if scratch.len() < total { fail Error.Length { name: "scratch", expected: total, found: scratch.len() } }
-    let len = total / 2
-    let s = fixed(start)
+    let len = total / 2; let s = fixed(start)
     let t = fixed(step)
     for i in 0..total { scratch[i] = ZERO }
     for i in 0..x.len() {
@@ -72,8 +67,7 @@ pub fn czt(x: [Complex], start: f64, step: f64, mut out: [Complex], mut scratch:
     fft(mut scratch[len..total], true)
     for i in 0..len { scratch[i] = scratch[i].mul(scratch[len + i]) }
     fft(mut scratch[0..len], false)
-    let inverse: f64 = 1.0
-    let count = len
+    let inverse: f64 = 1.0; let count = len
     loop {
         if count <= 1 { break }
         inverse = inverse * 0.5
@@ -96,8 +90,7 @@ pub fn czt_batch(x: [Complex], n: u64, start: f64, step: f64, mut out: [Complex]
     if x.len() == 0 || x.len() % n != 0 { fail Error.Length { name: "x", expected: n, found: x.len() } }
     let rows = x.len() / n
     if out.len() % rows != 0 { fail Error.Length { name: "out", expected: rows, found: out.len() } }
-    let m = out.len() / rows
-    let empty: [Complex; 0] = []
+    let m = out.len() / rows; let empty: [Complex; 0] = []
     let work_empty: [Complex; 0] = []
     czt(x, start, step, mut empty, mut work_empty)?
     if out.len() == 0 { return }
@@ -105,10 +98,8 @@ pub fn czt_batch(x: [Complex], n: u64, start: f64, step: f64, mut out: [Complex]
     if n > 18446744073709551615u64 - work || m > 18446744073709551615u64 - work - n { fail Error.Overflow { function: "czt_batch" } }
     let total = work + n + m
     if scratch.len() < total { fail Error.Length { name: "scratch", expected: total, found: scratch.len() } }
-    let len = work / 2
-    let offset = n + m
-    let kernel = offset + len
-    let s = fixed(start)
+    let len = work / 2; let offset = n + m
+    let kernel = offset + len; let s = fixed(start)
     let t = fixed(step)
     for j in 0..n {
         scratch[j] = cis(wide_sub(Wide {}, wide_add(product(j, wide_shl(s, 1)), square(j, t))))
@@ -118,8 +109,7 @@ pub fn czt_batch(x: [Complex], n: u64, start: f64, step: f64, mut out: [Complex]
     for j in 0..m { scratch[kernel + j] = cis(square(j, t)) }
     for j in 0..(n - 1) { scratch[total - 1 - j] = cis(square(j + 1, t)) }
     fft(mut scratch[kernel..total], true)
-    let inverse: f64 = 1.0
-    let count = len
+    let inverse: f64 = 1.0; let count = len
     loop {
         if count <= 1 { break }
         inverse = inverse * 0.5
@@ -132,16 +122,14 @@ pub fn czt_batch(x: [Complex], n: u64, start: f64, step: f64, mut out: [Complex]
         for j in 0..len { scratch[offset + j] = scratch[offset + j].mul(scratch[kernel + j]) }
         fft(mut scratch[offset..kernel], false)
         for k in 0..m {
-            let value = scratch[offset + k].mul(scratch[n + k])
-            let value = Complex.new(value.re * inverse, value.im * inverse)
+            let value = scratch[offset + k].mul(scratch[n + k]); let value = Complex.new(value.re * inverse, value.im * inverse)
             if !is_finite(value.re) || !is_finite(value.im) { fail Error.Overflow { function: "czt_batch" } }
             out[row * m + k] = value
         }
     }
 }
 priv fn cis_f32(p: Wide) -> Complex_f32 {
-    let value = phase_mask(p)
-    let scale: f64 = 1.0 / 4294967296.0
+    let value = phase_mask(p); let scale: f64 = 1.0 / 4294967296.0
     let turns = ((value.hi & 4294967295u64).to_f64()
         + (value.hi >> 32).to_f64() * 4294967296.0
         + ((value.lo >> 32).to_f64() + (value.lo & 4294967295u64).to_f64() * scale) * scale) * scale
@@ -166,8 +154,7 @@ pub fn czt_f32(x: [Complex_f32], start: f32, step: f32, mut out: [Complex_f32], 
     if m == 0 { return }
     let .Some(total) = czt_scratch_len(x.len(), m) else { fail Error.Overflow { function: "czt" } }
     if scratch.len() < total { fail Error.Length { name: "scratch", expected: total, found: scratch.len() } }
-    let len = total / 2
-    let s = fixed(start.to_f64())
+    let len = total / 2; let s = fixed(start.to_f64())
     let t = fixed(step.to_f64())
     for i in 0..total { scratch[i] = ZERO_f32 }
     for i in 0..x.len() {
@@ -180,8 +167,7 @@ pub fn czt_f32(x: [Complex_f32], start: f32, step: f32, mut out: [Complex_f32], 
     fft_f32(mut scratch[len..total], true)
     for i in 0..len { scratch[i] = scratch[i].mul_f32(scratch[len + i]) }
     fft_f32(mut scratch[0..len], false)
-    let inverse: f32 = 1.0
-    let count = len
+    let inverse: f32 = 1.0; let count = len
     loop {
         if count <= 1 { break }
         inverse = inverse * 0.5
@@ -204,8 +190,7 @@ pub fn czt_batch_f32(x: [Complex_f32], n: u64, start: f32, step: f32, mut out: [
     if x.len() == 0 || x.len() % n != 0 { fail Error.Length { name: "x", expected: n, found: x.len() } }
     let rows = x.len() / n
     if out.len() % rows != 0 { fail Error.Length { name: "out", expected: rows, found: out.len() } }
-    let m = out.len() / rows
-    let empty: [Complex_f32; 0] = []
+    let m = out.len() / rows; let empty: [Complex_f32; 0] = []
     let work_empty: [Complex_f32; 0] = []
     czt_f32(x, start, step, mut empty, mut work_empty)?
     if out.len() == 0 { return }
@@ -213,10 +198,8 @@ pub fn czt_batch_f32(x: [Complex_f32], n: u64, start: f32, step: f32, mut out: [
     if n > 18446744073709551615u64 - work || m > 18446744073709551615u64 - work - n { fail Error.Overflow { function: "czt_batch" } }
     let total = work + n + m
     if scratch.len() < total { fail Error.Length { name: "scratch", expected: total, found: scratch.len() } }
-    let len = work / 2
-    let offset = n + m
-    let kernel = offset + len
-    let s = fixed(start.to_f64())
+    let len = work / 2; let offset = n + m
+    let kernel = offset + len; let s = fixed(start.to_f64())
     let t = fixed(step.to_f64())
     for j in 0..n {
         scratch[j] = cis_f32(wide_sub(Wide {}, wide_add(product(j, wide_shl(s, 1)), square(j, t))))
@@ -226,8 +209,7 @@ pub fn czt_batch_f32(x: [Complex_f32], n: u64, start: f32, step: f32, mut out: [
     for j in 0..m { scratch[kernel + j] = cis_f32(square(j, t)) }
     for j in 0..(n - 1) { scratch[total - 1 - j] = cis_f32(square(j + 1, t)) }
     fft_f32(mut scratch[kernel..total], true)
-    let inverse: f32 = 1.0
-    let count = len
+    let inverse: f32 = 1.0; let count = len
     loop {
         if count <= 1 { break }
         inverse = inverse * 0.5
@@ -240,8 +222,7 @@ pub fn czt_batch_f32(x: [Complex_f32], n: u64, start: f32, step: f32, mut out: [
         for j in 0..len { scratch[offset + j] = scratch[offset + j].mul_f32(scratch[kernel + j]) }
         fft_f32(mut scratch[offset..kernel], false)
         for k in 0..m {
-            let value = scratch[offset + k].mul_f32(scratch[n + k])
-            let value = Complex_f32.new_f32(value.re * inverse, value.im * inverse)
+            let value = scratch[offset + k].mul_f32(scratch[n + k]); let value = Complex_f32.new_f32(value.re * inverse, value.im * inverse)
             if !is_finite_f32(value.re) || !is_finite_f32(value.im) { fail Error.Overflow { function: "czt_batch" } }
             out[row * m + k] = value
         }
@@ -257,10 +238,8 @@ priv fn czt_prepared(n: u64, start: f64, step: f64, mut out: [Complex], mut scra
     }
     let m = out.len()
     let .Some(work) = czt_scratch_len(n, m) else { fail Error.Overflow { function: "czt" } }
-    let len = work / 2
-    let end = n + work
-    let kernel = n + len
-    let s = fixed(start)
+    let len = work / 2; let end = n + work
+    let kernel = n + len; let s = fixed(start)
     let t = fixed(step)
     for i in n..end { scratch[i] = ZERO }
     for i in 0..n {
@@ -273,8 +252,7 @@ priv fn czt_prepared(n: u64, start: f64, step: f64, mut out: [Complex], mut scra
     fft(mut scratch[kernel..end], true)
     for i in 0..len { scratch[n + i] = scratch[n + i].mul(scratch[kernel + i]) }
     fft(mut scratch[n..kernel], false)
-    let inverse: f64 = 1.0
-    let count = len
+    let inverse: f64 = 1.0; let count = len
     loop {
         if count <= 1 { break }
         inverse = inverse * 0.5
@@ -297,10 +275,8 @@ priv fn czt_prepared_f32(n: u64, start: f32, step: f32, mut out: [Complex_f32], 
     }
     let m = out.len()
     let .Some(work) = czt_scratch_len(n, m) else { fail Error.Overflow { function: "czt" } }
-    let len = work / 2
-    let end = n + work
-    let kernel = n + len
-    let s = fixed(start.to_f64())
+    let len = work / 2; let end = n + work
+    let kernel = n + len; let s = fixed(start.to_f64())
     let t = fixed(step.to_f64())
     for i in n..end { scratch[i] = ZERO_f32 }
     for i in 0..n {
@@ -313,8 +289,7 @@ priv fn czt_prepared_f32(n: u64, start: f32, step: f32, mut out: [Complex_f32], 
     fft_f32(mut scratch[kernel..end], true)
     for i in 0..len { scratch[n + i] = scratch[n + i].mul_f32(scratch[kernel + i]) }
     fft_f32(mut scratch[n..kernel], false)
-    let inverse: f32 = 1.0
-    let count = len
+    let inverse: f32 = 1.0; let count = len
     loop {
         if count <= 1 { break }
         inverse = inverse * 0.5

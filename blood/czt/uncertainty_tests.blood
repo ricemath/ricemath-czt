@@ -4,14 +4,11 @@ test "uncertainty single sample f64" {
     let variance = [Variance {}]
     let scratch = [ZERO; 4]
     czt_u([Complex.new(2.0, 0.0)], [Complex.new(0.1, 0.2)], 0.0, 0.1, mut out, mut variance, mut scratch)?
-    assert (variance[0].re - 0.01).abs() < 0.00000000000001
-    assert (variance[0].im - 0.04).abs() < 0.00000000000001
+    assert (variance[0].re - 0.01).abs() < 0.00000000000001; assert (variance[0].im - 0.04).abs() < 0.00000000000001
 }
 test "uncertainty values and broadcast f64" {
-    let one = Complex.new(1.0, 0.0)
-    let sd = Complex.new(0.25, 0.125)
-    let out = [ZERO; 4]
-    let plain = [ZERO; 4]
+    let one = Complex.new(1.0, 0.0); let sd = Complex.new(0.25, 0.125)
+    let out = [ZERO; 4]; let plain = [ZERO; 4]
     let variance = [Variance {}; 4]
     let repeated = [Variance {}; 4]
     let scratch = [ZERO; 64]
@@ -30,11 +27,9 @@ test "uncertainty values and broadcast f64" {
     for v in variance { assert v.re == 0.0; assert v.im == 0.0; assert v.cov == 0.0 }
 }
 test "czt_u errors and check order f64" {
-    let one = Complex.new(1.0, 0.0)
-    let out = [Complex.new(9.0, 8.0); 4]
+    let one = Complex.new(1.0, 0.0); let out = [Complex.new(9.0, 8.0); 4]
     let variance = [Variance { re: 1.0, im: 2.0, cov: 3.0 }; 4]
-    let scratch = [ZERO; 64]
-    let empty: [Complex; 0] = []
+    let scratch = [ZERO; 64]; let empty: [Complex; 0] = []
     let error = loop { czt_u([one; 3], empty, 0.0, 0.1, mut out, mut variance, mut scratch) catch { Error.InvalidInput { name, reason } => break Error.InvalidInput { name, reason }, Error.Length { name, expected, found } => break Error.Length { name, expected, found }, Error.Overflow { function } => break Error.Overflow { function }, Error.Write => break Error.Write }; break Error.Write }
     assert error == Error.Length { name: "std_dev", expected: 3, found: 0 }
     let error = loop { czt_u([one; 3], [ZERO; 2], 0.0, 0.1, mut out, mut variance, mut scratch) catch { Error.InvalidInput { name, reason } => break Error.InvalidInput { name, reason }, Error.Length { name, expected, found } => break Error.Length { name, expected, found }, Error.Overflow { function } => break Error.Overflow { function }, Error.Write => break Error.Write }; break Error.Write }
@@ -49,11 +44,9 @@ test "czt_u errors and check order f64" {
     assert variance[0] == Variance { re: 1.0, im: 2.0, cov: 3.0 }
 }
 test "frft_u errors and check order f64" {
-    let one = Complex.new(1.0, 0.0)
-    let out = [Complex.new(9.0, 8.0); 4]
+    let one = Complex.new(1.0, 0.0); let out = [Complex.new(9.0, 8.0); 4]
     let variance = [Variance { re: 1.0, im: 2.0, cov: 3.0 }; 4]
-    let scratch = [ZERO; 64]
-    let empty: [Complex; 0] = []
+    let scratch = [ZERO; 64]; let empty: [Complex; 0] = []
     let error = loop { frft_u([one; 3], empty, 0.1, mut out, mut variance, mut scratch) catch { Error.InvalidInput { name, reason } => break Error.InvalidInput { name, reason }, Error.Length { name, expected, found } => break Error.Length { name, expected, found }, Error.Overflow { function } => break Error.Overflow { function }, Error.Write => break Error.Write }; break Error.Write }
     assert error == Error.Length { name: "std_dev", expected: 3, found: 0 }
     let error = loop { frft_u([one; 3], [ZERO; 2], 0.1, mut out, mut variance, mut scratch) catch { Error.InvalidInput { name, reason } => break Error.InvalidInput { name, reason }, Error.Length { name, expected, found } => break Error.Length { name, expected, found }, Error.Overflow { function } => break Error.Overflow { function }, Error.Write => break Error.Write }; break Error.Write }
@@ -68,11 +61,9 @@ test "frft_u errors and check order f64" {
     assert variance[0] == Variance { re: 1.0, im: 2.0, cov: 3.0 }
 }
 test "dtft_band_u errors and check order f64" {
-    let one = Complex.new(1.0, 0.0)
-    let out = [Complex.new(9.0, 8.0); 4]
+    let one = Complex.new(1.0, 0.0); let out = [Complex.new(9.0, 8.0); 4]
     let variance = [Variance { re: 1.0, im: 2.0, cov: 3.0 }; 4]
-    let scratch = [ZERO; 64]
-    let empty: [Complex; 0] = []
+    let scratch = [ZERO; 64]; let empty: [Complex; 0] = []
     let error = loop { dtft_band_u([one; 3], empty, 0.0, 0.1, mut out, mut variance, mut scratch) catch { Error.InvalidInput { name, reason } => break Error.InvalidInput { name, reason }, Error.Length { name, expected, found } => break Error.Length { name, expected, found }, Error.Overflow { function } => break Error.Overflow { function }, Error.Write => break Error.Write }; break Error.Write }
     assert error == Error.Length { name: "std_dev", expected: 3, found: 0 }
     let error = loop { dtft_band_u([one; 3], [ZERO; 2], 0.0, 0.1, mut out, mut variance, mut scratch) catch { Error.InvalidInput { name, reason } => break Error.InvalidInput { name, reason }, Error.Length { name, expected, found } => break Error.Length { name, expected, found }, Error.Overflow { function } => break Error.Overflow { function }, Error.Write => break Error.Write }; break Error.Write }
@@ -89,8 +80,7 @@ test "dtft_band_u errors and check order f64" {
 test "dtft_band_u_real errors and check order f64" {
     let out = [Complex.new(9.0, 8.0); 4]
     let variance = [Variance { re: 1.0, im: 2.0, cov: 3.0 }; 4]
-    let scratch = [ZERO; 64]
-    let empty: [f64; 0] = []
+    let scratch = [ZERO; 64]; let empty: [f64; 0] = []
     let error = loop { dtft_band_u_real([1.0; 3], empty, 0.0, 0.1, mut out, mut variance, mut scratch) catch { Error.InvalidInput { name, reason } => break Error.InvalidInput { name, reason }, Error.Length { name, expected, found } => break Error.Length { name, expected, found }, Error.Overflow { function } => break Error.Overflow { function }, Error.Write => break Error.Write }; break Error.Write }
     assert error == Error.Length { name: "std_dev", expected: 3, found: 0 }
     let error = loop { dtft_band_u_real([1.0; 3], [0.0; 2], 0.0, 0.1, mut out, mut variance, mut scratch) catch { Error.InvalidInput { name, reason } => break Error.InvalidInput { name, reason }, Error.Length { name, expected, found } => break Error.Length { name, expected, found }, Error.Overflow { function } => break Error.Overflow { function }, Error.Write => break Error.Write }; break Error.Write }
@@ -126,10 +116,8 @@ test "amplitude phase errors and borders f64" {
     assert (result.1 - 0.025).abs() < 0.000001
 }
 test "uncertainty values and broadcast f32" {
-    let one = Complex_f32.new_f32(1.0, 0.0)
-    let sd = Complex_f32.new_f32(0.25, 0.125)
-    let out = [ZERO_f32; 4]
-    let plain = [ZERO_f32; 4]
+    let one = Complex_f32.new_f32(1.0, 0.0); let sd = Complex_f32.new_f32(0.25, 0.125)
+    let out = [ZERO_f32; 4]; let plain = [ZERO_f32; 4]
     let variance = [Variance_f32 {}; 4]
     let repeated = [Variance_f32 {}; 4]
     let scratch = [ZERO_f32; 64]
@@ -148,11 +136,9 @@ test "uncertainty values and broadcast f32" {
     for v in variance { assert v.re == 0.0; assert v.im == 0.0; assert v.cov == 0.0 }
 }
 test "czt_u errors and check order f32" {
-    let one = Complex_f32.new_f32(1.0, 0.0)
-    let out = [Complex_f32.new_f32(9.0, 8.0); 4]
+    let one = Complex_f32.new_f32(1.0, 0.0); let out = [Complex_f32.new_f32(9.0, 8.0); 4]
     let variance = [Variance_f32 { re: 1.0, im: 2.0, cov: 3.0 }; 4]
-    let scratch = [ZERO_f32; 64]
-    let empty: [Complex_f32; 0] = []
+    let scratch = [ZERO_f32; 64]; let empty: [Complex_f32; 0] = []
     let error = loop { czt_u_f32([one; 3], empty, 0.0, 0.1, mut out, mut variance, mut scratch) catch { Error.InvalidInput { name, reason } => break Error.InvalidInput { name, reason }, Error.Length { name, expected, found } => break Error.Length { name, expected, found }, Error.Overflow { function } => break Error.Overflow { function }, Error.Write => break Error.Write }; break Error.Write }
     assert error == Error.Length { name: "std_dev", expected: 3, found: 0 }
     let error = loop { czt_u_f32([one; 3], [ZERO_f32; 2], 0.0, 0.1, mut out, mut variance, mut scratch) catch { Error.InvalidInput { name, reason } => break Error.InvalidInput { name, reason }, Error.Length { name, expected, found } => break Error.Length { name, expected, found }, Error.Overflow { function } => break Error.Overflow { function }, Error.Write => break Error.Write }; break Error.Write }
@@ -167,11 +153,9 @@ test "czt_u errors and check order f32" {
     assert variance[0] == Variance_f32 { re: 1.0, im: 2.0, cov: 3.0 }
 }
 test "frft_u errors and check order f32" {
-    let one = Complex_f32.new_f32(1.0, 0.0)
-    let out = [Complex_f32.new_f32(9.0, 8.0); 4]
+    let one = Complex_f32.new_f32(1.0, 0.0); let out = [Complex_f32.new_f32(9.0, 8.0); 4]
     let variance = [Variance_f32 { re: 1.0, im: 2.0, cov: 3.0 }; 4]
-    let scratch = [ZERO_f32; 64]
-    let empty: [Complex_f32; 0] = []
+    let scratch = [ZERO_f32; 64]; let empty: [Complex_f32; 0] = []
     let error = loop { frft_u_f32([one; 3], empty, 0.1, mut out, mut variance, mut scratch) catch { Error.InvalidInput { name, reason } => break Error.InvalidInput { name, reason }, Error.Length { name, expected, found } => break Error.Length { name, expected, found }, Error.Overflow { function } => break Error.Overflow { function }, Error.Write => break Error.Write }; break Error.Write }
     assert error == Error.Length { name: "std_dev", expected: 3, found: 0 }
     let error = loop { frft_u_f32([one; 3], [ZERO_f32; 2], 0.1, mut out, mut variance, mut scratch) catch { Error.InvalidInput { name, reason } => break Error.InvalidInput { name, reason }, Error.Length { name, expected, found } => break Error.Length { name, expected, found }, Error.Overflow { function } => break Error.Overflow { function }, Error.Write => break Error.Write }; break Error.Write }
@@ -186,11 +170,9 @@ test "frft_u errors and check order f32" {
     assert variance[0] == Variance_f32 { re: 1.0, im: 2.0, cov: 3.0 }
 }
 test "dtft_band_u errors and check order f32" {
-    let one = Complex_f32.new_f32(1.0, 0.0)
-    let out = [Complex_f32.new_f32(9.0, 8.0); 4]
+    let one = Complex_f32.new_f32(1.0, 0.0); let out = [Complex_f32.new_f32(9.0, 8.0); 4]
     let variance = [Variance_f32 { re: 1.0, im: 2.0, cov: 3.0 }; 4]
-    let scratch = [ZERO_f32; 64]
-    let empty: [Complex_f32; 0] = []
+    let scratch = [ZERO_f32; 64]; let empty: [Complex_f32; 0] = []
     let error = loop { dtft_band_u_f32([one; 3], empty, 0.0, 0.1, mut out, mut variance, mut scratch) catch { Error.InvalidInput { name, reason } => break Error.InvalidInput { name, reason }, Error.Length { name, expected, found } => break Error.Length { name, expected, found }, Error.Overflow { function } => break Error.Overflow { function }, Error.Write => break Error.Write }; break Error.Write }
     assert error == Error.Length { name: "std_dev", expected: 3, found: 0 }
     let error = loop { dtft_band_u_f32([one; 3], [ZERO_f32; 2], 0.0, 0.1, mut out, mut variance, mut scratch) catch { Error.InvalidInput { name, reason } => break Error.InvalidInput { name, reason }, Error.Length { name, expected, found } => break Error.Length { name, expected, found }, Error.Overflow { function } => break Error.Overflow { function }, Error.Write => break Error.Write }; break Error.Write }
@@ -207,8 +189,7 @@ test "dtft_band_u errors and check order f32" {
 test "dtft_band_u_real errors and check order f32" {
     let out = [Complex_f32.new_f32(9.0, 8.0); 4]
     let variance = [Variance_f32 { re: 1.0, im: 2.0, cov: 3.0 }; 4]
-    let scratch = [ZERO_f32; 64]
-    let empty: [f32; 0] = []
+    let scratch = [ZERO_f32; 64]; let empty: [f32; 0] = []
     let error = loop { dtft_band_u_real_f32([1.0; 3], empty, 0.0, 0.1, mut out, mut variance, mut scratch) catch { Error.InvalidInput { name, reason } => break Error.InvalidInput { name, reason }, Error.Length { name, expected, found } => break Error.Length { name, expected, found }, Error.Overflow { function } => break Error.Overflow { function }, Error.Write => break Error.Write }; break Error.Write }
     assert error == Error.Length { name: "std_dev", expected: 3, found: 0 }
     let error = loop { dtft_band_u_real_f32([1.0; 3], [0.0; 2], 0.0, 0.1, mut out, mut variance, mut scratch) catch { Error.InvalidInput { name, reason } => break Error.InvalidInput { name, reason }, Error.Length { name, expected, found } => break Error.Length { name, expected, found }, Error.Overflow { function } => break Error.Overflow { function }, Error.Write => break Error.Write }; break Error.Write }
@@ -244,11 +225,9 @@ test "amplitude phase errors and borders f32" {
     assert (result.1 - 0.025).abs() < 0.000001
 }
 test "uncertainty buffer order empty output and propagation errors f64" {
-    let one = Complex.new(1.0, 0.0)
-    let out = [Complex.new(9.0, 8.0); 2]
+    let one = Complex.new(1.0, 0.0); let out = [Complex.new(9.0, 8.0); 2]
     let variance = [Variance { re: 7.0, im: 6.0, cov: 5.0 }; 2]
-    let scratch = [ZERO; 64]
-    let nan: f64 = 0.0 / 0.0
+    let scratch = [ZERO; 64]; let nan: f64 = 0.0 / 0.0
     let error = loop { czt_u([one], [Complex.new(0.25, 0.125)], 0.0, 0.1, mut out, mut variance[0..1], mut scratch[0..0]) catch { Error.InvalidInput { name, reason } => break Error.InvalidInput { name, reason }, Error.Length { name, expected, found } => break Error.Length { name, expected, found }, Error.Overflow { function } => break Error.Overflow { function }, Error.Write => break Error.Write }; break Error.Write }
     assert error == Error.Length { name: "variance", expected: 2, found: 1 }
     let error = loop { czt_u([one], [Complex.new(0.25, 0.125)], nan, 0.1, mut out[0..0], mut variance[0..0], mut scratch[0..0]) catch { Error.InvalidInput { name, reason } => break Error.InvalidInput { name, reason }, Error.Length { name, expected, found } => break Error.Length { name, expected, found }, Error.Overflow { function } => break Error.Overflow { function }, Error.Write => break Error.Write }; break Error.Write }
@@ -287,11 +266,9 @@ test "uncertainty buffer order empty output and propagation errors f64" {
     assert out[0] == one
 }
 test "uncertainty buffer order empty output and propagation errors f32" {
-    let one = Complex_f32.new_f32(1.0, 0.0)
-    let out = [Complex_f32.new_f32(9.0, 8.0); 2]
+    let one = Complex_f32.new_f32(1.0, 0.0); let out = [Complex_f32.new_f32(9.0, 8.0); 2]
     let variance = [Variance_f32 { re: 7.0, im: 6.0, cov: 5.0 }; 2]
-    let scratch = [ZERO_f32; 64]
-    let nan: f32 = 0.0 / 0.0
+    let scratch = [ZERO_f32; 64]; let nan: f32 = 0.0 / 0.0
     let error = loop { czt_u_f32([one], [Complex_f32.new_f32(0.25, 0.125)], 0.0, 0.1, mut out, mut variance[0..1], mut scratch[0..0]) catch { Error.InvalidInput { name, reason } => break Error.InvalidInput { name, reason }, Error.Length { name, expected, found } => break Error.Length { name, expected, found }, Error.Overflow { function } => break Error.Overflow { function }, Error.Write => break Error.Write }; break Error.Write }
     assert error == Error.Length { name: "variance", expected: 2, found: 1 }
     let error = loop { czt_u_f32([one], [Complex_f32.new_f32(0.25, 0.125)], nan, 0.1, mut out[0..0], mut variance[0..0], mut scratch[0..0]) catch { Error.InvalidInput { name, reason } => break Error.InvalidInput { name, reason }, Error.Length { name, expected, found } => break Error.Length { name, expected, found }, Error.Overflow { function } => break Error.Overflow { function }, Error.Write => break Error.Write }; break Error.Write }
