@@ -79,7 +79,11 @@ pub fn czt(x: [Complex], start: f64, step: f64, mut out: [Complex], mut scratch:
     fft(mut scratch[0..len], false)
     let inverse: f64 = 1.0
     let count = len
-    loop { if count <= 1 { break } inverse = inverse * 0.5 count = count / 2 }
+    loop {
+        if count <= 1 { break }
+        inverse = inverse * 0.5
+        count = count / 2
+    }
     for k in 0..m {
         let value = scratch[k].mul(cis(wide_sub(Wide {}, square(k, t))))
         scratch[k] = Complex.new(value.re * inverse, value.im * inverse)
@@ -121,7 +125,11 @@ pub fn czt_batch(x: [Complex], n: u64, start: f64, step: f64, mut out: [Complex]
     fft(mut scratch[kernel..total], true)
     let inverse: f64 = 1.0
     let count = len
-    loop { if count <= 1 { break } inverse = inverse * 0.5 count = count / 2 }
+    loop {
+        if count <= 1 { break }
+        inverse = inverse * 0.5
+        count = count / 2
+    }
     for row in 0..rows {
         for k in offset..kernel { scratch[k] = ZERO }
         for j in 0..n { scratch[offset + j] = x[row * n + j].mul(scratch[j]) }
@@ -181,7 +189,11 @@ pub fn czt_f32(x: [Complex_f32], start: f32, step: f32, mut out: [Complex_f32], 
     fft(mut scratch[0..len], false)
     let inverse: f32 = 1.0
     let count = len
-    loop { if count <= 1 { break } inverse = inverse * 0.5 count = count / 2 }
+    loop {
+        if count <= 1 { break }
+        inverse = inverse * 0.5
+        count = count / 2
+    }
     for k in 0..m {
         let value = scratch[k].mul_f32(cis_f32(wide_sub(Wide {}, square(k, t))))
         scratch[k] = Complex_f32.new_f32(value.re * inverse, value.im * inverse)
@@ -223,7 +235,11 @@ pub fn czt_batch_f32(x: [Complex_f32], n: u64, start: f32, step: f32, mut out: [
     fft(mut scratch[kernel..total], true)
     let inverse: f32 = 1.0
     let count = len
-    loop { if count <= 1 { break } inverse = inverse * 0.5 count = count / 2 }
+    loop {
+        if count <= 1 { break }
+        inverse = inverse * 0.5
+        count = count / 2
+    }
     for row in 0..rows {
         for k in offset..kernel { scratch[k] = ZERO_f32 }
         for j in 0..n { scratch[offset + j] = x[row * n + j].mul_f32(scratch[j]) }
