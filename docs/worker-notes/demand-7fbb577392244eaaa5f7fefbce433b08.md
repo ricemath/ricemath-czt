@@ -7,3 +7,4 @@ The new Rust coverage test fails as expected with sincos: 0 rows. Added the two 
 Added full-range fixed sine/cosine table rows and both-output replay paths. Next I will generate native boundary assertions from fresh Rust outputs and run the Blood gate step.
 Blood 0.0.25 passed all 38 native tests, lint, build and 24,957 replay lines with no bit differences. The five gate rejection tests passed. Workspace regression and required list checks are next.
 Rust formatting needed normalization and is now applied. The native boundary test data is compacted to keep the combined change below the line budget; no comparisons were removed.
+The Blood replay matched all ten functions, including all reduction outputs; no omission or new compiler fault was needed. Running the offline generator, page, coverage, bibliography and lint checks in one pass.
