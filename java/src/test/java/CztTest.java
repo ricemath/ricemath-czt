@@ -274,6 +274,61 @@ public final class CztTest {
     }
 
     /**
+     * Given the independent mpmath rows of tests/sverif/generated/fresh_points.tsv, when Java
+     * runs the variance and phase extensions, then values, variances and phases match them.
+     */
+    static void freshExtensions() throws Exception {
+        List<String> lines = Files.readAllLines(ROOT.resolve("tests/sverif/generated/fresh_points.tsv"));
+        double epsilon = Math.pow(2, -52);
+        int variances = 0;
+        int phases = 0;
+        for (String line : lines) {
+            if (line.isEmpty() || line.startsWith("#") || line.startsWith("function")) {
+                continue;
+            }
+            String[] row = line.split("\t", -1);
+            String name = row[0];
+            if (!name.endsWith("_u")) {
+                continue;
+            }
+            String[] a = row[1].split(";", -1);
+            double[] want = numbers(row[2]);
+            double scale = Math.max(1.0, Double.parseDouble(row[4]));
+            if (name.equals("amplitude_phase_u")) {
+                AmplitudePhase ap = Czt.amplitudePhaseU(Double.parseDouble(a[0]), Double.parseDouble(a[1]),
+                        Double.parseDouble(a[2]), Double.parseDouble(a[3]), Double.parseDouble(a[4]));
+                check(Math.abs(ap.amplitude() - want[0]) <= 64 * epsilon, "amplitude of mpmath row");
+                check(Math.abs(ap.phase() - want[1]) <= 64 * epsilon, "phase of mpmath row");
+                phases++;
+                continue;
+            }
+            double start = Double.parseDouble(a[0]);
+            double step = Double.parseDouble(a[1]);
+            int m = Integer.parseInt(a[2]);
+            double[] x = numbers(a[3]);
+            double[] sd = numbers(a[4]);
+            Uncertain u;
+            switch (name) {
+                case "czt_u" -> u = Czt.cztU(x, sd, start, step, m);
+                case "frft_u" -> u = Czt.frftU(x, sd, step);
+                case "dtft_band_u" -> u = Czt.dtftBandU(x, sd, start, step, m);
+                case "zoom_fft_u" -> u = Czt.zoomFftU(realParts(x), realParts(sd), start, start + m * step, 1.0, false, m);
+                default -> throw new AssertionError("unknown function " + name);
+            }
+            double bound = scale * 32 * (x.length / 2 + 1) * (m + 1) * epsilon;
+            check(u.values().length == 2 * m && u.variance().length == 3 * m, "sizes of " + name);
+            for (int i = 0; i < 2 * m; i++) {
+                check(Math.abs(u.values()[i] - want[i]) <= bound, name + " value differs at " + i);
+            }
+            for (int i = 0; i < 3 * m; i++) {
+                check(Math.abs(u.variance()[i] - want[2 * m + i]) <= bound, name + " variance differs at " + i);
+            }
+            variances++;
+        }
+        check(variances >= 80 && phases >= 20, "coverage of the mpmath extension rows");
+    }
+
+    /**
      * Run the tests.
      *
      * @param args not used
@@ -282,6 +337,7 @@ public final class CztTest {
     public static void main(String[] args) throws Exception {
         coverage();
         replay();
+        freshExtensions();
         errors();
         directMatchesFast();
         others();
