@@ -1,5 +1,5 @@
 ! Given the independent mpmath rows of tests/sverif/generated/fresh_points.tsv, replay the
-! variance and phase extensions in f64 through the Fortran module.
+! variance and phase extensions in f64 and f32 through the Fortran module.
 program test_fresh_extensions
   use ricemath_czt
   implicit none
@@ -8,6 +8,7 @@ program test_fresh_extensions
   type(complex64), allocatable :: x(:), sd(:), out(:), scratch(:)
   type(variance64), allocatable :: variance(:)
   real(c_double), allocatable :: numbers(:), sigma(:), want(:), real_x(:), real_sd(:)
+  real(c_float) :: amplitude32, phase32
   real(c_double) :: start, step, scale, bound, amplitude, phase
   type(error_detail) :: detail
   integer(c_int32_t) :: status
@@ -37,6 +38,12 @@ program test_fresh_extensions
       call require(status == status_ok, 'phase status')
       call require(abs(amplitude - want(1)) <= 64 * epsilon(1.0_c_double), 'amplitude')
       call require(abs(phase - want(2)) <= 64 * epsilon(1.0_c_double), 'phase')
+      status = amplitude_phase_u(complex32(real(numbers(1), c_float), real(numbers(2), c_float)), &
+        variance32(real(numbers(3), c_float), real(numbers(4), c_float), real(numbers(5), c_float)), &
+        amplitude32, phase32, detail)
+      call require(status == status_ok, 'f32 phase status')
+      call require(abs(real(amplitude32, c_double) - want(1)) <= 64 * epsilon(1.0_c_float), 'f32 amplitude')
+      call require(abs(real(phase32, c_double) - want(2)) <= 64 * epsilon(1.0_c_float), 'f32 phase')
       phases = phases + 1
       deallocate(numbers)
     case ('czt_u', 'frft_u', 'dtft_band_u', 'dtft_band_real_u', 'zoom_fft_u')
@@ -75,6 +82,7 @@ program test_fresh_extensions
         call require(abs(variance(i)%im - want(2*m+3*i-1)) <= bound, 'variance im')
         call require(abs(variance(i)%cov - want(2*m+3*i)) <= bound, 'variance cov')
       end do
+      call replay32()
       rows = rows + 1
       deallocate(x, sd, out, variance, scratch, real_x, real_sd, numbers, sigma)
     end select
@@ -84,6 +92,43 @@ program test_fresh_extensions
   call require(rows >= 100 .and. phases >= 20, 'fresh extension coverage')
   print '(A,I0,A,I0,A)', 'Fortran: ', rows, ' variance rows and ', phases, ' phase rows PASS against mpmath'
 contains
+  subroutine replay32()
+    type(complex32) :: xf(n), sf(n), output(m), work(4096)
+    type(variance32) :: vf(m)
+    real(c_float) :: rx(n), rs(n), lo, inc, limit
+    integer :: j
+    do j = 1, n
+      xf(j) = complex32(real(x(j)%re, c_float), real(x(j)%im, c_float))
+      sf(j) = complex32(real(sd(j)%re, c_float), real(sd(j)%im, c_float))
+    end do
+    rx = real(real_x, c_float)
+    rs = real(real_sd, c_float)
+    lo = real(start, c_float)
+    inc = real(step, c_float)
+    select case (trim(fields(1)))
+    case ('czt_u')
+      status = czt_u(xf, sf, lo, inc, output, vf, work, detail)
+    case ('frft_u')
+      status = frft_u(xf, sf, inc, output, vf, work, detail)
+    case ('dtft_band_u')
+      status = dtft_band_u(xf, sf, lo, inc, output, vf, work, detail)
+    case ('dtft_band_real_u')
+      status = dtft_band_real_u(rx, rs, lo, inc, output, vf, work, detail)
+    case ('zoom_fft_u')
+      status = zoom_fft_u(rx, rs, lo, real(start + m * step, c_float), 1.0_c_float, 0_c_int32_t, &
+        output, vf, work, detail)
+    end select
+    call require(status == status_ok, 'f32 variance status')
+    limit = real(max(1.0_c_double, scale), c_float) * 32 * (n+1) * (m+1) * epsilon(1.0_c_float)
+    do j = 1, m
+      call require(abs(real(output(j)%re, c_double) - want(2*j-1)) <= limit, 'f32 value real')
+      call require(abs(real(output(j)%im, c_double) - want(2*j)) <= limit, 'f32 value imaginary')
+      call require(abs(real(vf(j)%re, c_double) - want(2*m+3*j-2)) <= limit, 'f32 variance re')
+      call require(abs(real(vf(j)%im, c_double) - want(2*m+3*j-1)) <= limit, 'f32 variance im')
+      call require(abs(real(vf(j)%cov, c_double) - want(2*m+3*j)) <= limit, 'f32 variance cov')
+    end do
+  end subroutine
+
   subroutine require(ok, label)
     logical, intent(in) :: ok
     character(*), intent(in) :: label

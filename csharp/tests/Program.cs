@@ -142,8 +142,14 @@ public static class Program
     /// <summary>Given the independent mpmath rows of tests/sverif/generated/fresh_points.tsv, when C# runs the variance and phase extensions, then values, variances and phases match them.</summary>
     private static void FreshExtensions()
     {
+        FreshExtensions(false);
+        FreshExtensions(true);
+    }
+
+    private static void FreshExtensions(bool single)
+    {
         string[] lines = File.ReadAllLines(Path.Combine(root, "tests", "sverif", "generated", "fresh_points.tsv"));
-        double epsilon = Math.Pow(2, -52);
+        double epsilon = Math.Pow(2, single ? -23 : -52);
         int variances = 0;
         int phases = 0;
         foreach (string line in lines.Where(l => l.Length > 0 && !l.StartsWith('#') && !l.StartsWith("function", StringComparison.Ordinal)))
@@ -161,6 +167,12 @@ public static class Program
             {
                 double[] p = a.Select(t => double.Parse(t, CultureInfo.InvariantCulture)).ToArray();
                 AmplitudePhase64 ap = Spectrum.AmplitudePhaseU(new Complex64(p[0], p[1]), new Variance64(p[2], p[3], p[4]));
+                if (single)
+                {
+                    AmplitudePhase32 small = Spectrum.AmplitudePhaseU(new Complex32((float)p[0], (float)p[1]), new Variance32((float)p[2], (float)p[3], (float)p[4]));
+                    ap = new AmplitudePhase64(small.Amplitude, small.Phase);
+                }
+
                 Check(Math.Abs(ap.Amplitude - want[0]) <= 64 * epsilon, "amplitude of mpmath row");
                 Check(Math.Abs(ap.Phase - want[1]) <= 64 * epsilon, "phase of mpmath row");
                 phases++;
@@ -181,6 +193,20 @@ public static class Program
                 "zoom_fft_u" => Spectrum.ZoomFftU(Real(x), Real(sd), start, start + (m * step), 1.0, false, m),
                 _ => throw new InvalidOperationException("unknown function " + row[0]),
             };
+            if (single)
+            {
+                Uncertain32 small = row[0] switch
+                {
+                    "czt_u" => Spectrum.CztU(Pairs32(x), Pairs32(sd), (float)start, (float)step, m),
+                    "frft_u" => Spectrum.FrftU(Pairs32(x), Pairs32(sd), (float)step),
+                    "dtft_band_u" => Spectrum.DtftBandU(Pairs32(x), Pairs32(sd), (float)start, (float)step, m),
+                    "dtft_band_real_u" => Spectrum.DtftBandRealU(Narrow(Real(x)), Narrow(Real(sd)), (float)start, (float)step, m),
+                    "zoom_fft_u" => Spectrum.ZoomFftU(Narrow(Real(x)), Narrow(Real(sd)), (float)start, (float)(start + (m * step)), 1f, false, m),
+                    _ => throw new InvalidOperationException("unknown function " + row[0]),
+                };
+                u = new Uncertain64(small.Values.Select(v => new Complex64(v.Re, v.Im)).ToArray(), small.Variances.Select(v => new Variance64(v.Re, v.Im, v.Cov)).ToArray());
+            }
+
             double bound = scale * 32 * ((x.Length / 2) + 1) * (m + 1) * epsilon;
             Check(u.Values.Length == m && u.Variances.Length == m, "sizes of " + row[0]);
             for (int i = 0; i < m; i++)
