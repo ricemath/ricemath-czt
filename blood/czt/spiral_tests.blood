@@ -245,3 +245,55 @@ test "spiral impulses at other sizes f32" {
         }
     }
 }
+
+test "spiral unit circle at Rust edge sizes f64" {
+    let one = Complex.new(1.0, 0.0)
+    let roots = [one, Complex.new(0.0, 1.0), Complex.new(-1.0, 0.0), Complex.new(0.0, -1.0)]
+    for n in [1u64, 7u64, 23u64, 67u64] {
+        let x = [ZERO; 67]
+        for index in 0..n { x[index] = roots[index % 4] }
+        for m in [0u64, 1u64, 2u64, 19u64, 37u64] {
+            let out = [ZERO; 37]
+            let scratch = [ZERO; 38]
+            czt_spiral(x[0..n], one, roots[1], mut out[0..m], mut scratch)?
+            for k in 0..m {
+                // Complete root cycles sum to zero, except at the constant point.
+                let want = ZERO
+                if (k + 1) % 4 == 0 {
+                    want = Complex.new(n.to_f64(), 0.0)
+                } else {
+                    for remainder in 0..n % 4 {
+                        want = want.add(roots[(remainder * (k + 1)) % 4])
+                    }
+                }
+                assert out[k] == want
+            }
+        }
+    }
+}
+
+test "spiral unit circle at Rust edge sizes f32" {
+    let one = Complex_f32.new_f32(1.0, 0.0)
+    let roots = [one, Complex_f32.new_f32(0.0, 1.0), Complex_f32.new_f32(-1.0, 0.0), Complex_f32.new_f32(0.0, -1.0)]
+    for n in [1u64, 7u64, 23u64, 67u64] {
+        let x = [ZERO_f32; 67]
+        for index in 0..n { x[index] = roots[index % 4] }
+        for m in [0u64, 1u64, 2u64, 19u64, 37u64] {
+            let out = [ZERO_f32; 37]
+            let scratch = [ZERO_f32; 38]
+            czt_spiral_f32(x[0..n], one, roots[1], mut out[0..m], mut scratch)?
+            for k in 0..m {
+                // Complete root cycles sum to zero, except at the constant point.
+                let want = ZERO_f32
+                if (k + 1) % 4 == 0 {
+                    want = Complex_f32.new_f32(n.to_f32(), 0.0)
+                } else {
+                    for remainder in 0..n % 4 {
+                        want = want.add_f32(roots[(remainder * (k + 1)) % 4])
+                    }
+                }
+                assert out[k] == want
+            }
+        }
+    }
+}
