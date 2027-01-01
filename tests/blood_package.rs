@@ -128,6 +128,9 @@ fn blood_gate_step_and_replay() {
         "removed",
         "duplicated",
         "changed",
+        "unknown",
+        "absent",
+        "*cached*",
         "ERROR: the Blood functions and the table",
     ] {
         assert!(script.contains(part), "{part}");

@@ -21,6 +21,9 @@ tests=$(python3 -I -c 'import pathlib, re; print(sum(len(re.findall(r"(?m)^\s*te
 summary=$(blood_run test)
 printf '%s\n' "$summary"
 want="picked=$tests executed=$tests passed=$tests failed=0 skipped=0 refused=0"
+case "$summary" in
+  *cached*) echo 'ERROR: Blood test summary reports cached tests' >&2; exit 1 ;;
+esac
 case "$(printf '%s\n' "$summary" | tail -n 1)" in
   *"$want") ;;
   *) echo "ERROR: Blood test summary differs from: $want" >&2; exit 1 ;;
