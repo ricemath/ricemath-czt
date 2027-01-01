@@ -80,3 +80,10 @@ fn compiler_fault_record() {
         assert!(text.contains(part), "{part}");
     }
 }
+
+#[test]
+fn repository_acceptance_tests_stay_out_of_crate_package() {
+    // These checks need Blood sources and .gitignore, which the Rust crate does not ship.
+    let manifest = read("Cargo.toml");
+    assert!(manifest.contains("\"!/tests/blood_package.rs\""));
+}
