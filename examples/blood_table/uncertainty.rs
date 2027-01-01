@@ -88,60 +88,48 @@ fn amplitude<T: Bits>(
     )
 }
 
+fn standard<T: Bits>(n: usize, m: usize) -> Case<T> {
+    Case {
+        x: vec![Complex::new(T::from_f64(1.0), T::ZERO); n],
+        sd: vec![Complex::new(T::from_f64(0.25), T::from_f64(0.125))],
+        p: [T::ZERO, T::from_f64(0.1), T::from_f64(2.0)],
+        include: false,
+        m,
+        vlen: m,
+        capacity: 64,
+    }
+}
+
 fn transform_cases_0<T: Bits>(w: &mut impl Write, name: &str) -> io::Result<()> {
     let t = T::from_f64;
-    let z = Complex::ZERO;
-    let one = Complex::new(t(1.0), t(0.0));
-    let sd = Complex::new(t(0.25), t(0.125));
-    // Normal, broadcast, repeated, signed zero, singleton and empty output.
-    for (n, m, repeat, include) in [
-        (3, 4, false, false),
-        (6, 5, true, true),
-        (1, 1, false, true),
-        (3, 0, false, false),
-    ] {
-        let c = Case {
-            x: vec![one; n],
-            sd: vec![sd; if repeat { n } else { 1 }],
-            p: [t(0.125), t(0.25), t(2.0)],
-            include,
-            m,
-            vlen: m,
-            capacity: 256,
-        };
+    for (n, m, repeat) in [(3, 4, false), (6, 5, true), (1, 1, false), (3, 0, false)] {
+        let mut c = standard::<T>(n, m);
+        if repeat {
+            c.sd = vec![Complex::new(t(0.25), t(0.125)); n];
+        }
+        c.p = [t(0.125), t(0.25), t(2.0)];
+        c.capacity = 256;
         transform(w, name, &c)?;
     }
     for sigma in [
-        z,
+        Complex::ZERO,
         Complex::new(t(-0.0), t(-0.0)),
         Complex::new(t(0.25), t(0.25)),
     ] {
-        transform(
-            w,
-            name,
-            &Case {
-                x: vec![one; 3],
-                sd: vec![sigma],
-                p: [t(0.0), t(0.1), t(2.0)],
-                include: false,
-                m: 4,
-                vlen: 4,
-                capacity: 64,
-            },
-        )?;
+        let c = Case {
+            sd: vec![sigma],
+            ..standard::<T>(3, 4)
+        };
+        transform(w, name, &c)?;
     }
     Ok(())
 }
 
 fn transform_cases_1<T: Bits>(w: &mut impl Write, name: &str) -> io::Result<()> {
     let t = T::from_f64;
-    let z = Complex::ZERO;
-    let one = Complex::new(t(1.0), t(0.0));
-    let sd = Complex::new(t(0.25), t(0.125));
-    // Each uncertainty error and competing errors in the documented order.
-    for bad in [
+    for sd in [
         vec![],
-        vec![z; 2],
+        vec![Complex::ZERO; 2],
         vec![Complex::new(t(-1.0), t(0.0))],
         vec![Complex::new(T::NAN, t(0.0))],
         vec![Complex::new(t(f64::INFINITY), t(0.0))],
@@ -153,13 +141,8 @@ fn transform_cases_1<T: Bits>(w: &mut impl Write, name: &str) -> io::Result<()> 
             w,
             name,
             &Case {
-                x: vec![one; 3],
-                sd: bad,
-                p: [t(0.0), t(0.1), t(2.0)],
-                include: false,
-                m: 4,
-                vlen: 4,
-                capacity: 64,
+                sd,
+                ..standard::<T>(3, 4)
             },
         )?;
     }
@@ -177,13 +160,9 @@ fn transform_cases_1<T: Bits>(w: &mut impl Write, name: &str) -> io::Result<()> 
             w,
             name,
             &Case {
-                x: vec![one; n],
-                sd: vec![sd],
-                p: [t(0.0), t(0.1), t(2.0)],
-                include: false,
-                m,
                 vlen,
                 capacity,
+                ..standard::<T>(n, m)
             },
         )?;
     }
@@ -192,8 +171,6 @@ fn transform_cases_1<T: Bits>(w: &mut impl Write, name: &str) -> io::Result<()> 
 
 fn transform_cases_2<T: Bits>(w: &mut impl Write, name: &str) -> io::Result<()> {
     let t = T::from_f64;
-    let one = Complex::new(t(1.0), t(0.0));
-    let sd = Complex::new(t(0.25), t(0.125));
     for bad in [
         T::NAN,
         t(f64::INFINITY),
@@ -201,22 +178,13 @@ fn transform_cases_2<T: Bits>(w: &mut impl Write, name: &str) -> io::Result<()> 
         t(-1.5),
         t(1.5),
     ] {
-        for slot in 0..2 {
-            let mut p = [t(0.0), t(0.1), t(2.0)];
-            if let Some(value) = p.get_mut(slot) {
-                *value = bad;
-            }
+        for p in [[bad, t(0.1), t(2.0)], [t(0.0), bad, t(2.0)]] {
             transform(
                 w,
                 name,
                 &Case {
-                    x: vec![one; 3],
-                    sd: vec![sd],
                     p,
-                    include: false,
-                    m: 4,
-                    vlen: 4,
-                    capacity: 64,
+                    ..standard::<T>(3, 4)
                 },
             )?;
         }
@@ -227,12 +195,7 @@ fn transform_cases_2<T: Bits>(w: &mut impl Write, name: &str) -> io::Result<()> 
             name,
             &Case {
                 x: vec![Complex::new(bad, t(0.0))],
-                sd: vec![sd],
-                p: [t(0.0), t(0.1), t(2.0)],
-                include: false,
-                m: 4,
-                vlen: 4,
-                capacity: 64,
+                ..standard::<T>(1, 4)
             },
         )?;
     }
@@ -246,13 +209,9 @@ fn transform_cases_2<T: Bits>(w: &mut impl Write, name: &str) -> io::Result<()> 
             w,
             name,
             &Case {
-                x: vec![one; 3],
-                sd: vec![sd],
                 p,
                 include: true,
-                m: 4,
-                vlen: 4,
-                capacity: 64,
+                ..standard::<T>(3, 4)
             },
         )?;
     }
@@ -260,25 +219,19 @@ fn transform_cases_2<T: Bits>(w: &mut impl Write, name: &str) -> io::Result<()> 
 }
 
 fn transform_cases_3<T: Bits>(w: &mut impl Write, name: &str) -> io::Result<()> {
-    let t = T::from_f64;
-    let one = Complex::new(t(1.0), t(0.0));
-    let sd = Complex::new(t(0.25), t(0.125));
-    // Finite input overflow in the value transform or squared uncertainties.
-    for (x, sigma) in [
+    let sd = standard::<T>(1, 1).sd;
+    let one = Complex::new(T::from_f64(1.0), T::ZERO);
+    for (x, sd) in [
         (vec![Complex::new(T::MAX, T::MAX); 3], sd),
-        (vec![one; 3], Complex::new(T::MAX, T::MAX)),
+        (vec![one; 3], vec![Complex::new(T::MAX, T::MAX)]),
     ] {
         transform(
             w,
             name,
             &Case {
                 x,
-                sd: vec![sigma],
-                p: [t(0.0), t(0.1), t(2.0)],
-                include: false,
-                m: 4,
-                vlen: 4,
-                capacity: 64,
+                sd,
+                ..standard::<T>(3, 4)
             },
         )?;
     }

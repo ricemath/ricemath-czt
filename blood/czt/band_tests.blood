@@ -1,5 +1,4 @@
 namespace ricemath_czt
-
 test "band DFT inverse and real samples f64" {
     let one = Complex.new(1.0, 0.0)
     let out = [ZERO; 2]
@@ -13,7 +12,6 @@ test "band DFT inverse and real samples f64" {
     dtft_band_real([1.0, 1.0], 0.0, 0.5, mut real, mut work)?
     assert real == out
 }
-
 test "band input and shape errors f64" {
     let one = Complex.new(1.0, 0.0)
     let out = [ZERO; 2]
@@ -66,7 +64,6 @@ test "band input and shape errors f64" {
     dtft_band([one], 0.0, 0.5, mut out[0..0], mut work[0..0])?
     dtft_band_real([1.0], 0.0, 0.5, mut out[0..0], mut work[0..0])?
 }
-
 test "band DFT inverse and real samples f32" {
     let one = Complex_f32.new_f32(1.0, 0.0)
     let out = [ZERO_f32; 2]
@@ -80,7 +77,6 @@ test "band DFT inverse and real samples f32" {
     dtft_band_real_f32([1.0, 1.0], 0.0, 0.5, mut real, mut work)?
     assert real == out
 }
-
 test "band input and shape errors f32" {
     let one = Complex_f32.new_f32(1.0, 0.0)
     let out = [ZERO_f32; 2]

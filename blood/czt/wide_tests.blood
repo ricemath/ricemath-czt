@@ -1,5 +1,4 @@
 namespace ricemath_czt
-
 test "wide carry borrow maximum and multiplication" {
     let max = Wide { hi: 18446744073709551615u64, lo: 18446744073709551615u64 }
     let one = Wide { hi: 0, lo: 1 }
@@ -9,7 +8,6 @@ test "wide carry borrow maximum and multiplication" {
     assert wide_mul(max, max) == one
     assert wide_mul(Wide { hi: 0, lo: 4294967296u64 }, Wide { hi: 0, lo: 4294967296u64 }) == Wide { hi: 1, lo: 0 }
 }
-
 test "wide shifts and division by powers of two" {
     let value = Wide { hi: 1, lo: 3 }
     assert wide_shr(value, 64) == Wide { hi: 0, lo: 1 }

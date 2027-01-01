@@ -1,11 +1,9 @@
 // Not ported: zoom_fft_u: Blood 0.0.25 cannot construct a mutable tuple of slice views; see COMPILER-BUGS.md.
 // Not ported: zoom_fft_u_f32: same mutable tuple-of-slices limit.
 namespace ricemath_czt
-
 /// Component variances and covariance in squared sample units. See uncertainty_tests.blood.
 @derive(Copy, Eq, Show)
 pub struct Variance { pub re: f64 = 0.0, pub im: f64 = 0.0, pub cov: f64 = 0.0 }
-
 priv fn uncertainty_check(n: u64, std_dev: [Complex], m: u64, variance: [Variance], scratch: [Complex]) fails { Error } {
     if std_dev.len() != 1 && std_dev.len() != n { fail Error.Length { name: "std_dev", expected: n, found: std_dev.len() } }
     for s in std_dev {
@@ -18,7 +16,6 @@ priv fn uncertainty_check(n: u64, std_dev: [Complex], m: u64, variance: [Varianc
     let total = work + n + m
     if scratch.len() < total { fail Error.Length { name: "scratch", expected: total, found: scratch.len() } }
 }
-
 priv fn uncertainty_propagate(n: u64, std_dev: [Complex], start: f64, step: f64, mut variance: [Variance], mut scratch: [Complex]) fails { Error } {
     let m = variance.len()
     if m == 0 { return }
@@ -41,7 +38,6 @@ priv fn uncertainty_propagate(n: u64, std_dev: [Complex], start: f64, step: f64,
         variance[k] = Variance { re: if re < 0.0 { 0.0 } else { re }, im: if im < 0.0 { 0.0 } else { im }, cov: c.im * 0.5 }
     }
 }
-
 priv fn uncertainty_check_real(n: u64, std_dev: [f64], m: u64, variance: [Variance], scratch: [Complex]) fails { Error } {
     if std_dev.len() != 1 && std_dev.len() != n { fail Error.Length { name: "std_dev", expected: n, found: std_dev.len() } }
     for s in std_dev {
@@ -54,7 +50,6 @@ priv fn uncertainty_check_real(n: u64, std_dev: [f64], m: u64, variance: [Varian
     let total = work + n + m
     if scratch.len() < total { fail Error.Length { name: "scratch", expected: total, found: scratch.len() } }
 }
-
 priv fn uncertainty_propagate_real(n: u64, std_dev: [f64], start: f64, step: f64, mut variance: [Variance], mut scratch: [Complex]) fails { Error } {
     let m = variance.len()
     if m == 0 { return }
@@ -77,7 +72,6 @@ priv fn uncertainty_propagate_real(n: u64, std_dev: [f64], start: f64, step: f64
         variance[k] = Variance { re: if re < 0.0 { 0.0 } else { re }, im: if im < 0.0 { 0.0 } else { im }, cov: c.im * 0.5 }
     }
 }
-
 /// Compute czt and exact independent-component variances with Rust check order.
 /// Errors: invalid std_dev, variance or scratch, then czt errors. See uncertainty_tests.blood.
 pub fn czt_u(x: [Complex], std_dev: [Complex], start: f64, step: f64, mut out: [Complex], mut variance: [Variance], mut scratch: [Complex]) fails { Error } {
@@ -85,7 +79,6 @@ pub fn czt_u(x: [Complex], std_dev: [Complex], start: f64, step: f64, mut out: [
     czt(x, start, step, mut out, mut scratch)?
     uncertainty_propagate(x.len(), std_dev, start, step, mut variance, mut scratch)?
 }
-
 /// Compute frft and exact independent-component variances with Rust check order.
 /// Errors: invalid std_dev, variance or scratch, then frft errors. See uncertainty_tests.blood.
 pub fn frft_u(x: [Complex], std_dev: [Complex], alpha: f64, mut out: [Complex], mut variance: [Variance], mut scratch: [Complex]) fails { Error } {
@@ -93,7 +86,6 @@ pub fn frft_u(x: [Complex], std_dev: [Complex], alpha: f64, mut out: [Complex], 
     frft(x, alpha, mut out, mut scratch)?
     uncertainty_propagate(x.len(), std_dev, 0.0, alpha, mut variance, mut scratch)?
 }
-
 /// Compute dtft_band and exact independent-component variances with Rust check order.
 /// Errors: invalid std_dev, variance or scratch, then dtft_band errors. See uncertainty_tests.blood.
 pub fn dtft_band_u(x: [Complex], std_dev: [Complex], start: f64, step: f64, mut out: [Complex], mut variance: [Variance], mut scratch: [Complex]) fails { Error } {
@@ -101,7 +93,6 @@ pub fn dtft_band_u(x: [Complex], std_dev: [Complex], start: f64, step: f64, mut 
     dtft_band(x, start, step, mut out, mut scratch)?
     uncertainty_propagate(x.len(), std_dev, start, step, mut variance, mut scratch)?
 }
-
 /// Compute dtft_band_real and exact independent-component variances with Rust check order.
 /// Errors: invalid std_dev, variance or scratch, then dtft_band_real errors. See uncertainty_tests.blood.
 pub fn dtft_band_u_real(x: [f64], std_dev: [f64], start: f64, step: f64, mut out: [Complex], mut variance: [Variance], mut scratch: [Complex]) fails { Error } {
@@ -109,8 +100,6 @@ pub fn dtft_band_u_real(x: [f64], std_dev: [f64], start: f64, step: f64, mut out
     dtft_band_real(x, start, step, mut out, mut scratch)?
     uncertainty_propagate_real(x.len(), std_dev, start, step, mut variance, mut scratch)?
 }
-
-
 /// First derivative amplitude and phase uncertainties; computation uses f64.
 /// Errors: nonfinite value, invalid variance, unresolved value. See uncertainty_tests.blood.
 pub fn amplitude_phase_u(value: Complex, variance: Variance) -> (f64, f64) fails { Error } {
@@ -133,11 +122,9 @@ pub fn amplitude_phase_u(value: Complex, variance: Variance) -> (f64, f64) fails
     let phase = if phase > 0.0 { phase } else { 0.0f64 }
     (amplitude.sqrt(), phase.sqrt() / radius)
 }
-
 /// Component variances and covariance in squared sample units. See uncertainty_tests.blood.
 @derive(Copy, Eq, Show)
 pub struct Variance_f32 { pub re: f32 = 0.0, pub im: f32 = 0.0, pub cov: f32 = 0.0 }
-
 priv fn uncertainty_check_f32(n: u64, std_dev: [Complex_f32], m: u64, variance: [Variance_f32], scratch: [Complex_f32]) fails { Error } {
     if std_dev.len() != 1 && std_dev.len() != n { fail Error.Length { name: "std_dev", expected: n, found: std_dev.len() } }
     for s in std_dev {
@@ -150,7 +137,6 @@ priv fn uncertainty_check_f32(n: u64, std_dev: [Complex_f32], m: u64, variance: 
     let total = work + n + m
     if scratch.len() < total { fail Error.Length { name: "scratch", expected: total, found: scratch.len() } }
 }
-
 priv fn uncertainty_propagate_f32(n: u64, std_dev: [Complex_f32], start: f32, step: f32, mut variance: [Variance_f32], mut scratch: [Complex_f32]) fails { Error } {
     let m = variance.len()
     if m == 0 { return }
@@ -173,7 +159,6 @@ priv fn uncertainty_propagate_f32(n: u64, std_dev: [Complex_f32], start: f32, st
         variance[k] = Variance_f32 { re: if re < 0.0 { 0.0 } else { re }, im: if im < 0.0 { 0.0 } else { im }, cov: c.im * 0.5 }
     }
 }
-
 priv fn uncertainty_check_real_f32(n: u64, std_dev: [f32], m: u64, variance: [Variance_f32], scratch: [Complex_f32]) fails { Error } {
     if std_dev.len() != 1 && std_dev.len() != n { fail Error.Length { name: "std_dev", expected: n, found: std_dev.len() } }
     for s in std_dev {
@@ -186,7 +171,6 @@ priv fn uncertainty_check_real_f32(n: u64, std_dev: [f32], m: u64, variance: [Va
     let total = work + n + m
     if scratch.len() < total { fail Error.Length { name: "scratch", expected: total, found: scratch.len() } }
 }
-
 priv fn uncertainty_propagate_real_f32(n: u64, std_dev: [f32], start: f32, step: f32, mut variance: [Variance_f32], mut scratch: [Complex_f32]) fails { Error } {
     let m = variance.len()
     if m == 0 { return }
@@ -209,7 +193,6 @@ priv fn uncertainty_propagate_real_f32(n: u64, std_dev: [f32], start: f32, step:
         variance[k] = Variance_f32 { re: if re < 0.0 { 0.0 } else { re }, im: if im < 0.0 { 0.0 } else { im }, cov: c.im * 0.5 }
     }
 }
-
 /// Compute czt and exact independent-component variances with Rust check order.
 /// Errors: invalid std_dev, variance or scratch, then czt errors. See uncertainty_tests.blood.
 pub fn czt_u_f32(x: [Complex_f32], std_dev: [Complex_f32], start: f32, step: f32, mut out: [Complex_f32], mut variance: [Variance_f32], mut scratch: [Complex_f32]) fails { Error } {
@@ -217,7 +200,6 @@ pub fn czt_u_f32(x: [Complex_f32], std_dev: [Complex_f32], start: f32, step: f32
     czt_f32(x, start, step, mut out, mut scratch)?
     uncertainty_propagate_f32(x.len(), std_dev, start, step, mut variance, mut scratch)?
 }
-
 /// Compute frft and exact independent-component variances with Rust check order.
 /// Errors: invalid std_dev, variance or scratch, then frft errors. See uncertainty_tests.blood.
 pub fn frft_u_f32(x: [Complex_f32], std_dev: [Complex_f32], alpha: f32, mut out: [Complex_f32], mut variance: [Variance_f32], mut scratch: [Complex_f32]) fails { Error } {
@@ -225,7 +207,6 @@ pub fn frft_u_f32(x: [Complex_f32], std_dev: [Complex_f32], alpha: f32, mut out:
     frft_f32(x, alpha, mut out, mut scratch)?
     uncertainty_propagate_f32(x.len(), std_dev, 0.0, alpha, mut variance, mut scratch)?
 }
-
 /// Compute dtft_band and exact independent-component variances with Rust check order.
 /// Errors: invalid std_dev, variance or scratch, then dtft_band errors. See uncertainty_tests.blood.
 pub fn dtft_band_u_f32(x: [Complex_f32], std_dev: [Complex_f32], start: f32, step: f32, mut out: [Complex_f32], mut variance: [Variance_f32], mut scratch: [Complex_f32]) fails { Error } {
@@ -233,7 +214,6 @@ pub fn dtft_band_u_f32(x: [Complex_f32], std_dev: [Complex_f32], start: f32, ste
     dtft_band_f32(x, start, step, mut out, mut scratch)?
     uncertainty_propagate_f32(x.len(), std_dev, start, step, mut variance, mut scratch)?
 }
-
 /// Compute dtft_band_real and exact independent-component variances with Rust check order.
 /// Errors: invalid std_dev, variance or scratch, then dtft_band_real errors. See uncertainty_tests.blood.
 pub fn dtft_band_u_real_f32(x: [f32], std_dev: [f32], start: f32, step: f32, mut out: [Complex_f32], mut variance: [Variance_f32], mut scratch: [Complex_f32]) fails { Error } {
@@ -241,8 +221,6 @@ pub fn dtft_band_u_real_f32(x: [f32], std_dev: [f32], start: f32, step: f32, mut
     dtft_band_real_f32(x, start, step, mut out, mut scratch)?
     uncertainty_propagate_real_f32(x.len(), std_dev, start, step, mut variance, mut scratch)?
 }
-
-
 /// First derivative amplitude and phase uncertainties; computation uses f64.
 /// Errors: nonfinite value, invalid variance, unresolved value. See uncertainty_tests.blood.
 pub fn amplitude_phase_u_f32(value: Complex_f32, variance: Variance_f32) -> (f32, f32) fails { Error } {
@@ -265,7 +243,6 @@ pub fn amplitude_phase_u_f32(value: Complex_f32, variance: Variance_f32) -> (f32
     let phase = if phase > 0.0 { phase } else { 0.0f64 }
     (amplitude.sqrt().to_f32(), (phase.sqrt() / radius).to_f32())
 }
-
 // One mutable buffer avoids overlapping Blood views; the FFT operation order is unchanged.
 priv fn uncertainty_transform(n: u64, m: u64, start: f64, step: f64, mut scratch: [Complex]) fails { Error } {
     for i in 0..n {
@@ -305,7 +282,6 @@ priv fn uncertainty_transform(n: u64, m: u64, start: f64, step: f64, mut scratch
     for k in 0..m { if !is_finite(scratch[n + k].re) || !is_finite(scratch[n + k].im) { fail Error.Overflow { function: "czt" } } }
     for k in 0..m { scratch[k] = scratch[n + k] }
 }
-
 // One mutable buffer avoids overlapping Blood views; the FFT operation order is unchanged.
 priv fn uncertainty_transform_f32(n: u64, m: u64, start: f32, step: f32, mut scratch: [Complex_f32]) fails { Error } {
     for i in 0..n {

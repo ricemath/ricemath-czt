@@ -1,10 +1,8 @@
 namespace ricemath_czt
-
 priv fn check_band(low: f64, high: f64) fails { Error } {
     if !is_finite(low) || low < 0.0 { fail Error.InvalidInput { name: "low", reason: "must be finite and nonnegative" } }
     if !is_finite(high) || high <= low { fail Error.InvalidInput { name: "high", reason: "must be finite and greater than low" } }
 }
-
 // Match Rust's bit-by-bit count conversion, including lengths above 2^53.
 priv fn count(n: u64) -> f64 {
     let value: f64 = 0.0
@@ -16,12 +14,10 @@ priv fn count(n: u64) -> f64 {
     }
     value
 }
-
 priv fn intervals(m: u64, include_high: bool) -> f64 {
     let n = if include_high && m > 0 { m - 1 } else { m }
     count(if n > 0 { n } else { 1u64 })
 }
-
 /// Equally spaced frequency grid. Invalid low/high leaves output unchanged.
 /// Includes high exactly when requested and length > 1. See zoom_tests.blood.
 pub fn band_frequencies(low: f64, high: f64, include_high: bool, mut out: [f64]) fails { Error } {
@@ -32,7 +28,6 @@ pub fn band_frequencies(low: f64, high: f64, include_high: bool, mut out: [f64])
         out[k] = if include_high && m > 1 && k == m - 1 { high } else { low + (high - low) * (count(k) / divisor) }
     }
 }
-
 /// Zoom real samples into a band. Errors check low, high, rate, x, then scratch.
 /// Uses x.len()+czt_scratch_len(x.len(),out.len()) scratch. See zoom_tests.blood.
 pub fn zoom_fft(x: [f64], low: f64, high: f64, rate: f64, include_high: bool, mut out: [Complex], mut scratch: [Complex]) fails { Error } {
@@ -61,7 +56,6 @@ pub fn band_frequencies_f32(low: f32, high: f32, include_high: bool, mut out: [f
         out[k] = if include_high && m > 1 && k == m - 1 { high } else { (low.to_f64() + (high.to_f64() - low.to_f64()) * (count(k) / divisor)).to_f32() }
     }
 }
-
 /// Zoom real samples into a band. Errors check low, high, rate, x, then scratch.
 /// Uses x.len()+czt_scratch_len(x.len(),out.len()) scratch. See zoom_tests.blood.
 pub fn zoom_fft_f32(x: [f32], low: f32, high: f32, rate: f32, include_high: bool, mut out: [Complex_f32], mut scratch: [Complex_f32]) fails { Error } {

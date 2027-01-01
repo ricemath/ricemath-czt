@@ -1,5 +1,4 @@
 namespace ricemath_czt
-
 priv fn fast_rejected(x: [Complex], start: f64, step: f64) -> Error {
     let sentinel = Complex.new(7.0, -2.0)
     let out = [sentinel; 3]
@@ -16,7 +15,6 @@ priv fn fast_rejected(x: [Complex], start: f64, step: f64) -> Error {
     for v in out { assert v == sentinel }
     error
 }
-
 test "fast validation order and unchanged output f64" {
     let one = Complex.new(1.0, 0.0)
     let empty: [Complex; 0] = []
@@ -35,7 +33,6 @@ test "fast validation order and unchanged output f64" {
     let huge = Complex.new(f64.from_bits(0x7fefffffffffffffu64), 0.0)
     assert fast_rejected([huge, huge], 0.0, 0.0) == Error.Overflow { function: "czt" }
 }
-
 priv fn fast_rejected_f32(x: [Complex_f32], start: f32, step: f32) -> Error {
     let sentinel = Complex_f32.new_f32(7.0, -2.0)
     let out = [sentinel; 3]
@@ -52,7 +49,6 @@ priv fn fast_rejected_f32(x: [Complex_f32], start: f32, step: f32) -> Error {
     for v in out { assert v == sentinel }
     error
 }
-
 test "fast validation order and unchanged output f32" {
     let one = Complex_f32.new_f32(1.0, 0.0)
     let empty: [Complex_f32; 0] = []
@@ -71,8 +67,6 @@ test "fast validation order and unchanged output f32" {
     let huge = Complex_f32.new_f32(f32.from_bits(0x7f7fffffu32), 0.0)
     assert fast_rejected_f32([huge, huge], 0.0, 0.0) == Error.Overflow { function: "czt" }
 }
-
-
 test "scratch lengths zero maxima and power boundaries" {
     assert czt_scratch_len(5, 4) == Option.Some(16u64)
     assert czt_scratch_len(0, 2) == Option.None
@@ -82,7 +76,6 @@ test "scratch lengths zero maxima and power boundaries" {
     assert czt_scratch_len(4611686018427387905u64, 1) == Option.None
     assert czt_scratch_len(9223372036854775808u64, 1) == Option.None
 }
-
 test "fixed phase exact limbs and modular squares" {
     assert fixed(1.0) == Wide { hi: 4294967296u64, lo: 0 }
     assert fixed(-1.0) == fixed(1.0)
@@ -90,7 +83,6 @@ test "fixed phase exact limbs and modular squares" {
     assert fixed(f64.from_bits(1u64)) == Wide {}
     assert square(18446744073709551615u64, fixed(0.5)) == fixed(0.5)
 }
-
 test "fast definition short scratch and batch shape f64" {
     let one = Complex.new(1.0, 0.0)
     let out = [ZERO; 4]
@@ -127,7 +119,6 @@ test "fast definition short scratch and batch shape f64" {
         assert rejected
     }
 }
-
 test "fast versus direct Rust length edges f64" {
     let x = [ZERO; 70]
     let out = [ZERO; 70]
@@ -145,7 +136,6 @@ test "fast versus direct Rust length edges f64" {
         }
     }
 }
-
 test "fast definition short scratch and batch shape f32" {
     let one = Complex_f32.new_f32(1.0, 0.0)
     let out = [ZERO_f32; 4]
@@ -182,7 +172,6 @@ test "fast definition short scratch and batch shape f32" {
         assert rejected
     }
 }
-
 test "fast versus direct Rust length edges f32" {
     let x = [ZERO_f32; 70]
     let out = [ZERO_f32; 70]
@@ -200,7 +189,6 @@ test "fast versus direct Rust length edges f32" {
         }
     }
 }
-
 priv fn batch_rejected(x: [Complex], n: u64, start: f64, step: f64, m: u64, capacity: u64) -> Error {
     let sentinel = Complex.new(7.0, -2.0)
     let out = [sentinel; 4]
@@ -215,7 +203,6 @@ priv fn batch_rejected(x: [Complex], n: u64, start: f64, step: f64, m: u64, capa
     if error != (Error.Overflow { function: "czt_batch" }) { for value in out { assert value == sentinel } }
     error
 }
-
 test "batch errors exact fields order and overflow f64" {
     let one = Complex.new(1.0, 0.0)
     let nan: f64 = 0.0 / 0.0
@@ -234,7 +221,6 @@ test "batch errors exact fields order and overflow f64" {
     czt_batch([one, one], 2, 0.0, 0.5, mut out, mut scratch)?
     assert (out[0].re - 2.0).abs() < 0.00001
 }
-
 priv fn batch_rejected_f32(x: [Complex_f32], n: u64, start: f32, step: f32, m: u64, capacity: u64) -> Error {
     let sentinel = Complex_f32.new_f32(7.0, -2.0)
     let out = [sentinel; 4]
@@ -249,7 +235,6 @@ priv fn batch_rejected_f32(x: [Complex_f32], n: u64, start: f32, step: f32, m: u
     if error != (Error.Overflow { function: "czt_batch" }) { for value in out { assert value == sentinel } }
     error
 }
-
 test "batch errors exact fields order and overflow f32" {
     let one = Complex_f32.new_f32(1.0, 0.0)
     let nan: f32 = 0.0 / 0.0
@@ -268,7 +253,6 @@ test "batch errors exact fields order and overflow f32" {
     czt_batch_f32([one, one], 2, 0.0, 0.5, mut out, mut scratch)?
     assert (out[0].re - 2.0).abs() < 0.00001
 }
-
 test "fast 4096 phase edge against final direct frequencies" {
     let x = [ZERO; 4096]
     let out = [ZERO; 4096]

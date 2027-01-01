@@ -1,5 +1,4 @@
 namespace ricemath_czt
-
 // Fixed phases count 2^-96 units, modulo 2^97, as in src/fast.rs.
 priv fn fixed(t: f64) -> Wide {
     let bits = t.to_bits()
@@ -13,13 +12,11 @@ priv fn fixed(t: f64) -> Wide {
     if (bits >> 63) != 0 { return phase_mask(wide_sub(Wide {}, magnitude)) }
     phase_mask(magnitude)
 }
-
 priv fn product(count: u64, t: Wide) -> Wide { phase_mask(wide_mul(Wide { hi: 0, lo: count }, t)) }
 priv fn square(k: u64, t: Wide) -> Wide {
     let value = Wide { hi: 0, lo: k }
     phase_mask(wide_mul(wide_mul(value, value), t))
 }
-
 /// Twice the least power of two >= n+m-1. None for zero or size overflow.
 /// Example: czt_scratch_len(5, 4) is Some(16). See fast_tests.blood.
 pub fn czt_scratch_len(n: u64, m: u64) -> Option<u64> {
@@ -34,7 +31,6 @@ pub fn czt_scratch_len(n: u64, m: u64) -> Option<u64> {
     if len > 4611686018427387904u64 { return .None }
     .Some(len * 2)
 }
-
 priv fn cis(p: Wide) -> Complex {
     let value = phase_mask(p)
     let scale: f64 = 1.0 / 4294967296.0
@@ -45,7 +41,6 @@ priv fn cis(p: Wide) -> Complex {
     let pair = sincos(3.1415926535897932384626433832795 * turns)
     Complex.new(pair.1, pair.0)
 }
-
 /// Fast CZT with caller-owned scratch. Arguments and checks match Rust.
 /// Errors: empty/nonfinite input, invalid start/step, short scratch, overflow.
 /// Output stays unchanged on error. Example and boundary cases: fast_tests.blood.
@@ -93,7 +88,6 @@ pub fn czt(x: [Complex], start: f64, step: f64, mut out: [Complex], mut scratch:
     }
     for k in 0..m { out[k] = scratch[k] }
 }
-
 /// Transform packed rows, sharing kernel FFT and chirps. See fast_tests.blood.
 /// Errors: invalid n, row lengths, CZT inputs, short scratch, or overflow.
 /// Other errors leave output unchanged overflow can leave earlier values written.
@@ -145,7 +139,6 @@ pub fn czt_batch(x: [Complex], n: u64, start: f64, step: f64, mut out: [Complex]
         }
     }
 }
-
 priv fn cis_f32(p: Wide) -> Complex_f32 {
     let value = phase_mask(p)
     let scale: f64 = 1.0 / 4294967296.0
@@ -156,7 +149,6 @@ priv fn cis_f32(p: Wide) -> Complex_f32 {
     let pair = sincosf((3.1415926535897932384626433832795 * turns).to_f32())
     Complex_f32.new_f32(pair.1, pair.0)
 }
-
 /// Fast CZT with caller-owned scratch. Arguments and checks match Rust.
 /// Errors: empty/nonfinite input, invalid start/step, short scratch, overflow.
 /// Output stays unchanged on error. Example and boundary cases: fast_tests.blood.
@@ -204,7 +196,6 @@ pub fn czt_f32(x: [Complex_f32], start: f32, step: f32, mut out: [Complex_f32], 
     }
     for k in 0..m { out[k] = scratch[k] }
 }
-
 /// Transform packed rows, sharing kernel FFT and chirps. See fast_tests.blood.
 /// Errors: invalid n, row lengths, CZT inputs, short scratch, or overflow.
 /// Other errors leave output unchanged overflow can leave earlier values written.
@@ -256,7 +247,6 @@ pub fn czt_batch_f32(x: [Complex_f32], n: u64, start: f32, step: f32, mut out: [
         }
     }
 }
-
 // Input occupies the first n scratch items. Offset indexing keeps one writer.
 priv fn czt_prepared(n: u64, start: f64, step: f64, mut out: [Complex], mut scratch: [Complex]) fails { Error } {
     for i in 0..n {
@@ -297,7 +287,6 @@ priv fn czt_prepared(n: u64, start: f64, step: f64, mut out: [Complex], mut scra
     for k in 0..m { if !is_finite(scratch[n + k].re) || !is_finite(scratch[n + k].im) { fail Error.Overflow { function: "czt" } } }
     for k in 0..m { out[k] = scratch[n + k] }
 }
-
 // Input occupies the first n scratch items. Offset indexing keeps one writer.
 priv fn czt_prepared_f32(n: u64, start: f32, step: f32, mut out: [Complex_f32], mut scratch: [Complex_f32]) fails { Error } {
     for i in 0..n {
