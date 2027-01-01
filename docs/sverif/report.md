@@ -146,7 +146,7 @@ Words: yes = checked and holds; no = a documented unmet requirement; SKIPPED = t
 | D7.7 | yes | isolated sign, grid-denominator and start/step mutations all failed their focused tests; see bounded mutation table below |
 | D7.8 | yes | all 26 workspace release test binaries passed below 0.66 s; all 58 SVERIF tests passed alone below 0.083 s; see measured table below |
 | D7.9 | yes | SVERIF passes range-end, zoom boundary, Bluestein boundary, fractional and uncertainty defining-sum/oracle tests |
-| D7.10 | no | Recheck 6: added independent extension references pass on the boundaries listed below; Perl cannot load FFI::Platypus. Retained same-library ABI and related-call tests still lack independent references in each test. The literal every-test rule remains open (F6). |
+| D7.10 | no | Recheck 6: added independent extension references pass on the boundaries listed below; Perl cannot load FFI::Platypus and the VB replay exits 139. Retained same-library ABI and related-call tests still lack independent references in each test. The literal every-test rule remains open (F6). |
 | D7.11 | SKIPPED | No current-base gate result. Session rules prohibit a local whole-gate run. D7.11 and task criterion 3 await tools/gate.sh in merge tests; historical GATE GREEN results do not certify this base. |
 
 ## Findings
@@ -1101,7 +1101,7 @@ D5.12 and D5.14 retain their literal bit-equality claims for an owner decision.
 
 | Command | Observed result | Scope |
 |---|---|---|
-| `mw-test tools/sverif/recheck.mjs` | 3 checks pass, 18 s; 65 SVERIF, 21 C contract and 9 C extension tests; zero ignored | F1, F2, F3, F5; report grade; fresh binding and shared-error regressions |
+| `mw-test tools/sverif/recheck.mjs` | 3 checks pass, 16 s in the final run; 65 SVERIF, 21 C contract and 9 C extension tests; zero ignored | F1, F2, F3, F5; report grade; fresh binding and shared-error regressions |
 | `mw-test tools/sverif/budget_order.mjs` | 2 checks pass, 19 s; widening control rejected | D7.3 transform budgets only |
 | `mw-test tools/sverif/errors.mjs` | Both precisions give InvalidInput, Length and Overflow | D5.20 wasm error column |
 | `python3 -I tools/check_c_page.py target/release` | c page: good, 3 programs | D6.12 C source blocks |
@@ -1181,7 +1181,9 @@ selection and require exactly one passing selected test with zero failures.
 `mw-test tools/sverif/r5_references_2.mjs` passes six of seven checks:
 both independent fixture byte replays, PHP, Excel, wasm, Kotlin and Swift.
 The wasm package run also executes the four original README blocks.
-The VB command exits 139; no passing VB numerical replay is claimed.
+The VB build succeeds with zero warnings and errors. The runtime then exits
+139 while mapping its dependency JSON: mmap fails with error 22 and the
+dependency resolver cannot initialize. No passing VB numerical replay is claimed.
 This failure repeats with the selected check run alone. It stays open under
 D7.10, in addition to the missing Perl prerequisite and the literal reference
 rule. The recorded R5 repair result does not override this current result.

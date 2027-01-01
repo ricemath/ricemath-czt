@@ -1,1 +1,1 @@
-- Recheck the R5 verification evidence. Keep source and owner-decision limits open at grade B.
+- Recheck the R5 evidence at grade B. Close document-name and example checks. Record the missing Perl FFI prerequisite, VB replay exit 139, retained budget gaps and source limits.
