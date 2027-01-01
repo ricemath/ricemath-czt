@@ -1174,8 +1174,20 @@ installed, and no Perl numerical result is claimed for this recheck.
 `WINEPREFIX=<prepared-prefix> mw-test tools/sverif/r5_references_hosts.mjs`
 passes both checks in 23 s: Octave/MEX and Wine/XLL. Each child takes less than
 one minute. XLL checks all 120 independent extension rows. The optional
-native-results-file replay was not requested. Host-runtime limits remain as
+native-results-file replay was not requested. Runtime limits remain as
 stated above. The final split drivers reject a failed command or empty test
 selection and require exactly one passing selected test with zero failures.
+
+`mw-test tools/sverif/r5_references_2.mjs` passes six of seven checks:
+both independent fixture byte replays, PHP, Excel, wasm, Kotlin and Swift.
+The wasm package run also executes the four original README blocks.
+The VB command exits 139; no passing VB numerical replay is claimed.
+This failure repeats with the selected check run alone. It stays open under
+D7.10, in addition to the missing Perl prerequisite and the literal reference
+rule. The recorded R5 repair result does not override this current result.
+
+The source and owner-decision limits remain unchanged. F4 and F6 are the only
+open findings, both grade B. Their lowest grade is B. All work of this recheck
+is recorded; the full gate remains an unexecuted merge check.
 
 SVERIF: B 2027-01-01 589631be6912f3c8f23dea78da1d7a4bcc8632d5
