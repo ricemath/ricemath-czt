@@ -96,9 +96,9 @@ ricemath_czt is a package for the Blood language. It finds which frequencies a s
 
 The package is native Blood. Its manifest declares `caps: []`, so it asks the host for no access. It has no C code, and it calls no C library and no Rust library.
 
-Each ported function gives the same bits as the Rust library in the tests of the repository. The tests compare the two results bit for bit.
+Each ported function gives the same bits as the Rust library in the tests of the repository.
 
-Sixteen functions are ported. Each one has a form for f64 and a form with the ending `_f32` for f32. Four functions and number forms are not ported yet. The port does not have `zoom_fft_u`, because Blood 0.0.25 cannot make a mutable tuple of two slice views that its output needs. It also does not have the number forms with the endings `_ratio`, `_i64`, `_u` and `_propagate`.
+Sixteen functions are ported. Each one has a form for f64 and a form with the ending `_f32` for f32. Some functions and number forms are not ported yet. The port does not have `zoom_fft_u`, because Blood 0.0.25 cannot make a mutable tuple of two slice views that its output needs. It also does not have the number forms with the endings `_ratio`, `_i64`, `_u` and `_propagate`.
 
 The package is tested with Blood 0.0.25 only. Blood is pre-alpha. It changes often, and it is not for production use. This package is young: its version is 0.1.0.
 
@@ -125,7 +125,7 @@ Each statement and number of the texts, and the file that proves it:
 - Tested with Blood 0.0.25 only; Blood is pre-alpha, changes often, and is not for production use: `blood/README.md` (the bold line under the title).
 - Blood version 0.0.25: `blood --version` output (run in this run); `blood/PERFORMANCE.md` "Environment of the baseline".
 - Version 0.1.0: `blood/czt/package.blood` (`version: "0.1.0"`).
-- Young package: `blood/czt/package.blood` version 0.1.0 and `blood/README.md` "Release notes" (first release of the Blood package, 0.1.0).
+- Young package: `blood/czt/package.blood` version 0.1.0 and `blood/README.md` "Release notes" (release 0.1.0 of the Blood package).
 - Licence MIT or Apache-2.0, at your option: `README.md` line 98 and line 108; `LICENSE-MIT`; `LICENSE-APACHE`.
 - Install line: `blood/README.md` "Install" (the same line). `TAG_OR_FULL_COMMIT` is the placeholder of that line. It has no tag yet: `git tag -l` shows only `py-v0.1.0`.
 - No package registry; a package is published by a Git push and a tag: output of `blood guide packages` (this run).
