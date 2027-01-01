@@ -1,0 +1,1 @@
+- Add generated JavaScript F32, Ratio and I64 forms from the number forms catalogue.
