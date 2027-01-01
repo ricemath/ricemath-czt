@@ -173,3 +173,73 @@ test "spiral complex impulse and unit circle f32" {
     // Scratch beyond the output prefix stays unchanged.
     assert scratch[4] == ZERO_f32
 }
+
+test "spiral impulses at other sizes f64" {
+    let one = Complex.new(1.0, 0.0)
+    for n in [5u64, 11u64, 29u64] {
+        for index in [0u64, 1u64, n - 1] {
+            let x = [ZERO; 29]
+            x[index] = one
+            for m in [3u64, 7u64, 11u64] {
+                for radius in [0.5f64, 1.0f64, 1.25f64] {
+                    let out = [ZERO; 11]
+                    let scratch = [ZERO; 12]
+                    czt_spiral(x[0..n], Complex.new(0.0, 2.0), Complex.new(radius, 0.0), mut out[0..m], mut scratch)?
+                    let wk: f64 = 1.0
+                    for k in 0..m {
+                        let expected: f64 = 1.0
+                        for j in 0..index { expected = expected * (wk / 2.0) }
+                        let want = match index % 4 {
+                            0 => Complex.new(expected, 0.0),
+                            1 => Complex.new(0.0, -expected),
+                            2 => Complex.new(-expected, 0.0),
+                            _ => Complex.new(0.0, expected)
+                        }
+                        // Both evaluations use repeated multiplication, but group it differently.
+                        let tolerance: f64 = 0.0001 * (1.0 + expected)
+                        let dr = out[k].re - want.re
+                        let di = out[k].im - want.im
+                        assert dr <= tolerance && dr >= -tolerance
+                        assert di <= tolerance && di >= -tolerance
+                        wk = wk * radius
+                    }
+                }
+            }
+        }
+    }
+}
+
+test "spiral impulses at other sizes f32" {
+    let one = Complex_f32.new_f32(1.0, 0.0)
+    for n in [5u64, 11u64, 29u64] {
+        for index in [0u64, 1u64, n - 1] {
+            let x = [ZERO_f32; 29]
+            x[index] = one
+            for m in [3u64, 7u64, 11u64] {
+                for radius in [0.5f32, 1.0f32, 1.25f32] {
+                    let out = [ZERO_f32; 11]
+                    let scratch = [ZERO_f32; 12]
+                    czt_spiral_f32(x[0..n], Complex_f32.new_f32(0.0, 2.0), Complex_f32.new_f32(radius, 0.0), mut out[0..m], mut scratch)?
+                    let wk: f32 = 1.0
+                    for k in 0..m {
+                        let expected: f32 = 1.0
+                        for j in 0..index { expected = expected * (wk / 2.0) }
+                        let want = match index % 4 {
+                            0 => Complex_f32.new_f32(expected, 0.0),
+                            1 => Complex_f32.new_f32(0.0, -expected),
+                            2 => Complex_f32.new_f32(-expected, 0.0),
+                            _ => Complex_f32.new_f32(0.0, expected)
+                        }
+                        // Both evaluations use repeated multiplication, but group it differently.
+                        let tolerance: f32 = 0.0001 * (1.0 + expected)
+                        let dr = out[k].re - want.re
+                        let di = out[k].im - want.im
+                        assert dr <= tolerance && dr >= -tolerance
+                        assert di <= tolerance && di >= -tolerance
+                        wk = wk * radius
+                    }
+                }
+            }
+        }
+    }
+}

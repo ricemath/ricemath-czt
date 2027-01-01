@@ -16,7 +16,11 @@ fn workspace_and_package_declarations() {
         assert!(package.contains(part), "{part}");
     }
     let check = read("blood/check/package.blood");
-    for part in ["entry: \"check.main\"", "Dep { name: \"ricemath_czt\" }", "caps: [.Env, .Fs, .Stdio]"] {
+    for part in [
+        "entry: \"check.main\"",
+        "Dep { name: \"ricemath_czt\" }",
+        "caps: [.Env, .Fs, .Stdio]",
+    ] {
         assert!(check.contains(part), "{part}");
     }
     assert!(!check.contains("ffi"));
@@ -31,8 +35,20 @@ fn native_sources_and_adjacent_tests() {
     for module in ["error", "complex", "spiral"] {
         let source = read(&format!("blood/czt/{module}.blood"));
         assert!(source.starts_with("namespace ricemath_czt\n"));
-        for line in source.lines().filter(|line| !line.trim_start().starts_with("//")) {
-            for forbidden in ["extern", "ffi", "std.sys.", "std.num.exp", "std.num.sin", "std.num.cos", "std.num.pow", "std.num.hypot"] {
+        for line in source
+            .lines()
+            .filter(|line| !line.trim_start().starts_with("//"))
+        {
+            for forbidden in [
+                "extern",
+                "ffi",
+                "std.sys.",
+                "std.num.exp",
+                "std.num.sin",
+                "std.num.cos",
+                "std.num.pow",
+                "std.num.hypot",
+            ] {
                 assert!(!line.contains(forbidden), "{module}: {line}");
             }
         }
@@ -49,7 +65,18 @@ fn compiler_fault_record() {
     let text = read("blood/COMPILER-BUGS.md");
     assert!(text.starts_with("# Blood compiler fault records\n"));
     assert!(!text.contains("<!-- user-page -->"));
-    for part in ["reproducer", "package.blood", "commands", "blood --version", "OS version", "architecture", "Expected", "Actual", "Workaround", "Investigation"] {
+    for part in [
+        "reproducer",
+        "package.blood",
+        "commands",
+        "blood --version",
+        "OS version",
+        "architecture",
+        "Expected",
+        "Actual",
+        "Workaround",
+        "Investigation",
+    ] {
         assert!(text.contains(part), "{part}");
     }
 }

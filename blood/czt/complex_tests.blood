@@ -23,3 +23,26 @@ test "complex construction and arithmetic f32" {
     let z = Complex_f32.new_f32(negative_zero, 0.0)
     assert z.re.to_bits() == negative_zero.to_bits()
 }
+
+test "complex nonfinite bits f64" {
+    let nan = f64.from_bits(0x7ff8000000000001u64)
+    let inf: f64 = 1.0 / 0.0
+    let z = Complex.new(nan, inf)
+    assert z.re.to_bits() == 0x7ff8000000000001u64
+    assert z.im.to_bits() == inf.to_bits()
+}
+
+test "complex nonfinite bits f32" {
+    let nan = f32.from_bits(0x7fc00001u32)
+    let inf: f32 = 1.0 / 0.0
+    let z = Complex_f32.new_f32(nan, inf)
+    assert z.re.to_bits() == 0x7fc00001u32
+    assert z.im.to_bits() == inf.to_bits()
+}
+
+test "complex f32 arithmetic rounds in f32" {
+    let a = Complex_f32.new_f32(16777216.0, -16777216.0)
+    let b = Complex_f32.new_f32(1.0, -1.0)
+    assert a.add_f32(b) == a
+    assert Complex.new(16777216.0, 0.0).add(Complex.new(1.0, 0.0)).re == 16777217.0
+}

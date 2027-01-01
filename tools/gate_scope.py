@@ -20,6 +20,7 @@ GATE = ROOT / "tools/gate.sh"
 WHOLE = 3
 # Language: the start of its step titles, its folders, and the names of its pages and tools.
 LANGUAGES = {
+    "blood": (r"Blood", ("blood/",), ("blood",)),
     "wasm": (r"WebAssembly|wasm", ("wasm/",), ("wasm",)),
     "excel": (r"Excel(?! XLL)", ("excel/",), ("excel",)),
     "xll": (r"XLL|Excel XLL", ("excel-xll/", "xll/"), ("excel-xll", "excel_xll", "xll")),
