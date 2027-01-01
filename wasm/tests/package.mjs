@@ -158,7 +158,8 @@ assert.equal(documented.status, 0, documented.stderr);
 assert.equal(documented.stdout, expectedOutput);
 // Given all extra README blocks, execute their source and compare their results.
 // The controlled fetch tests source behavior only; real browser checks remain open.
-const readmeBlocks = [...readme.matchAll(/^```js\n(.*?)^```/gms)].map(match => match[1]);
+const originalBlocks = readme.replace(/<!-- number-example -->\n```js\n[\s\S]*?```/g, '');
+const readmeBlocks = [...originalBlocks.matchAll(/^```js\n(.*?)^```/gms)].map(match => match[1]);
 assert.equal(readmeBlocks.length, 4);
 for (const [index, body] of readmeBlocks.entries()) {
   if (index === 0) continue; // Main block was compared above.

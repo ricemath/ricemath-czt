@@ -85,7 +85,7 @@ uncertainty with `Math.fround`. Results use `Float32Array`. A value outside
 the finite f32 range is an error.
 
 <!-- number-example -->
-```mjs
+```js
 console.log(Array.from(czt.cztDirectF32([1, 0], 0, 0.5, 1)).join(', '));
 ```
 
@@ -100,7 +100,7 @@ error. Thus `9007199254740993n` is refused. A ratio is rounded once to nearest
 f64, with ties to even. Ratio methods always use f64, even on an f32 instance.
 
 <!-- number-example -->
-```mjs
+```js
 console.log(Array.from(czt.cztDirectRatio([1, 0], 0n, { num: 1n, den: 2n }, 1)).join(', '));
 ```
 
@@ -112,7 +112,7 @@ The `I64` ending accepts bigint scalar real parameters only. It has the same
 range and exact conversion checks. Counts keep their existing types.
 
 <!-- number-example -->
-```mjs
+```js
 console.log(Array.from(czt.cztDirectI64([1, 0], 0n, 0n, 1)).join(', '));
 ```
 

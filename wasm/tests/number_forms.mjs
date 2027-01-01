@@ -130,7 +130,7 @@ for (const [num, den, expected] of [[1n, 3n, 1 / 3], [-1n, 3n, -1 / 3], [1n, -3n
 assert.equal(ratioReal(9007199254740994n, 'value'), 9007199254740994);
 
 // Given the Number types examples, when run, then their stated output is correct.
-const blocks = [...page.matchAll(/<!-- number-example -->\n```mjs\n([\s\S]*?)```\n\n```text\n([\s\S]*?)```/g)];
+const blocks = [...page.matchAll(/<!-- number-example -->\n```js\n([\s\S]*?)```\n\n```text\n([\s\S]*?)```/g)];
 assert.equal(blocks.length, 3);
 for (const [, code, output] of blocks) {
   const printed = [];
