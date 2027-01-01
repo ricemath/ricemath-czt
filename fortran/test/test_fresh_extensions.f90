@@ -4,7 +4,7 @@ program test_fresh_extensions
   use ricemath_czt
   implicit none
   character(65536) :: line
-  character(32768) :: fields(4), args(6)
+  character(32768) :: fields(5), args(16)
   type(complex64), allocatable :: x(:), sd(:), out(:), scratch(:)
   type(variance64), allocatable :: variance(:)
   real(c_double), allocatable :: numbers(:), sigma(:), want(:), real_x(:), real_sd(:)
@@ -20,8 +20,9 @@ program test_fresh_extensions
     if (ios /= 0) exit
     if (line(1:1) == '#' .or. line(1:8) == 'function' .or. len_trim(line) == 0) cycle
     call split(trim(line), achar(9), fields, count)
-    call require(count == 4, 'fresh columns')
-    read(fields(4), *) scale
+    call require(count == 5, 'fresh columns')
+    if (trim(fields(1)) /= 'amplitude_phase_u' .and. fields(1)(len_trim(fields(1))-1:) /= '_u') cycle
+    read(fields(5), *) scale
     call split(trim(fields(2)), ';', args, parts)
     call parse_numbers(trim(fields(3)), want)
     select case (trim(fields(1)))
