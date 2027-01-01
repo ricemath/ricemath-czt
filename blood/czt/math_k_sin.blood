@@ -1,0 +1,32 @@
+// origin: FreeBSD /usr/src/lib/msun/src/k_sin.c
+//
+// ====================================================
+// Copyright (C) 1993 by Sun Microsystems, Inc. All rights reserved.
+//
+// Developed at SunSoft, a Sun Microsystems, Inc. business.
+// Permission to use, copy, modify, and distribute this
+// software is freely granted, provided that this notice
+// is preserved.
+// ====================================================
+
+// Ported from locked libm 0.2.16; evaluation order is preserved.
+namespace ricemath_czt
+
+priv const k_sin_S1: f64 = -1.66666666666666324348e-01
+priv const k_sin_S2: f64 = 8.33333333332248946124e-03
+priv const k_sin_S3: f64 = -1.98412698298579493134e-04
+priv const k_sin_S4: f64 = 2.75573137070700676789e-06
+priv const k_sin_S5: f64 = -2.50507602534068634195e-08
+priv const k_sin_S6: f64 = 1.58969099521155010221e-10
+
+priv fn k_sin(x: f64, y: f64, iy: i32) -> f64 {
+    let z = x * x
+    let w = z * z
+    let r = k_sin_S2 + z * (k_sin_S3 + z * k_sin_S4) + z * w * (k_sin_S5 + z * k_sin_S6)
+    let v = z * x
+    if iy == 0 {
+        x + v * (k_sin_S1 + z * r)
+    } else {
+        x - ((z * (0.5 * y - v * r) - y) - v * k_sin_S1)
+    }
+}

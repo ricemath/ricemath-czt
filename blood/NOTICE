@@ -1,0 +1,16 @@
+Native Blood math kernels
+
+---- Native Blood kernel ports from libm 0.2.16 ----
+origin: FreeBSD /usr/src/lib/msun/src/k_cos.c
+
+ ====================================================
+ Copyright (C) 1993 by Sun Microsystems, Inc. All rights reserved.
+
+ Developed at SunSoft, a Sun Microsystems, Inc. business.
+ Permission to use, copy, modify, and distribute this
+ software is freely granted, provided that this notice
+ is preserved.
+ ====================================================
+
+The float kernels retain the SunPro notice and the conversion credits in each file.
+The hypot source is covered by the libm MIT licence in ../NOTICE.

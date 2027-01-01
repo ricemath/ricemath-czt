@@ -1,0 +1,29 @@
+// origin: FreeBSD /usr/src/lib/msun/src/k_cos.c
+//
+// ====================================================
+// Copyright (C) 1993 by Sun Microsystems, Inc. All rights reserved.
+//
+// Developed at SunSoft, a Sun Microsystems, Inc. business.
+// Permission to use, copy, modify, and distribute this
+// software is freely granted, provided that this notice
+// is preserved.
+// ====================================================
+
+// Ported from locked libm 0.2.16; evaluation order is preserved.
+namespace ricemath_czt
+
+priv const k_cos_C1: f64 = 4.16666666666666019037e-02
+priv const k_cos_C2: f64 = -1.38888888888741095749e-03
+priv const k_cos_C3: f64 = 2.48015872894767294178e-05
+priv const k_cos_C4: f64 = -2.75573143513906633035e-07
+priv const k_cos_C5: f64 = 2.08757232129817482790e-09
+priv const k_cos_C6: f64 = -1.13596475577881948265e-11
+
+priv fn k_cos(x: f64, y: f64) -> f64 {
+    let z = x * x
+    let w = z * z
+    let r = z * (k_cos_C1 + z * (k_cos_C2 + z * k_cos_C3)) + w * w * (k_cos_C4 + z * (k_cos_C5 + z * k_cos_C6))
+    let hz = 0.5 * z
+    let w = 1.0 - hz
+    w + (((1.0 - w) - hz) + (z * r - x * y))
+}

@@ -8,6 +8,15 @@
 //! Zoom and band wait for `fast::czt` and `fast::czt_scratch_len`. The fast module
 //! needs the later libm sine and cosine ports, so neither module is ported here.
 
+#[path = "blood_kernels/k_cos.rs"]
+mod k_cos;
+#[path = "blood_kernels/k_cosf.rs"]
+mod k_cosf;
+#[path = "blood_kernels/k_sin.rs"]
+mod k_sin;
+#[path = "blood_kernels/k_sinf.rs"]
+mod k_sinf;
+
 use ricemath_czt::{Complex, Error, Float, czt_spiral};
 use std::io::{self, Write};
 
@@ -395,6 +404,7 @@ fn precision<T: Bits>(writer: &mut impl Write) -> io::Result<()> {
 }
 
 fn table(writer: &mut impl Write) -> io::Result<()> {
+    kernel_cases(writer)?;
     precision::<f64>(writer)?;
     precision::<f32>(writer)?;
     for error in [
@@ -437,3 +447,110 @@ fn main() -> io::Result<()> {
 #[cfg(test)]
 #[path = "blood_table/tests.rs"]
 mod tests;
+
+// Fixed xorshift sequence. Kernel arguments obey |x| <= pi/4; sine excludes -0.
+// Tails are much smaller than x. Nonfinite kernel arguments are outside contract.
+fn kernel_cases(writer: &mut impl Write) -> io::Result<()> {
+    let mut state = 0x6a09_e667_f3bc_c909_u64;
+    let mut inputs = vec![0.0, f64::from_bits(1), -f64::from_bits(1)];
+    for bits in [0x3e40_0000_0000_0000_u64, 0x3fe9_21fb_5444_2d18] {
+        for adjacent in [bits - 1, bits, bits + 1] {
+            // Do not pass a value outside the reduced kernel interval.
+            let x = f64::from_bits(adjacent).min(core::f64::consts::FRAC_PI_4);
+            inputs.push(x);
+            inputs.push(-x);
+        }
+    }
+    // Remove boundary duplicates before adding the fixed sequence.
+    inputs.dedup_by(|a, b| a.to_bits() == b.to_bits());
+    for _ in 0..2048 {
+        state ^= state << 13;
+        state ^= state >> 7;
+        state ^= state << 17;
+        let x = f64::from_bits(0x3ff0_0000_0000_0000 | (state >> 12)) - 1.0;
+        inputs.push((2.0 * x - 1.0) * core::f64::consts::FRAC_PI_4);
+    }
+    inputs.sort_by_key(|x| x.to_bits());
+    inputs.dedup_by_key(|x| x.to_bits());
+    for x in inputs {
+        let y = x * f64::from_bits(0x3c90_0000_0000_0000);
+        writeln!(
+            writer,
+            "k_cos\t{:016x}\t{:016x}\t{:016x}",
+            x.to_bits(),
+            y.to_bits(),
+            k_cos::k_cos(x, y).to_bits()
+        )?;
+        writeln!(
+            writer,
+            "k_cosf\t{:016x}\t{:08x}",
+            x.to_bits(),
+            k_cosf::k_cosf(x).to_bits()
+        )?;
+        writeln!(
+            writer,
+            "k_sinf\t{:016x}\t{:08x}",
+            x.to_bits(),
+            k_sinf::k_sinf(x).to_bits()
+        )?;
+        for iy in [0, 1] {
+            let tail = if iy == 0 { 0.0 } else { y };
+            writeln!(
+                writer,
+                "k_sin\t{:016x}\t{:016x}\t{iy}\t{:016x}",
+                x.to_bits(),
+                tail.to_bits(),
+                k_sin::k_sin(x, tail, iy).to_bits()
+            )?;
+        }
+    }
+    hypot_cases(writer, state)
+}
+
+fn hypot_cases(writer: &mut impl Write, mut state: u64) -> io::Result<()> {
+    let mut pairs = Vec::new();
+    let specials = [
+        0,
+        1_u64 << 63,
+        1,
+        0x000f_ffff_ffff_ffff,
+        0x0010_0000_0000_0000,
+        0x7fef_ffff_ffff_ffff,
+        0x7ff0_0000_0000_0000,
+        0xfff0_0000_0000_0000,
+        0x7ff8_0000_0000_0001,
+    ];
+    for a in specials {
+        for b in specials {
+            pairs.push((a, b));
+        }
+    }
+    for exponent in [573_u64, 1533] {
+        let threshold = exponent << 52;
+        for a in [threshold - 1, threshold, threshold + 1] {
+            pairs.push((a, a));
+            pairs.push((a, a - (64 << 52)));
+            pairs.push((a, a - (65 << 52)));
+        }
+    }
+    for _ in 0..2048 {
+        state ^= state << 13;
+        state ^= state >> 7;
+        state ^= state << 17;
+        let a = state;
+        state ^= state << 13;
+        state ^= state >> 7;
+        state ^= state << 17;
+        pairs.push((a, state));
+    }
+    pairs.sort_unstable();
+    pairs.dedup();
+    for (a, b) in pairs {
+        writeln!(
+            writer,
+            "hypot\t{a:016x}\t{b:016x}\t{:016x}",
+            libm::hypot(f64::from_bits(a), f64::from_bits(b)).to_bits()
+        )?;
+    }
+    Ok(())
+}

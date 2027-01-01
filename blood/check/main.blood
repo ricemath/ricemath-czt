@@ -170,6 +170,15 @@ priv fn spiral_text_f32(f: [str]) -> str fails { std.Malformed, std.Overflow } {
 /// Result text of a well-formed line. Unknown functions or field counts fail.
 priv fn compute(f: [str]) -> str fails { std.Malformed, std.Overflow } {
     let name = f[0]
+    if name == "k_cos" && f.len() == 4 { return f64_text(k_cos(read_f64(f[1])?, read_f64(f[2])?)) }
+    if name == "k_cosf" && f.len() == 3 { return f32_text(k_cosf(read_f64(f[1])?)) }
+    if name == "k_sinf" && f.len() == 3 { return f32_text(k_sinf(read_f64(f[1])?)) }
+    if name == "k_sin" && f.len() == 5 {
+        if f[3] != "0" && f[3] != "1" { fail std.Malformed { at: 0 } }
+        let iy: i32 = if f[3] == "0" { 0 } else { 1 }
+        return f64_text(k_sin(read_f64(f[1])?, read_f64(f[2])?, iy))
+    }
+    if name == "hypot" && f.len() == 4 { return f64_text(hypot(read_f64(f[1])?, read_f64(f[2])?)) }
     if name == "Complex.new" && f.len() == 4 {
         return pair_text(ricemath_czt.Complex.new(read_f64(f[1])?, read_f64(f[2])?))
     }
@@ -214,13 +223,16 @@ priv fn expected(name: str) -> u64 {
     if name == "Complex.ZERO" || name == "Complex.ZERO_f32" { return 1 }
     if name == "czt_spiral" || name == "czt_spiral_f32" { return 189 }
     if name == "Error" { return 7 }
+    if name == "k_cos" || name == "k_cosf" || name == "k_sinf" { return 2061 }
+    if name == "k_sin" { return 4122 }
+    if name == "hypot" { return 2147 }
     0
 }
 
-priv fn names() -> [str; 13] {
+priv fn names() -> [str; 18] {
     ["Complex.new", "Complex.add", "Complex.sub", "Complex.mul", "Complex.ZERO",
      "Complex.new_f32", "Complex.add_f32", "Complex.sub_f32", "Complex.mul_f32",
-     "Complex.ZERO_f32", "czt_spiral", "czt_spiral_f32", "Error"]
+     "Complex.ZERO_f32", "czt_spiral", "czt_spiral_f32", "Error", "k_cos", "k_cosf", "k_sin", "k_sinf", "hypot"]
 }
 
 priv struct Outcome { count: u64 = 0, problem: str = "" }
@@ -245,7 +257,7 @@ priv fn replay(text: str) -> Outcome {
             std.Overflow => { out.problem = "number too large"; return out }
         }
         if got != f[f.len() - 1] {
-            out.problem = "result differs: ${f[0]} want ${f[f.len() - 1]} got $got"
+            out.problem = "result differs: $line got $got"
             return out
         }
         let n = counts.lookup(f[0].clone()) ?? 0

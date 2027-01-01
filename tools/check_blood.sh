@@ -9,7 +9,20 @@ python3 -I tools/check_blood_rules.py
 python3 -I -c 'import shutil, sys; shutil.rmtree("target/blood", ignore_errors=True)'
 mkdir -p target/blood
 cargo run --offline --locked --quiet --example blood_table > target/blood/table.tsv
+cargo run --offline --locked --quiet --example blood_table > target/blood/table-repeat.tsv
+cmp target/blood/table.tsv target/blood/table-repeat.tsv
+echo 'Blood comparison table: deterministic'
 python3 -I -c 'import shutil; shutil.copytree("blood", "target/blood/work", ignore=shutil.ignore_patterns(".blood"))'
+
+# Compile the same private sources in the replay namespace. No public test hook.
+python3 -I - <<'PY_STAGE'
+from pathlib import Path
+for source in Path("blood/czt").glob("math_*.blood"):
+    if source.name.endswith("_tests.blood"):
+        continue
+    text = source.read_text().replace("namespace ricemath_czt", "namespace check", 1)
+    Path("target/blood/work/check", source.name).write_text(text)
+PY_STAGE
 
 # Each Blood call has a memory limit, no network, no toolchain download and a low priority.
 blood_run() { (cd target/blood/work && ulimit -v 8388608 && BLOOD_TOOLCHAIN_AUTO=0 BLOOD_OFFLINE=1 nice -n 10 blood "$@"); }

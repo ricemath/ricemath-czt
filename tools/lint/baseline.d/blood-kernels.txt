@@ -1,0 +1,2 @@
+examples/blood_kernels/k_cosf.rs 1
+examples/blood_kernels/k_sinf.rs 1

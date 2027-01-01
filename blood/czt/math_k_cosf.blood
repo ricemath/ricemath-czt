@@ -1,0 +1,30 @@
+// origin: FreeBSD /usr/src/lib/msun/src/k_cosf.c
+//
+// Conversion to float by Ian Lance Taylor, Cygnus Support, ian@cygnus.com.
+// Debugged and optimized by Bruce D. Evans.
+//
+//
+// ====================================================
+// Copyright (C) 1993 by Sun Microsystems, Inc. All rights reserved.
+//
+// Developed at SunPro, a Sun Microsystems, Inc. business.
+// Permission to use, copy, modify, and distribute this
+// software is freely granted, provided that this notice
+// is preserved.
+// ====================================================
+//
+
+// Ported from locked libm 0.2.16; evaluation order is preserved.
+namespace ricemath_czt
+
+priv const k_cosf_C0: f64 = -0.499999997251031003120
+priv const k_cosf_C1: f64 = 0.0416666233237390631894
+priv const k_cosf_C2: f64 = -0.00138867637746099294692
+priv const k_cosf_C3: f64 = 0.0000243904487962774090654
+
+priv fn k_cosf(x: f64) -> f32 {
+    let z = x * x
+    let w = z * z
+    let r = k_cosf_C2 + z * k_cosf_C3
+    (((1.0 + z * k_cosf_C0) + w * k_cosf_C1) + (w * z) * r).to_f32()
+}
