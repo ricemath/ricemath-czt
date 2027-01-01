@@ -289,7 +289,7 @@ Turns the uncertainty of one complex spectrum value into an uncertainty of its a
 
 Result: the pair `(amplitude, phase)` of standard uncertainties. The phase uncertainty is in radians.
 
-Not in this language: `zoom_fft_u`: Blood 0.0.25 cannot make a mutable tuple of two slice views, which its output argument needs; `zoom_fft_u_f32`: the same reason; the number forms with the endings `_ratio`, `_i64`, `_u` and `_propagate`: they need the shared number types as a Blood package; `czt_batch_ratio`, `czt_direct_ratio`, `czt_ratio`, `frft_ratio` and `zoom_fft_ratio`: they are number forms with the ending `_ratio`.
+Not in this language: `zoom_fft_u` (and its `f32` form): Blood 0.0.25 cannot make a mutable tuple of two slice views, which its output argument needs; the number forms with the endings `_ratio`, `_i64`, `_u` and `_propagate`: they need the shared number types as a Blood package; `czt_batch_ratio`, `czt_direct_ratio`, `czt_ratio`, `frft_ratio` and `zoom_fft_ratio`: they are number forms with the ending `_ratio`.
 
 ## Release notes
 
