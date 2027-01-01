@@ -15,11 +15,7 @@ fn rust_table_encoding() {
             assert_eq!(fields.len(), 3);
             continue;
         }
-        let width = if name.ends_with("_f32") || name == "rem_pio2f" {
-            8
-        } else {
-            16
-        };
+        let single_result = matches!(name, "k_cosf" | "k_sinf");
         let last = fields.len() - 1;
         for (index, field) in fields.iter().enumerate().skip(1) {
             if name.starts_with("czt_spiral") && (index == 4 || index == 5) {
