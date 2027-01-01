@@ -1,12 +1,11 @@
-//! Disposable Rust comparison output for the native complex and spiral ports.
+//! Disposable Rust comparison output for the native complex, spiral and direct ports.
 //!
 //! Each row is a function name, its inputs in signature order, then its result.
 //! Complex values are real,imaginary lists; slices flatten these pairs. Counts
 //! are decimal. Float fields use their native bits, with a fixed hexadecimal width.
 //! Spiral rows include output and scratch lengths, followed by output or an error
 //! variant with its fields. Error rows give a variant, fields and its Display text.
-//! Zoom and band wait for `fast::czt` and `fast::czt_scratch_len`. The fast module
-//! is outside this part; zoom and band remain deferred until its port.
+//! Direct rows include the output length, followed by output or an error variant.
 
 #[path = "blood_kernels/k_cos.rs"]
 mod k_cos;
