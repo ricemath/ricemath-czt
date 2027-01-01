@@ -9,7 +9,7 @@ readme = "README.md"
 keywords = ["czt", "zoom-fft", "chirp-z", "spectrum", "no-std"]
 categories = ["science", "mathematics", "no-std"]
 repository = "https://github.com/ricemath/ricemath-czt"
-include = ["/src/**", "/tests/**", "!/tests/c_release_workflow.rs", "!/tests/coverage_excel_xll.rs", "!/tests/examples_page.rs", "!/tests/language_functions.rs", "!/tests/nuget_workflow.rs", "!/tests/platform_workflows.rs", "!/tests/platform_alpine_emulator.rs", "!/tests/platform_binfmt_version.rs", "!/tests/release_workflows.rs", "!/tests/user_pages.rs", "!/tests/validation_report_coverage.rs", "!/tests/wheel_package.rs", "!/tests/bibliography/**", "/examples/**", "/README.md", "/LICENSE-MIT", "/LICENSE-APACHE", "/NOTICE", "/PROVENANCE.md", "/CHANGELOG.md", "/CITATION.cff", "/Cargo.toml"]
+include = ["/src/**", "/tests/**", "!/tests/blood_package.rs", "!/tests/c_release_workflow.rs", "!/tests/coverage_excel_xll.rs", "!/tests/examples_page.rs", "!/tests/language_functions.rs", "!/tests/nuget_workflow.rs", "!/tests/platform_workflows.rs", "!/tests/platform_alpine_emulator.rs", "!/tests/platform_binfmt_version.rs", "!/tests/release_workflows.rs", "!/tests/user_pages.rs", "!/tests/validation_report_coverage.rs", "!/tests/wheel_package.rs", "!/tests/bibliography/**", "/examples/**", "/README.md", "/LICENSE-MIT", "/LICENSE-APACHE", "/NOTICE", "/PROVENANCE.md", "/CHANGELOG.md", "/CITATION.cff", "/Cargo.toml"]
 
 [lib]
 name = "ricemath_czt"

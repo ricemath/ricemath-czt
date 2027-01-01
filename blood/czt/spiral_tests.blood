@@ -1,0 +1,299 @@
+namespace ricemath_czt
+
+test "spiral defining example and empty output f64" {
+    let one = Complex.new(1.0, 0.0)
+    let x = [one, one]
+    let out = [ZERO; 3]
+    let scratch = [ZERO; 4]
+    czt_spiral(x, one, Complex.new(0.5, 0.0), mut out, mut scratch)?
+    assert out[0] == Complex.new(2.0, 0.0)
+    assert out[1] == Complex.new(1.5, 0.0)
+    assert out[2] == Complex.new(1.25, 0.0)
+    let empty: [Complex; 0] = []
+    czt_spiral(x, one, one, mut empty, mut scratch)?
+}
+
+priv fn rejected(x: [Complex], a: Complex, w: Complex, capacity: u64) -> Error {
+    let sentinel = Complex.new(7.0, -2.0)
+    let out = [sentinel; 3]
+    let scratch = [ZERO; 3]
+    let error = loop {
+        czt_spiral(x, a, w, mut out, mut scratch[0..capacity]) catch {
+            Error.InvalidInput { name, reason } => break Error.InvalidInput { name, reason },
+            Error.Length { name, expected, found } => break Error.Length { name, expected, found },
+            Error.Overflow { function } => break Error.Overflow { function },
+            Error.Write => break Error.Write
+        }
+        break Error.Write
+    }
+    for v in out { assert v == sentinel }
+    error
+}
+
+test "spiral all validation errors and check order f64" {
+    let one = Complex.new(1.0, 0.0)
+    let empty: [Complex; 0] = []
+    assert rejected(empty, ZERO, ZERO, 0) == Error.Length { name: "x", expected: 1, found: 0 }
+    let nan: f64 = 0.0 / 0.0
+    let inf: f64 = 1.0 / 0.0
+    for bad in [Complex.new(nan, 0.0), Complex.new(0.0, inf), Complex.new(-inf, 1.0), Complex.new(1.0, nan)] {
+        assert rejected([bad], ZERO, ZERO, 0) == Error.InvalidInput { name: "x", reason: "must be finite" }
+        assert rejected([one], bad, ZERO, 0) == Error.InvalidInput { name: "a", reason: "must be finite and nonzero" }
+        assert rejected([one], one, bad, 0) == Error.InvalidInput { name: "w", reason: "must be finite and nonzero" }
+    }
+    assert rejected([one], ZERO, ZERO, 0) == Error.InvalidInput { name: "a", reason: "must be finite and nonzero" }
+    assert rejected([one], one, ZERO, 0) == Error.InvalidInput { name: "w", reason: "must be finite and nonzero" }
+    for len in 0..3u64 {
+        assert rejected([one], one, one, len) == Error.Length { name: "scratch", expected: 3, found: len }
+    }
+}
+
+test "spiral defining example and empty output f32" {
+    let one = Complex_f32.new_f32(1.0, 0.0)
+    let x = [one, one]
+    let out = [ZERO_f32; 3]
+    let scratch = [ZERO_f32; 4]
+    czt_spiral_f32(x, one, Complex_f32.new_f32(0.5, 0.0), mut out, mut scratch)?
+    assert out[0] == Complex_f32.new_f32(2.0, 0.0)
+    assert out[1] == Complex_f32.new_f32(1.5, 0.0)
+    assert out[2] == Complex_f32.new_f32(1.25, 0.0)
+    let empty: [Complex_f32; 0] = []
+    czt_spiral_f32(x, one, one, mut empty, mut scratch)?
+}
+
+priv fn rejected_f32(x: [Complex_f32], a: Complex_f32, w: Complex_f32, capacity: u64) -> Error {
+    let sentinel = Complex_f32.new_f32(7.0, -2.0)
+    let out = [sentinel; 3]
+    let scratch = [ZERO_f32; 3]
+    let error = loop {
+        czt_spiral_f32(x, a, w, mut out, mut scratch[0..capacity]) catch {
+            Error.InvalidInput { name, reason } => break Error.InvalidInput { name, reason },
+            Error.Length { name, expected, found } => break Error.Length { name, expected, found },
+            Error.Overflow { function } => break Error.Overflow { function },
+            Error.Write => break Error.Write
+        }
+        break Error.Write
+    }
+    for v in out { assert v == sentinel }
+    error
+}
+
+test "spiral all validation errors and check order f32" {
+    let one = Complex_f32.new_f32(1.0, 0.0)
+    let empty: [Complex_f32; 0] = []
+    assert rejected_f32(empty, ZERO_f32, ZERO_f32, 0) == Error.Length { name: "x", expected: 1, found: 0 }
+    let nan: f32 = 0.0 / 0.0
+    let inf: f32 = 1.0 / 0.0
+    for bad in [Complex_f32.new_f32(nan, 0.0), Complex_f32.new_f32(0.0, inf), Complex_f32.new_f32(-inf, 1.0), Complex_f32.new_f32(1.0, nan)] {
+        assert rejected_f32([bad], ZERO_f32, ZERO_f32, 0) == Error.InvalidInput { name: "x", reason: "must be finite" }
+        assert rejected_f32([one], bad, ZERO_f32, 0) == Error.InvalidInput { name: "a", reason: "must be finite and nonzero" }
+        assert rejected_f32([one], one, bad, 0) == Error.InvalidInput { name: "w", reason: "must be finite and nonzero" }
+    }
+    assert rejected_f32([one], ZERO_f32, ZERO_f32, 0) == Error.InvalidInput { name: "a", reason: "must be finite and nonzero" }
+    assert rejected_f32([one], one, ZERO_f32, 0) == Error.InvalidInput { name: "w", reason: "must be finite and nonzero" }
+    for len in 0..3u64 {
+        assert rejected_f32([one], one, one, len) == Error.Length { name: "scratch", expected: 3, found: len }
+    }
+}
+
+test "spiral inverse power term and sum overflow f64" {
+    let one = Complex.new(1.0, 0.0)
+    let huge = Complex.new(f64.from_bits(0x7fefffffffffffffu64), 0.0)
+    let tiny = Complex.new(f64.from_bits(1u64), 0.0)
+    let overflow = Error.Overflow { function: "czt_spiral" }
+    assert rejected([one, one], tiny, one, 3) == overflow
+    assert rejected([one, one], one, huge, 3) == overflow
+    assert rejected([huge, huge], one, one, 3) == overflow
+    assert rejected([one, one, one], Complex.new(1.0 / huge.re, 0.0), one, 3) == overflow
+    // A finite power times a large input can overflow before the sum.
+    assert rejected([ZERO, huge], Complex.new(0.5, 0.0), one, 3) == overflow
+    let out = [ZERO; 4]
+    let scratch = [ZERO; 5]
+    // No inverse or growing power is used for a one-sample input.
+    czt_spiral([one], tiny, huge, mut out, mut scratch)?
+    for value in out { assert value == one }
+    czt_spiral([ZERO, one], huge, one, mut out, mut scratch)?
+    assert out[0].re > 0.0
+    assert is_finite(out[0].re)
+    czt_spiral([one, one], one, tiny, mut out, mut scratch)?
+    for value in out { assert is_finite(value.re) && is_finite(value.im) }
+}
+
+test "spiral complex impulse and unit circle f64" {
+    let one = Complex.new(1.0, 0.0)
+    let out = [ZERO; 4]
+    let scratch = [ZERO; 5]
+    czt_spiral([ZERO, one], Complex.new(0.0, 2.0), Complex.new(0.5, 0.0), mut out, mut scratch)?
+    let expected: [f64; 4] = [-0.5, -0.25, -0.125, -0.0625]
+    for k in 0..4u64 { assert out[k] == Complex.new(0.0, expected[k]) }
+    czt_spiral([one, one], one, Complex.new(0.0, 1.0), mut out, mut scratch)?
+    assert out[0] == Complex.new(2.0, 0.0)
+    assert out[1] == Complex.new(1.0, 1.0)
+    assert out[2] == ZERO
+    assert out[3] == Complex.new(1.0, -1.0)
+    // Scratch beyond the output prefix stays unchanged.
+    assert scratch[4] == ZERO
+}
+
+test "spiral inverse power term and sum overflow f32" {
+    let one = Complex_f32.new_f32(1.0, 0.0)
+    let huge = Complex_f32.new_f32(f32.from_bits(0x7f7fffffu32), 0.0)
+    let tiny = Complex_f32.new_f32(f32.from_bits(1u32), 0.0)
+    let overflow = Error.Overflow { function: "czt_spiral" }
+    assert rejected_f32([one, one], tiny, one, 3) == overflow
+    assert rejected_f32([one, one], one, huge, 3) == overflow
+    assert rejected_f32([huge, huge], one, one, 3) == overflow
+    assert rejected_f32([one, one, one], Complex_f32.new_f32(1.0 / huge.re, 0.0), one, 3) == overflow
+    // A finite power times a large input can overflow before the sum.
+    assert rejected_f32([ZERO_f32, huge], Complex_f32.new_f32(0.5, 0.0), one, 3) == overflow
+    let out = [ZERO_f32; 4]
+    let scratch = [ZERO_f32; 5]
+    // No inverse or growing power is used for a one-sample input.
+    czt_spiral_f32([one], tiny, huge, mut out, mut scratch)?
+    for value in out { assert value == one }
+    czt_spiral_f32([ZERO_f32, one], huge, one, mut out, mut scratch)?
+    assert out[0].re > 0.0
+    assert is_finite_f32(out[0].re)
+    czt_spiral_f32([one, one], one, tiny, mut out, mut scratch)?
+    for value in out { assert is_finite_f32(value.re) && is_finite_f32(value.im) }
+}
+
+test "spiral complex impulse and unit circle f32" {
+    let one = Complex_f32.new_f32(1.0, 0.0)
+    let out = [ZERO_f32; 4]
+    let scratch = [ZERO_f32; 5]
+    czt_spiral_f32([ZERO_f32, one], Complex_f32.new_f32(0.0, 2.0), Complex_f32.new_f32(0.5, 0.0), mut out, mut scratch)?
+    let expected: [f32; 4] = [-0.5, -0.25, -0.125, -0.0625]
+    for k in 0..4u64 { assert out[k] == Complex_f32.new_f32(0.0, expected[k]) }
+    czt_spiral_f32([one, one], one, Complex_f32.new_f32(0.0, 1.0), mut out, mut scratch)?
+    assert out[0] == Complex_f32.new_f32(2.0, 0.0)
+    assert out[1] == Complex_f32.new_f32(1.0, 1.0)
+    assert out[2] == ZERO_f32
+    assert out[3] == Complex_f32.new_f32(1.0, -1.0)
+    // Scratch beyond the output prefix stays unchanged.
+    assert scratch[4] == ZERO_f32
+}
+
+test "spiral impulses at other sizes f64" {
+    let one = Complex.new(1.0, 0.0)
+    for n in [5u64, 11u64, 29u64] {
+        for index in [0u64, 1u64, n - 1] {
+            let x = [ZERO; 29]
+            x[index] = one
+            for m in [3u64, 7u64, 11u64] {
+                for radius in [0.5f64, 1.0f64, 1.25f64] {
+                    let out = [ZERO; 11]
+                    let scratch = [ZERO; 12]
+                    czt_spiral(x[0..n], Complex.new(0.0, 2.0), Complex.new(radius, 0.0), mut out[0..m], mut scratch)?
+                    let wk: f64 = 1.0
+                    for k in 0..m {
+                        let expected: f64 = 1.0
+                        for j in 0..index { expected = expected * (wk / 2.0) }
+                        let want = match index % 4 {
+                            0 => Complex.new(expected, 0.0),
+                            1 => Complex.new(0.0, -expected),
+                            2 => Complex.new(-expected, 0.0),
+                            _ => Complex.new(0.0, expected)
+                        }
+                        // Both evaluations use repeated multiplication, but group it differently.
+                        let scale: f64 = if expected > 1.0 { expected } else { 1.0 }
+                        let tolerance: f64 = 8.0 * (n * (m + 1)).to_f64() * f64.from_bits(0x3cb0000000000000u64) * scale
+                        let dr = out[k].re - want.re
+                        let di = out[k].im - want.im
+                        assert dr <= tolerance && dr >= -tolerance
+                        assert di <= tolerance && di >= -tolerance
+                        wk = wk * radius
+                    }
+                }
+            }
+        }
+    }
+}
+
+test "spiral impulses at other sizes f32" {
+    let one = Complex_f32.new_f32(1.0, 0.0)
+    for n in [5u64, 11u64, 29u64] {
+        for index in [0u64, 1u64, n - 1] {
+            let x = [ZERO_f32; 29]
+            x[index] = one
+            for m in [3u64, 7u64, 11u64] {
+                for radius in [0.5f32, 1.0f32, 1.25f32] {
+                    let out = [ZERO_f32; 11]
+                    let scratch = [ZERO_f32; 12]
+                    czt_spiral_f32(x[0..n], Complex_f32.new_f32(0.0, 2.0), Complex_f32.new_f32(radius, 0.0), mut out[0..m], mut scratch)?
+                    let wk: f32 = 1.0
+                    for k in 0..m {
+                        let expected: f32 = 1.0
+                        for j in 0..index { expected = expected * (wk / 2.0) }
+                        let want = match index % 4 {
+                            0 => Complex_f32.new_f32(expected, 0.0),
+                            1 => Complex_f32.new_f32(0.0, -expected),
+                            2 => Complex_f32.new_f32(-expected, 0.0),
+                            _ => Complex_f32.new_f32(0.0, expected)
+                        }
+                        // Both evaluations use repeated multiplication, but group it differently.
+                        let scale: f32 = if expected > 1.0 { expected } else { 1.0 }
+                        let tolerance: f32 = 8.0 * (n * (m + 1)).to_f32() * f32.from_bits(0x34000000u32) * scale
+                        let dr = out[k].re - want.re
+                        let di = out[k].im - want.im
+                        assert dr <= tolerance && dr >= -tolerance
+                        assert di <= tolerance && di >= -tolerance
+                        wk = wk * radius
+                    }
+                }
+            }
+        }
+    }
+}
+
+test "spiral unit circle at Rust edge sizes f64" {
+    let one = Complex.new(1.0, 0.0)
+    let roots = [one, Complex.new(0.0, 1.0), Complex.new(-1.0, 0.0), Complex.new(0.0, -1.0)]
+    for n in [1u64, 7u64, 23u64, 67u64] {
+        let x = [ZERO; 67]
+        for index in 0..n { x[index] = roots[index % 4] }
+        for m in [0u64, 1u64, 2u64, 19u64, 37u64] {
+            let out = [ZERO; 37]
+            let scratch = [ZERO; 38]
+            czt_spiral(x[0..n], one, roots[1], mut out[0..m], mut scratch)?
+            for k in 0..m {
+                // Complete root cycles sum to zero, except at the constant point.
+                let want = ZERO
+                if (k + 1) % 4 == 0 {
+                    want = Complex.new(n.to_f64(), 0.0)
+                } else {
+                    for remainder in 0..n % 4 {
+                        want = want.add(roots[(remainder * (k + 1)) % 4])
+                    }
+                }
+                assert out[k] == want
+            }
+        }
+    }
+}
+
+test "spiral unit circle at Rust edge sizes f32" {
+    let one = Complex_f32.new_f32(1.0, 0.0)
+    let roots = [one, Complex_f32.new_f32(0.0, 1.0), Complex_f32.new_f32(-1.0, 0.0), Complex_f32.new_f32(0.0, -1.0)]
+    for n in [1u64, 7u64, 23u64, 67u64] {
+        let x = [ZERO_f32; 67]
+        for index in 0..n { x[index] = roots[index % 4] }
+        for m in [0u64, 1u64, 2u64, 19u64, 37u64] {
+            let out = [ZERO_f32; 37]
+            let scratch = [ZERO_f32; 38]
+            czt_spiral_f32(x[0..n], one, roots[1], mut out[0..m], mut scratch)?
+            for k in 0..m {
+                // Complete root cycles sum to zero, except at the constant point.
+                let want = ZERO_f32
+                if (k + 1) % 4 == 0 {
+                    want = Complex_f32.new_f32(n.to_f32(), 0.0)
+                } else {
+                    for remainder in 0..n % 4 {
+                        want = want.add_f32(roots[(remainder * (k + 1)) % 4])
+                    }
+                }
+                assert out[k] == want
+            }
+        }
+    }
+}
