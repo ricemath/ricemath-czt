@@ -6,6 +6,8 @@ cd "$(dirname "$0")/.."
 command -v blood >/dev/null 2>&1 || { echo 'MISSING TOOL: blood (Blood 0.0.25 is required)' >&2; exit 1; }
 python3 -I tools/check_blood_rules.py --self-test
 python3 -I tools/check_blood_rules.py
+python3 -I tools/check_blood_names.py --self-test
+python3 -I tools/check_blood_names.py
 python3 -I -c 'import shutil, sys; shutil.rmtree("target/blood", ignore_errors=True)'
 mkdir -p target/blood
 cargo run --offline --locked --quiet --example blood_table > target/blood/table.tsv
@@ -49,6 +51,26 @@ case "$lint" in
 esac
 blood_run build check.main -o "$PWD/target/blood/check-main"
 target/blood/check-main target/blood/table.tsv
+
+# The example program and its output come from the page blood/README.md.
+python3 -I - <<'PY_PAGE'
+import pathlib
+import re
+import sys
+
+text = pathlib.Path("blood/README.md").read_text(encoding="utf-8")
+section = text.split("\n## Example", 1)[1].split("\n## ", 1)[0]
+code = re.search(r"```blood\n(.*?)```", section, re.S).group(1)
+shown = re.search(r"```text\n(.*?)```", section, re.S).group(1)
+pathlib.Path("target/blood/example-expected.txt").write_text(shown, encoding="utf-8")
+if code != pathlib.Path("blood/example/main.blood").read_text(encoding="utf-8"):
+    sys.exit("ERROR: the Blood example program differs from blood/README.md")
+PY_PAGE
+blood_run build example.main -o "$PWD/target/blood/example-main"
+target/blood/example-main > target/blood/example-actual.txt
+cmp target/blood/example-expected.txt target/blood/example-actual.txt \
+  || { echo 'ERROR: the Blood example output differs from blood/README.md' >&2; exit 1; }
+echo 'Blood example: same as the page'
 
 # Disposable tables must each fail with the specified line.
 python3 -I - <<'PY'

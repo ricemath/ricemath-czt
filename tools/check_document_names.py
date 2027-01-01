@@ -56,6 +56,7 @@ FOLDERS = {
     "php": "php",
     "swift": "swift",
     "vb": "vb",
+    "blood": "blood",
 }
 # Only declaration syntax supplies names, never prose, tests, or function calls.
 DECLARATIONS = {
@@ -80,6 +81,7 @@ DECLARATIONS = {
     "kotlin": ("kotlin/src/main/**/*.kt", r"\bfun (\w+)\s*\("),
     "php": ("php/src/*.php", r"\bpublic static function (\w+)"),
     "swift": ("swift/Sources/RiceMathCzt/*.swift", r"\bpublic func (\w+)"),
+    "blood": ("blood/czt/*.blood", r"^pub fn (\w+)"),
     "vb": ("vb/src/**/*.vb", r"\bPublic (?:Shared )?(?:Function|Sub) (\w+)"),
 }
 FAMILY = re.compile(
@@ -163,6 +165,7 @@ def exports() -> dict[str, set[str]]:
         out["ada"].update(re.findall(r"\bpackage (\w+) is", path.read_text(), re.IGNORECASE))
     worksheet = {re.sub(r"(?<=[a-z])(?=[A-Z])", "_", n).upper() for n in out["excel"]}
     out["excel"] |= worksheet
+    out["blood"] |= out["rust"]  # The Blood page names the Rust functions that Blood omits.
     out["vb"] |= out["csharp"]  # The VB page calls the public .NET assembly.
     out["kotlin"] |= {"CztException", "AmplitudePhase", "AmplitudePhase32"} & out["java"]
     out["cobol"] |= out["c"]  # CALL uses the C symbols directly.

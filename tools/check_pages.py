@@ -31,6 +31,7 @@ FOLDERS = {
     "php": ("php/README.md",),
     "swift": ("swift/README.md",),
     "vb": ("vb/README.md",),
+    "blood": ("blood/README.md",),
 }
 PREP = "<!-- package: in preparation -->"
 LANGUAGE_PAGES = ("kotlin/README.md", "php/README.md", "swift/README.md", "vb/README.md")
@@ -52,6 +53,12 @@ def faults(label: str, text: str) -> list[str]:
     ]
     if not label.startswith("docs/pages/") and "\n## Release notes" not in text:
         out.append(f"{label}: missing: ## Release notes")
+    if label == "blood/README.md":
+        out += [
+            f"{label}: missing: {part}"
+            for part in ("pre-alpha", "Blood 0.0.25", "\nNot in this language:")
+            if part not in text
+        ]
     if label in LANGUAGE_PAGES and PREP not in text and "## Functions" not in text:
         out.append(f"{label}: no function text and no line: {PREP}")
     return out

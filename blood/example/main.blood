@@ -1,0 +1,37 @@
+namespace example
+
+priv fn say(text: str) needs { std.sys.Stdio } fails { std.sys.IoError } {
+    std.sys.Stdio.write_out(std.bytes.of_str("$text\n"))?
+}
+
+// Run the spiral and return the error text, or an empty text when it worked.
+priv fn spiral(
+    x: [ricemath_czt.Complex], a: ricemath_czt.Complex, w: ricemath_czt.Complex,
+    mut out: [ricemath_czt.Complex], mut scratch: [ricemath_czt.Complex]
+) -> str {
+    try {
+        ricemath_czt.czt_spiral(x, a, w, mut out, mut scratch)?
+        ""
+    } catch {
+        ricemath_czt.Error.InvalidInput { name, reason } =>
+            ricemath_czt.Error.message(ricemath_czt.Error.InvalidInput { name, reason }),
+        ricemath_czt.Error.Length { name, expected, found } =>
+            ricemath_czt.Error.message(ricemath_czt.Error.Length { name, expected, found }),
+        ricemath_czt.Error.Overflow { function } =>
+            ricemath_czt.Error.message(ricemath_czt.Error.Overflow { function }),
+        ricemath_czt.Error.Write => ricemath_czt.Error.message(ricemath_czt.Error.Write)
+    }
+}
+
+pub fn main() -> u8 needs { std.sys.Stdio } fails { std.sys.IoError } {
+    let one = ricemath_czt.Complex.new(1.0, 0.0)
+    let zero = ricemath_czt.Complex.new(0.0, 0.0)
+    let x = [one, one]
+    let out = [zero; 3]
+    let scratch = [zero; 3]
+    let problem = spiral(x, one, ricemath_czt.Complex.new(0.5, 0.0), mut out, mut scratch)
+    if problem.len() > 0 { say(problem)?; return 1 }
+    for v in out { say("${v.re} ${v.im}")? }
+    say(spiral(x, zero, one, mut out, mut scratch))?
+    0
+}
