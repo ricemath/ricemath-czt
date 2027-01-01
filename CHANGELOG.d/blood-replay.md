@@ -1,0 +1,1 @@
+- Add the bit for bit Blood replay checker, the Blood gate step with restriction checks and three negative table replays.

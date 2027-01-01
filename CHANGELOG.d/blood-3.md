@@ -1,0 +1,1 @@
+- Reject cached Blood tests, malformed replay fields and incomplete tables. Check native source restrictions and the offline gate with negative tests.
