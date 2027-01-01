@@ -6,16 +6,19 @@ export type ExactInput = bigint | Ratio;
 export interface CztForms {
   frftF32(x: Values, alpha: number, m?: Count): Spectrum;
   frftF32(x: Values, alpha: number, m: Count, stdDev: StdDev): UncertainSpectrum;
+  frftUF32(x: Values, stdDev: StdDev, alpha: number, m?: Count): UncertainSpectrum;
   frftRatio(x: Values, alpha: ExactInput, m?: Count): Spectrum;
   frftI64(x: Values, alpha: bigint, m?: Count): Spectrum;
   frftInverseF32(x: Values): Spectrum;
   dtftBandF32(x: Values, start: number, step: number, m: Count, stdDev?: undefined, real?: boolean): Spectrum;
   dtftBandF32(x: Values, start: number, step: number, m: Count, stdDev: StdDev, real?: boolean): UncertainSpectrum;
+  dtftBandUF32(x: Values, stdDev: StdDev, start: number, step: number, m: Count, real?: boolean): UncertainSpectrum;
   cztDirectF32(x: Values, start: number, step: number, m: Count): Float64Array | Float32Array;
   cztDirectRatio(x: Values, start: ExactInput, step: ExactInput, m: Count): Float64Array | Float32Array;
   cztDirectI64(x: Values, start: bigint, step: bigint, m: Count): Float64Array | Float32Array;
   cztF32(x: Values, start: number, step: number, m: Count): Float64Array | Float32Array;
   cztF32(x: Values, start: number, step: number, m: Count, stdDev: StdDev): UncertainSpectrum;
+  cztUF32(x: Values, stdDev: StdDev, start: number, step: number, m: Count): UncertainSpectrum;
   cztRatio(x: Values, start: ExactInput, step: ExactInput, m: Count): Float64Array | Float32Array;
   cztI64(x: Values, start: bigint, step: bigint, m: Count): Float64Array | Float32Array;
   cztBatchF32(x: Values, n: Count, start: number, step: number, m: Count): Spectrum;
@@ -29,6 +32,8 @@ export interface CztForms {
     m: Count): Float64Array | Float32Array;
   zoomFftF32(x: Values, low: number, high: number, rate: number, includeHigh: boolean,
     m: Count, stdDev: StdDev): UncertainSpectrum;
+  zoomFftUF32(x: Values, stdDev: StdDev, low: number, high: number, rate: number,
+    includeHigh: boolean, m: Count): UncertainSpectrum;
   zoomFftRatio(x: Values, low: ExactInput, high: ExactInput, rate: ExactInput, includeHigh: boolean,
     m: Count): Float64Array | Float32Array;
   zoomFftI64(x: Values, low: bigint, high: bigint, rate: bigint, includeHigh: boolean,

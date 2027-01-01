@@ -44,16 +44,26 @@ def build() -> dict[str, str]:
                 continue
             selected = matched if suffix == "F32" else matched[:1]
             for _, params, result in selected:
-                typed = re.sub(r": number\b", ": ExactInput" if suffix == "Ratio" else ": bigint", params)
+                typed = re.sub(
+                    r": number\b", ": ExactInput" if suffix == "Ratio" else ": bigint", params
+                )
                 types.append(f"  {name}{suffix}({params if suffix == 'F32' else typed}): {result};")
             if suffix == "F32":
                 code.append(f"    {name}{suffix}: single.{name},")
+                if row["uncertain"] != "-":
+                    for _, extra, result in signatures:
+                        if _ == name + "U":
+                            types.append(f"  {name}UF32({extra}): {result};")
+                            code.append(f"    {name}UF32: single.{name}U,")
                 continue
             params = [p.strip().split(": ") for p in matched[0][1].split(",")]
             args = [p.removesuffix("?") for p, _ in params]
             convert = "ratioReal" if suffix == "Ratio" else "integerReal"
-            values = [f"{convert}({p}, '{p}')" if t == "number" else p for p, t in params]
-            code.append(f"    {name}{suffix}: ({', '.join(args)}) => wide.{name}({', '.join(values)}),")
+            values = [f"{convert}({p}, '{p}')" if t == "number" else p.removesuffix("?") for p, t in params]
+            code.append(
+                f"    {name}{suffix}: ({', '.join(args)}) => "
+                f"wide.{name}({', '.join(values)}),"
+            )
     code.extend(["  });", "}", ""])
     types.extend(["}", ""])
     return {"number-forms.js": "\n".join(code), "number-forms.d.ts": "\n".join(types)}

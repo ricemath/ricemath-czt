@@ -6,14 +6,17 @@ import { ratioReal, integerReal } from './number-inputs.js';
 export function numberForms(single, wide) {
   return /** @type {import('./number-forms.js').CztForms} */ ({
     frftF32: single.frft,
-    frftRatio: (x, alpha, m) => wide.frft(x, ratioReal(alpha, 'alpha'), m?),
-    frftI64: (x, alpha, m) => wide.frft(x, integerReal(alpha, 'alpha'), m?),
+    frftUF32: single.frftU,
+    frftRatio: (x, alpha, m) => wide.frft(x, ratioReal(alpha, 'alpha'), m),
+    frftI64: (x, alpha, m) => wide.frft(x, integerReal(alpha, 'alpha'), m),
     frftInverseF32: single.frftInverse,
     dtftBandF32: single.dtftBand,
+    dtftBandUF32: single.dtftBandU,
     cztDirectF32: single.cztDirect,
     cztDirectRatio: (x, start, step, m) => wide.cztDirect(x, ratioReal(start, 'start'), ratioReal(step, 'step'), m),
     cztDirectI64: (x, start, step, m) => wide.cztDirect(x, integerReal(start, 'start'), integerReal(step, 'step'), m),
     cztF32: single.czt,
+    cztUF32: single.cztU,
     cztRatio: (x, start, step, m) => wide.czt(x, ratioReal(start, 'start'), ratioReal(step, 'step'), m),
     cztI64: (x, start, step, m) => wide.czt(x, integerReal(start, 'start'), integerReal(step, 'step'), m),
     cztBatchF32: single.cztBatch,
@@ -23,6 +26,7 @@ export function numberForms(single, wide) {
     amplitudePhaseUF32: single.amplitudePhaseU,
     bandFrequenciesF32: single.bandFrequencies,
     zoomFftF32: single.zoomFft,
+    zoomFftUF32: single.zoomFftU,
     zoomFftRatio: (x, low, high, rate, includeHigh, m) => wide.zoomFft(x, ratioReal(low, 'low'), ratioReal(high, 'high'), ratioReal(rate, 'rate'), includeHigh, m),
     zoomFftI64: (x, low, high, rate, includeHigh, m) => wide.zoomFft(x, integerReal(low, 'low'), integerReal(high, 'high'), integerReal(rate, 'rate'), includeHigh, m),
   });
