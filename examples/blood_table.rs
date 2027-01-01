@@ -629,6 +629,15 @@ fn reduction_cases(writer: &mut impl Write) -> io::Result<()> {
         let mantissa = xorshift(&mut state) & 0x000f_ffff_ffff_ffff;
         let exponent = 0x3fe + (draw >> 53) % 0x400;
         inputs.push(((draw & 1) << 63) | (exponent << 52) | mantissa);
+    }
+    inputs.retain(|&bits| {
+        let x = f64::from_bits(bits);
+        !x.is_finite() || x.abs() > core::f64::consts::FRAC_PI_4
+    });
+    inputs.sort_unstable();
+    inputs.dedup();
+    for bits in inputs {
+        let (n, y0, y1) = rem_pio2::rem_pio2(f64::from_bits(bits));
         writeln!(
             writer,
             "rem_pio2\t{bits:016x}\t{n}:{:016x}:{:016x}",
