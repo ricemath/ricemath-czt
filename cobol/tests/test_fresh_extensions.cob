@@ -22,6 +22,24 @@
        COPY RMCZTC64 REPLACING ==:TAG:== BY ==AV64== ==:N:== BY ==1==.
        COPY RMCZTV64 REPLACING ==:TAG:== BY ==VAR64== ==:N:== BY ==32==.
        COPY RMCZTV64 REPLACING ==:TAG:== BY ==VV64== ==:N:== BY ==1==.
+       COPY RMCZTC32 REPLACING ==:TAG:== BY ==X32== ==:N:== BY ==32==.
+       COPY RMCZTC32 REPLACING ==:TAG:== BY ==SIG32== ==:N:== BY ==32==.
+       COPY RMCZTC32 REPLACING ==:TAG:== BY ==OUT32== ==:N:== BY ==32==.
+       COPY RMCZTC32 REPLACING ==:TAG:== BY ==SCR32== ==:N:== BY ==4096==.
+       COPY RMCZTC32 REPLACING ==:TAG:== BY ==AV32== ==:N:== BY ==1==.
+       COPY RMCZTV32 REPLACING ==:TAG:== BY ==VAR32== ==:N:== BY ==32==.
+       COPY RMCZTV32 REPLACING ==:TAG:== BY ==VV32== ==:N:== BY ==1==.
+       01 RX32.
+          05 RX32-V COMP-1 OCCURS 32 TIMES.
+       01 RSG32.
+          05 RSG32-V COMP-1 OCCURS 32 TIMES.
+       01 PH32.
+          05 PH32-V COMP-1 OCCURS 2 TIMES.
+       01 START32 COMP-1.
+       01 STEP32 COMP-1.
+       01 LOW32 COMP-1.
+       01 HIGH32 COMP-1.
+       01 RATE32 COMP-1.
        01 RX64.
           05 RX64-V COMP-2 OCCURS 32 TIMES.
        01 RSG64.
@@ -197,7 +215,70 @@
               MOVE WANT(J + 2) TO CB
               PERFORM NEAR
            END-PERFORM
+           PERFORM REPLAY32
            ADD 1 TO ROWS.
+       REPLAY32.
+           PERFORM VARYING I FROM 1 BY 1 UNTIL I > NX
+              MOVE X64-RE(I) TO X32-RE(I) RX32-V(I)
+              MOVE X64-IM(I) TO X32-IM(I)
+              MOVE SIG64-RE(I) TO SIG32-RE(I) RSG32-V(I)
+              MOVE SIG64-IM(I) TO SIG32-IM(I)
+           END-PERFORM
+           MOVE START64 TO START32 MOVE STEP64 TO STEP32
+           MOVE LOW64 TO LOW32 MOVE HIGH64 TO HIGH32
+           MOVE RATE64 TO RATE32
+           EVALUATE FNAME
+              WHEN "czt_u"
+                 CALL STATIC "rmcobol_czt_u_f32" USING BY REFERENCE X32 BY VALUE NXU
+                    BY REFERENCE SIG32 BY VALUE NXU BY REFERENCE START32 BY REFERENCE STEP32
+                    BY REFERENCE OUT32 BY VALUE M BY REFERENCE VAR32 BY VALUE M
+                    BY REFERENCE SCR32 BY VALUE NSCR BY REFERENCE DET
+                    RETURNING ST
+              WHEN "frft_u"
+                 CALL STATIC "rmcobol_frft_u_f32" USING BY REFERENCE X32 BY VALUE NXU
+                    BY REFERENCE SIG32 BY VALUE NXU BY REFERENCE STEP32
+                    BY REFERENCE OUT32 BY VALUE M BY REFERENCE VAR32 BY VALUE M
+                    BY REFERENCE SCR32 BY VALUE NSCR BY REFERENCE DET
+                    RETURNING ST
+              WHEN "dtft_band_u"
+                 CALL STATIC "rmcobol_dtft_band_u_f32" USING BY REFERENCE X32 BY VALUE NXU
+                    BY REFERENCE SIG32 BY VALUE NXU BY REFERENCE START32 BY REFERENCE STEP32
+                    BY REFERENCE OUT32 BY VALUE M BY REFERENCE VAR32 BY VALUE M
+                    BY REFERENCE SCR32 BY VALUE NSCR BY REFERENCE DET
+                    RETURNING ST
+              WHEN "dtft_band_real_u"
+                 CALL STATIC "rmcobol_dtft_band_real_u_f32" USING BY REFERENCE RX32 BY VALUE NXU
+                    BY REFERENCE RSG32 BY VALUE NXU BY REFERENCE START32 BY REFERENCE STEP32
+                    BY REFERENCE OUT32 BY VALUE M BY REFERENCE VAR32 BY VALUE M
+                    BY REFERENCE SCR32 BY VALUE NSCR BY REFERENCE DET
+                    RETURNING ST
+              WHEN "zoom_fft_u"
+                 CALL STATIC "rmcobol_zoom_fft_u_f32" USING BY REFERENCE RX32 BY VALUE NXU
+                    BY REFERENCE RSG32 BY VALUE NXU BY REFERENCE LOW32 BY REFERENCE HIGH32
+                    BY REFERENCE RATE32 BY VALUE INCL BY REFERENCE OUT32 BY VALUE M
+                    BY REFERENCE VAR32 BY VALUE M BY REFERENCE SCR32
+                    BY VALUE NSCR BY REFERENCE DET RETURNING ST
+           END-EVALUATE
+           PERFORM CHECK-STATUS
+           COMPUTE BOUND = MAXSC * 32 * (NX + 1) * (M + 1) * (2 ** -23)
+           PERFORM VARYING I FROM 1 BY 1 UNTIL I > M
+              MOVE OUT32-RE(I) TO GOT
+              MOVE WANT(2 * I - 1) TO CB
+              PERFORM NEAR
+              MOVE OUT32-IM(I) TO GOT
+              MOVE WANT(2 * I) TO CB
+              PERFORM NEAR
+              COMPUTE J = 2 * M + 3 * I - 2
+              MOVE VAR32-RE(I) TO GOT
+              MOVE WANT(J) TO CB
+              PERFORM NEAR
+              MOVE VAR32-IM(I) TO GOT
+              MOVE WANT(J + 1) TO CB
+              PERFORM NEAR
+              MOVE VAR32-COV(I) TO GOT
+              MOVE WANT(J + 2) TO CB
+              PERFORM NEAR
+           END-PERFORM.
        PHASE-ROW.
            COMPUTE AV64-RE(1) = FUNCTION NUMVAL-F(AG1)
            COMPUTE AV64-IM(1) = FUNCTION NUMVAL-F(AG2)
@@ -214,6 +295,20 @@
            PERFORM NEAR
            MOVE PH64-V(2) TO GOT
            MOVE WANT(2) TO CB
+           PERFORM NEAR
+           MOVE AV64-RE(1) TO AV32-RE(1)
+           MOVE AV64-IM(1) TO AV32-IM(1)
+           MOVE VV64-RE(1) TO VV32-RE(1)
+           MOVE VV64-IM(1) TO VV32-IM(1)
+           MOVE VV64-COV(1) TO VV32-COV(1)
+           CALL STATIC "rmcobol_amplitude_phase_u_f32" USING BY REFERENCE AV32
+              BY REFERENCE VV32 BY REFERENCE PH32 BY REFERENCE PH32-V(2)
+              BY REFERENCE DET RETURNING ST
+           PERFORM CHECK-STATUS
+           COMPUTE BOUND = 64 * (2 ** -23)
+           MOVE PH32-V(1) TO GOT MOVE WANT(1) TO CB
+           PERFORM NEAR
+           MOVE PH32-V(2) TO GOT MOVE WANT(2) TO CB
            PERFORM NEAR
            ADD 1 TO PHASES.
        PARSE-LIST.
