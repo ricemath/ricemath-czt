@@ -11,6 +11,10 @@ fn rust_table_encoding() {
     for line in text.lines() {
         let fields: Vec<_> = line.split('\t').collect();
         let name = fields[0];
+        if name == "czt_scratch_len" {
+            assert_eq!(fields.len(), 4);
+            continue;
+        }
         if name == "Error" {
             assert_eq!(fields.len(), 3);
             continue;
@@ -18,6 +22,11 @@ fn rust_table_encoding() {
         let single_result = matches!(name, "k_cosf" | "k_sinf");
         let last = fields.len() - 1;
         for (index, field) in fields.iter().enumerate().skip(1) {
+            if ((name == "czt" || name == "czt_f32") && (index == 4 || index == 5))
+                || (name.starts_with("czt_batch") && (index == 2 || index == 5 || index == 6)) {
+                field.parse::<usize>().unwrap();
+                continue;
+            }
             if name.starts_with("czt_spiral") && (index == 4 || index == 5) {
                 field.parse::<usize>().unwrap();
                 continue;

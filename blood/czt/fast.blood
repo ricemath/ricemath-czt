@@ -256,3 +256,85 @@ pub fn czt_batch_f32(x: [Complex_f32], n: u64, start: f32, step: f32, mut out: [
         }
     }
 }
+
+// Input occupies the first n scratch items. Offset indexing keeps one writer.
+priv fn czt_prepared(n: u64, start: f64, step: f64, mut out: [Complex], mut scratch: [Complex]) fails { Error } {
+    for i in 0..n {
+        if !is_finite(scratch[i].re) || !is_finite(scratch[i].im) { fail Error.InvalidInput { name: "x", reason: "must be finite" } }
+    }
+    for pair in [("start", start), ("step", step)] {
+        if !(pair.1 >= -1.0 && pair.1 <= 1.0) { fail Error.InvalidInput { name: pair.0.clone(), reason: "must be from -1 to 1 cycles for each sample" } }
+    }
+    let m = out.len()
+    let .Some(work) = czt_scratch_len(n, m) else { fail Error.Overflow { function: "czt" } }
+    let len = work / 2
+    let end = n + work
+    let kernel = n + len
+    let s = fixed(start)
+    let t = fixed(step)
+    for i in n..end { scratch[i] = ZERO }
+    for i in 0..n {
+        let phase = wide_add(product(i, wide_shl(s, 1)), square(i, t))
+        scratch[n + i] = scratch[i].mul(cis(wide_sub(Wide {}, phase)))
+    }
+    for j in 0..m { scratch[kernel + j] = cis(square(j, t)) }
+    for i in 0..(n - 1) { scratch[end - 1 - i] = cis(square(i + 1, t)) }
+    fft(mut scratch[n..kernel], true)
+    fft(mut scratch[kernel..end], true)
+    for i in 0..len { scratch[n + i] = scratch[n + i].mul(scratch[kernel + i]) }
+    fft(mut scratch[n..kernel], false)
+    let inverse: f64 = 1.0
+    let count = len
+    loop {
+        if count <= 1 { break }
+        inverse = inverse * 0.5
+        count = count / 2
+    }
+    for k in 0..m {
+        let value = scratch[n + k].mul(cis(wide_sub(Wide {}, square(k, t))))
+        scratch[n + k] = Complex.new(value.re * inverse, value.im * inverse)
+    }
+    for k in 0..m { if !is_finite(scratch[n + k].re) || !is_finite(scratch[n + k].im) { fail Error.Overflow { function: "czt" } } }
+    for k in 0..m { out[k] = scratch[n + k] }
+}
+
+// Input occupies the first n scratch items. Offset indexing keeps one writer.
+priv fn czt_prepared_f32(n: u64, start: f32, step: f32, mut out: [Complex_f32], mut scratch: [Complex_f32]) fails { Error } {
+    for i in 0..n {
+        if !is_finite_f32(scratch[i].re) || !is_finite_f32(scratch[i].im) { fail Error.InvalidInput { name: "x", reason: "must be finite" } }
+    }
+    for pair in [("start", start), ("step", step)] {
+        if !(pair.1 >= -1.0 && pair.1 <= 1.0) { fail Error.InvalidInput { name: pair.0.clone(), reason: "must be from -1 to 1 cycles for each sample" } }
+    }
+    let m = out.len()
+    let .Some(work) = czt_scratch_len(n, m) else { fail Error.Overflow { function: "czt" } }
+    let len = work / 2
+    let end = n + work
+    let kernel = n + len
+    let s = fixed(start.to_f64())
+    let t = fixed(step.to_f64())
+    for i in n..end { scratch[i] = ZERO_f32 }
+    for i in 0..n {
+        let phase = wide_add(product(i, wide_shl(s, 1)), square(i, t))
+        scratch[n + i] = scratch[i].mul_f32(cis_f32(wide_sub(Wide {}, phase)))
+    }
+    for j in 0..m { scratch[kernel + j] = cis_f32(square(j, t)) }
+    for i in 0..(n - 1) { scratch[end - 1 - i] = cis_f32(square(i + 1, t)) }
+    fft_f32(mut scratch[n..kernel], true)
+    fft_f32(mut scratch[kernel..end], true)
+    for i in 0..len { scratch[n + i] = scratch[n + i].mul_f32(scratch[kernel + i]) }
+    fft_f32(mut scratch[n..kernel], false)
+    let inverse: f32 = 1.0
+    let count = len
+    loop {
+        if count <= 1 { break }
+        inverse = inverse * 0.5
+        count = count / 2
+    }
+    for k in 0..m {
+        let value = scratch[n + k].mul_f32(cis_f32(wide_sub(Wide {}, square(k, t))))
+        scratch[n + k] = Complex_f32.new_f32(value.re * inverse, value.im * inverse)
+    }
+    for k in 0..m { if !is_finite_f32(scratch[n + k].re) || !is_finite_f32(scratch[n + k].im) { fail Error.Overflow { function: "czt" } } }
+    for k in 0..m { out[k] = scratch[n + k] }
+}

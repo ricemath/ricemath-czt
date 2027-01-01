@@ -30,7 +30,7 @@ pub fn dtft_band(x: [Complex], start: f64, step: f64, mut out: [Complex], mut sc
     let total = x.len() + work
     if scratch.len() < total { fail Error.Length { name: "scratch", expected: total, found: scratch.len() } }
     for i in 0..x.len() { scratch[i] = x[i] }
-    czt(scratch[0..x.len()], start, step, mut out, mut scratch[x.len()..scratch.len()])?
+    czt_prepared(x.len(), start, step, mut out, mut scratch)?
 }
 
 /// Real-sample form of dtft_band. Conversion preserves input component bits.
@@ -47,7 +47,7 @@ pub fn dtft_band_real(x: [f64], start: f64, step: f64, mut out: [Complex], mut s
     let total = x.len() + work
     if scratch.len() < total { fail Error.Length { name: "scratch", expected: total, found: scratch.len() } }
     for i in 0..x.len() { scratch[i] = Complex.new(x[i], 0.0) }
-    czt(scratch[0..x.len()], start, step, mut out, mut scratch[x.len()..scratch.len()])?
+    czt_prepared(x.len(), start, step, mut out, mut scratch)?
 }
 /// Fractional Fourier sum. Alpha is checked before CZT input checks.
 /// Errors: alpha outside [-1,1], then CZT errors. See band_tests.blood.
@@ -79,7 +79,7 @@ pub fn dtft_band_f32(x: [Complex_f32], start: f32, step: f32, mut out: [Complex_
     let total = x.len() + work
     if scratch.len() < total { fail Error.Length { name: "scratch", expected: total, found: scratch.len() } }
     for i in 0..x.len() { scratch[i] = x[i] }
-    czt_f32(scratch[0..x.len()], start, step, mut out, mut scratch[x.len()..scratch.len()])?
+    czt_prepared_f32(x.len(), start, step, mut out, mut scratch)?
 }
 
 /// Real-sample form of dtft_band. Conversion preserves input component bits.
@@ -96,5 +96,5 @@ pub fn dtft_band_real_f32(x: [f32], start: f32, step: f32, mut out: [Complex_f32
     let total = x.len() + work
     if scratch.len() < total { fail Error.Length { name: "scratch", expected: total, found: scratch.len() } }
     for i in 0..x.len() { scratch[i] = Complex_f32.new_f32(x[i], 0.0) }
-    czt_f32(scratch[0..x.len()], start, step, mut out, mut scratch[x.len()..scratch.len()])?
+    czt_prepared_f32(x.len(), start, step, mut out, mut scratch)?
 }

@@ -25,6 +25,8 @@ mod rem_pio2_large;
 mod rem_pio2f;
 #[path = "blood_table/sincos.rs"]
 mod sincos;
+#[path = "blood_table/fast.rs"]
+mod fast;
 
 use ricemath_czt::{Complex, Error, Float, czt_direct, czt_spiral};
 use std::io::{self, Write};
@@ -814,6 +816,7 @@ fn round_cases(writer: &mut impl Write) -> io::Result<()> {
 fn table(writer: &mut impl Write) -> io::Result<()> {
     direct_cases::<f64>(writer)?;
     direct_cases::<f32>(writer)?;
+    fast::cases(writer)?;
     round_cases(writer)?;
     kernel_cases(writer)?;
     sincos::cases(writer)?;
