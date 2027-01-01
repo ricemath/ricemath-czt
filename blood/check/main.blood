@@ -59,9 +59,10 @@ priv fn read_pair_f32(text: str) -> ricemath_czt.Complex_f32 fails { std.Malform
 }
 
 priv fn read_list(text: str) -> Vec<ricemath_czt.Complex> fails { std.Malformed } {
+    let out: Vec<ricemath_czt.Complex> = Vec.new()
+    if text.len() == 0 { return out }
     let parts = text.split(",")
     if parts.len() % 2 != 0 { fail std.Malformed { at: 0 } }
-    let out: Vec<ricemath_czt.Complex> = Vec.new()
     let i: u64 = 0
     loop {
         if i >= parts.len() { break }
@@ -72,9 +73,10 @@ priv fn read_list(text: str) -> Vec<ricemath_czt.Complex> fails { std.Malformed 
 }
 
 priv fn read_list_f32(text: str) -> Vec<ricemath_czt.Complex_f32> fails { std.Malformed } {
+    let out: Vec<ricemath_czt.Complex_f32> = Vec.new()
+    if text.len() == 0 { return out }
     let parts = text.split(",")
     if parts.len() % 2 != 0 { fail std.Malformed { at: 0 } }
-    let out: Vec<ricemath_czt.Complex_f32> = Vec.new()
     let i: u64 = 0
     loop {
         if i >= parts.len() { break }
