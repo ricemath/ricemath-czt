@@ -61,5 +61,5 @@ NATIVE='-lkernel32 -ladvapi32 -lntdll -luserenv -lws2_32 -lbcrypt'
 FLAGS='-std=c11 -O2 -Wall -Wextra -Wpedantic -Wconversion -Wsign-conversion -Wshadow -Wstrict-prototypes -Wmissing-prototypes -Wcast-qual -Wcast-align -Wformat=2 -Wundef -Wnull-dereference -Wdouble-promotion -Wvla -Werror -Icapi/include -Iexcel-xll/src'
 x86_64-w64-mingw32-gcc $FLAGS -shared -static-libgcc excel-xll/src/xll.c "$XLL_LIB" $NATIVE -o target/xll/ricemath_czt.xll
 x86_64-w64-mingw32-gcc $FLAGS -static-libgcc excel-xll/tests/harness.c "$XLL_LIB" $NATIVE -o target/xll/harness.exe
-WINEPREFIX=/run/user/1000/wine WINEDEBUG=-all wine target/xll/harness.exe target/xll/ricemath_czt.xll`, /harness: [0-9]+ rows registered, 0 failures/);
+WINEPREFIX="\${WINEPREFIX:-$PWD/target/xll/wine}" WINEDEBUG=-all wine target/xll/harness.exe target/xll/ricemath_czt.xll`, /harness: [0-9]+ rows registered, 0 failures/);
 });

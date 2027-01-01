@@ -569,10 +569,10 @@ static size_t fresh_split(char *text, char separator, char **fields, size_t capa
     return count;
 }
 
-static size_t fresh_numbers(char *text, double *out)
+static size_t fresh_numbers(const char *text, double *out)
 {
     size_t count = 0U;
-    char *at = text;
+    const char *at = text;
     while (*at != '\0' && count < FRESH_ITEMS) {
         char *end = NULL;
         out[count++] = strtod(at, &end);
@@ -668,8 +668,8 @@ static void fresh_row(HMODULE xll, char **row, size_t *counts)
     }
     count = fresh_numbers(row[2], g_fresh_want);
     if (kind == 5U) {
-        double value[2] = {strtod(args[0], NULL), strtod(args[1], NULL)};
-        double variance[3] = {strtod(args[2], NULL), strtod(args[3], NULL), strtod(args[4], NULL)};
+        const double value[2] = {strtod(args[0], NULL), strtod(args[1], NULL)};
+        const double variance[3] = {strtod(args[2], NULL), strtod(args[3], NULL), strtod(args[4], NULL)};
         udf_two fn = NULL;
         FARPROC address = need_proc(xll, "xll_amplitude_phase_u");
         if (address == NULL) {
