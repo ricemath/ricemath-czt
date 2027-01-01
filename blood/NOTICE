@@ -14,4 +14,3 @@ origin: FreeBSD /usr/src/lib/msun/src/k_cos.c
 
 The float kernels retain the SunPro notice and the conversion credits in each file.
 The hypot source is covered by the libm MIT licence in ../NOTICE.
-
