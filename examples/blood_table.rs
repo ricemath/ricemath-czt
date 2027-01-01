@@ -16,6 +16,14 @@ mod k_cosf;
 mod k_sin;
 #[path = "blood_kernels/k_sinf.rs"]
 mod k_sinf;
+#[path = "blood_table/reduction.rs"]
+mod reduction;
+#[path = "blood_kernels/rem_pio2.rs"]
+mod rem_pio2;
+#[path = "blood_kernels/rem_pio2_large.rs"]
+mod rem_pio2_large;
+#[path = "blood_kernels/rem_pio2f.rs"]
+mod rem_pio2f;
 
 use ricemath_czt::{Complex, Error, Float, czt_spiral};
 use std::io::{self, Write};
@@ -405,6 +413,7 @@ fn precision<T: Bits>(writer: &mut impl Write) -> io::Result<()> {
 
 fn table(writer: &mut impl Write) -> io::Result<()> {
     kernel_cases(writer)?;
+    reduction::reduction_cases(writer)?;
     precision::<f64>(writer)?;
     precision::<f32>(writer)?;
     for error in [

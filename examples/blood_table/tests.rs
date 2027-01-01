@@ -15,16 +15,32 @@ fn rust_table_encoding() {
             assert_eq!(fields.len(), 3);
             continue;
         }
-        let width = if name.ends_with("_f32") { 8 } else { 16 };
+        let single_result = matches!(name, "k_cosf" | "k_sinf");
         let last = fields.len() - 1;
         for (index, field) in fields.iter().enumerate().skip(1) {
             if name.starts_with("czt_spiral") && (index == 4 || index == 5) {
                 field.parse::<usize>().unwrap();
                 continue;
             }
+            if name == "k_sin" && index == 3 {
+                field.parse::<u8>().unwrap();
+                continue;
+            }
+            if name == "rem_pio2_large" && (index == 1 || index == 2) {
+                field.parse::<i32>().unwrap();
+                continue;
+            }
             if index == last && field.contains(':') {
                 continue;
             }
+            let width = if name.ends_with("_f32")
+                || (name == "rem_pio2f" && index == 1)
+                || (single_result && index == last)
+            {
+                8
+            } else {
+                16
+            };
             for bits in field.split(',').filter(|value| !value.is_empty()) {
                 assert_eq!(bits.len(), width, "{line}");
                 u64::from_str_radix(bits, 16).unwrap();

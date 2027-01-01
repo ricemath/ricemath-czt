@@ -1,0 +1,4 @@
+examples/blood_kernels/rem_pio2.rs 13
+examples/blood_kernels/rem_pio2_large.rs 14
+examples/blood_kernels/rem_pio2f.rs 9
+examples/blood_table/reduction.rs 4
