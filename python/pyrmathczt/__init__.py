@@ -8,7 +8,8 @@ from pathlib import Path
 from typing import TYPE_CHECKING, Any, Final, NoReturn
 
 from ._forms import register as _register
-from ._number_types import Ratio, Real, is_float32
+from ._number_types import Ratio, Real
+from ._number_types import is_float32 as _is_float32
 
 if TYPE_CHECKING:
     from collections.abc import Iterable
@@ -132,7 +133,7 @@ def _precision(precision: int | str) -> tuple[Any, Any, str]:
 
 
 def _real(value: Any, name: str) -> float:
-    if isinstance(value, bool) or not (isinstance(value, (int, float)) or is_float32(value)):
+    if isinstance(value, bool) or not (isinstance(value, (int, float)) or _is_float32(value)):
         _bad(name, "must be a real number")
     converted = float(value)
     if isinstance(value, int) and converted != value:
@@ -158,7 +159,7 @@ def _count(value: int, name: str) -> int:
 
 def _as_complex(value: Any, name: str) -> complex:
     if isinstance(value, bool) or not (
-        isinstance(value, (int, float, complex)) or is_float32(value)
+        isinstance(value, (int, float, complex)) or _is_float32(value)
     ):
         _bad(name, "must contain numbers")
     if isinstance(value, int):
@@ -344,13 +345,13 @@ def _sigma_args(c_type: Any, f_type: Any, std_dev: Any, *, real: bool) -> list[A
     One value is for all samples. A complex value holds the deviation of the real part
     and of the imaginary part.
     """
-    if isinstance(std_dev, (int, float, complex)) or is_float32(std_dev):
+    if isinstance(std_dev, (int, float, complex)) or _is_float32(std_dev):
         items = [std_dev]
     else:
         items = list(std_dev)
     for item in items:
         if isinstance(item, bool) or not (
-            isinstance(item, (int, float, complex)) or is_float32(item)
+            isinstance(item, (int, float, complex)) or _is_float32(item)
         ):
             _bad("std_dev", "must contain numbers")
         if real and isinstance(item, complex):
@@ -450,7 +451,7 @@ def czt_batch(x: Iterable[complex], n: int, start: Real, step: Real, m: int, *,
 
 
 def _is_real(x: list[Any]) -> bool:
-    return all((isinstance(v, (int, float)) or is_float32(v))
+    return all((isinstance(v, (int, float)) or _is_float32(v))
                and not isinstance(v, bool) for v in x)
 
 
