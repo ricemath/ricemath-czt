@@ -71,7 +71,7 @@ Actual output (exit 1):
 error: 1 definition(s) refused
 ```
 
-Workaround: omit `zoom_fft_u` and `zoom_fft_u_f32`. The other uncertainty
+Workaround: omit the two zoom uncertainty forms. The other uncertainty
 functions use separate output parameters and remain available.
 Investigation: a tuple of fixed arrays is refused as a type mismatch. Slice
 views have the right type but are read-only. Destructuring the tuple in the
