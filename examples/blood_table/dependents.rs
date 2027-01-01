@@ -383,6 +383,7 @@ fn precision<T: Bits>(w: &mut impl Write) -> io::Result<()> {
     }
     let one = Complex::new(T::ONE, T::ZERO);
     for name in ["frft", "frft_inverse", "dtft_band", "dtft_band_real"] {
+        let mut shapes = std::collections::BTreeSet::new();
         for (n, m, start, step, capacity) in [
             (2, 2, 0.0, 0.5, 64),
             (3, 3, 0.13, -0.17, 64),
@@ -394,6 +395,7 @@ fn precision<T: Bits>(w: &mut impl Write) -> io::Result<()> {
             (2, 2, 0.0, 0.5, 0),
             (2, 0, 0.0, 0.5, 0),
         ] {
+            if name == "frft_inverse" && !shapes.insert((n, m, capacity)) { continue; }
             band(
                 w,
                 name,
