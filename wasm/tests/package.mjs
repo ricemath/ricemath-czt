@@ -293,3 +293,18 @@ for (const filename of ['LICENSE-MIT', 'LICENSE-APACHE', 'NOTICE']) {
     await readFile(new URL(`../../${filename}`, import.meta.url), 'utf8'));
 }
 console.log('WASM npm dry pack lists ricemath_czt.wasm PASS');
+
+// Given independent 50-digit rows, when both phase calls run, then both uncertainties agree.
+const phaseRows = (await readFile(new URL('tests/sverif/generated/fresh_points.tsv', root), 'utf8'))
+  .split('\n').map(line => line.split('\t')).filter(row => row[0] === 'amplitude_phase_u');
+assert.equal(phaseRows.length, 20);
+for (const precision of [32, 64]) {
+  const phaseApi = await createCzt(bytes, precision);
+  for (const row of phaseRows) {
+    const a = row[1].split(';').map(Number);
+    const want = row[2].split(',').map(Number);
+    near(phaseApi.amplitudePhaseU(a.slice(0, 2), a.slice(2)), want,
+      64 * (precision === 32 ? 2 ** -23 : Number.EPSILON));
+  }
+}
+console.log('WASM independent phase references PASS');

@@ -99,3 +99,5 @@ foreach (headerFunctions() as $name) {
     }
 }
 echo "replay: {$rows} rows agree\n";
+
+require __DIR__ . '/fresh_extensions.php';

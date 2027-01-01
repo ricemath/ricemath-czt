@@ -26,7 +26,7 @@ No new external input is required to record this recheck verdict.
 | D6.10 | repaired: `tools/check_document_names.py` reads the document inventory and resolves API names against each language. JavaScript names include exported classes, interfaces and type aliases. It checks machine forms and states exclusions with reasons. The 22-page pattern check stays. | `mw-test --full tests/binding_documentation.mjs`: all six checks pass, including the document audit and Rust test `documents_use_existing_names_and_no_machine_references`. The controls accept declared `CztError` and reject absent or removed names. |
 | D6.12 | repaired: all C page blocks run in `tools/check_c_page.py`; all Python blocks run in `python/tests/test_czt.py`; all JavaScript blocks run in `wasm/tests/package.mjs`. These are normal gate entry points. Go example tests stay. | `mw-test --full tests/binding_documentation.mjs`: all six checks pass. Real browser HTTP, MIME, CORS and engine checks remain open. Controlled Node fetch does not close them. |
 | D7.3 | Repaired in part. Checked transform budgets now follow fixture rules. Other retained budgets still lack proof. See the D7.3 evidence below. | Complete the order checks or operation-count derivations for every retained budget. |
-| D7.10 | Repaired for Fortran, COBOL, Java, C#, R, Perl and Ada variance and phase references. C, Python, pure Go and cgo retain their prior evidence. Other boundaries remain open. | `mw-test tools/sverif/extension_references.mjs` checks each repaired boundary and fixture byte replay. The remaining boundaries below still need independent evidence. |
+| D7.10 | repaired: independent variance and phase references now cover Excel, XLL, MATLAB/MEX through Octave, Kotlin, PHP, Swift and VB, plus both wasm phase precisions. Prior boundary evidence stays. | `mw-test tools/sverif/extension_references_2.mjs`: 9 checks pass, including both fixture byte replays. See the D7.10 evidence and host limits below. |
 
 D7.3 evidence for the budget-order repair:
 
@@ -86,10 +86,34 @@ are separate from this mathematical evidence. No library result changed.
 No existing tolerance was widened. This repair does not prove the retained
 budgets in D7.3. The full gate remains a merge check.
 
-D7.10 retains these named boundaries: Excel and XLL extensions;
-MATLAB/MEX, Kotlin, PHP, Swift and VB extensions; and wasm extension phase
-calls beyond its existing fixture and variance-sum checks. Their four
-fixture transforms do not independently establish these extensions.
+D7.10 repair for the second group: Excel, XLL, MATLAB/MEX, Kotlin, PHP,
+Swift and VB now read independent mpmath references for all five variance
+transforms and amplitude/phase uncertainty. Kotlin, PHP, Swift, VB and the
+MEX gateway test f64 and f32. Excel and XLL expose doubles. Each reads 20
+rows per extension. The wasm package reads all 20 amplitude/phase rows in
+both precisions, in addition to its existing fixture and variance-sum checks.
+
+`mw-test tools/sverif/extension_references_2.mjs` passed all 9 checks with
+no skipped tests in 99 seconds. Each check took less than one minute.
+The C and wasm artifacts were built offline first. XLL ran under Wine with
+a prepared prefix supplied in `WINEPREFIX`. A new local prefix timed out
+during startup; that attempt did not provide evidence. The prepared-prefix
+run passed all 120 independent XLL rows and the existing harness checks.
+Swift passed its XCTest suite, including the new reference test. Octave ran
+the compiled MEX gateway. MATLAB itself was not available; this evidence
+covers the shared gateway and wrappers under Octave, not a separate MATLAB
+runtime. Node ran the Excel custom functions over wasm. A live Office host
+was not part of this check.
+
+The general rows come from `tools/sverif/fresh_points.py`. Excel accepts one
+scalar uncertainty. Its rows come from `tools/sverif/scalar_extensions.py`,
+which uses the same 50-digit defining sums with equal component uncertainties.
+Its output is `tests/sverif/generated/scalar_extensions.tsv`. Both tools
+have a byte-for-byte `--check` replay, and both passed in the focused driver.
+The general fixture bytes did not change in this repair. The prior seven
+language references remain intact. Same-library checks remain boundary
+properties. No library result or existing tolerance changed. This evidence
+does not close D7.3 or replace the full gate required at merge.
 
 D5.20 is closed for shared invalid inputs on C, Python, pure Go, cgo and wasm
 in f32 and f64. Python and wasm own scratch, so no short-scratch public call

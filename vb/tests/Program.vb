@@ -22,6 +22,7 @@ Module Program
         tests.Add(New KeyValuePair(Of String, Action)("standard deviation", AddressOf StandardDeviation))
         tests.Add(New KeyValuePair(Of String, Action)("rejected input", AddressOf RejectedInput))
         tests.Add(New KeyValuePair(Of String, Action)("replay", AddressOf Replay))
+        tests.Add(New KeyValuePair(Of String, Action)("independent extensions", AddressOf FreshExtensions))
         tests.Add(New KeyValuePair(Of String, Action)("page names", AddressOf PageNames))
         Dim failed As Integer = 0
         For Each t As KeyValuePair(Of String, Action) In tests
@@ -215,6 +216,85 @@ Module Program
     End Sub
 
     ' Given the table of vb/README.md, then each function name of it is a method of Spectrum.
+    ' Given independent mpmath rows, when both precisions run, then all numeric fields agree.
+    Private Sub FreshExtensions()
+        For Each small As Boolean In New Boolean() {False, True}
+            Dim counts As New Dictionary(Of String, Integer)()
+            Dim epsilon As Double = Math.Pow(2, If(small, -23, -52))
+            For Each line As String In File.ReadAllLines(Path.Combine(root, "tests/sverif/generated/fresh_points.tsv")).Skip(2)
+                Dim row As String() = line.Split(ControlChars.Tab)
+                Dim name As String = row(0)
+                If Not name.EndsWith("_u", StringComparison.Ordinal) Then Continue For
+                Dim a As String() = row(1).Split(";"c)
+                Dim want As Double() = Numbers(row(2))
+                Dim got As Double()
+                Dim bound As Double
+                If name = "amplitude_phase_u" Then
+                    Dim p As Double() = a.Select(Function(t) Double.Parse(t, CultureInfo.InvariantCulture)).ToArray()
+                    If small Then
+                        Dim r As AmplitudePhase32 = Spectrum.AmplitudePhaseU(New Complex32(CSng(p(0)), CSng(p(1))), New Variance32(CSng(p(2)), CSng(p(3)), CSng(p(4))))
+                        got = New Double() {r.Amplitude, r.Phase}
+                    Else
+                        Dim r As AmplitudePhase64 = Spectrum.AmplitudePhaseU(New Complex64(p(0), p(1)), New Variance64(p(2), p(3), p(4)))
+                        got = New Double() {r.Amplitude, r.Phase}
+                    End If
+                    bound = 64 * epsilon
+                Else
+                    Dim start As Double = Double.Parse(a(0), CultureInfo.InvariantCulture)
+                    Dim stepSize As Double = Double.Parse(a(1), CultureInfo.InvariantCulture)
+                    Dim m As Integer = Integer.Parse(a(2), CultureInfo.InvariantCulture)
+                    Dim x As Double() = Numbers(a(3))
+                    Dim sd As Double() = Numbers(a(4))
+                    Dim realX As Double() = Enumerable.Range(0, x.Length \ 2).Select(Function(i) x(2 * i)).ToArray()
+                    Dim realSd As Double() = Enumerable.Range(0, sd.Length \ 2).Select(Function(i) sd(2 * i)).ToArray()
+                    If small Then
+                        Dim u As Uncertain32
+                        Select Case name
+                            Case "czt_u"
+                                u = Spectrum.CztU(Pairs32(x), Pairs32(sd), CSng(start), CSng(stepSize), m)
+                            Case "frft_u"
+                                u = Spectrum.FrftU(Pairs32(x), Pairs32(sd), CSng(stepSize))
+                            Case "dtft_band_u"
+                                u = Spectrum.DtftBandU(Pairs32(x), Pairs32(sd), CSng(start), CSng(stepSize), m)
+                            Case "dtft_band_real_u"
+                                u = Spectrum.DtftBandRealU(Narrow(realX), Narrow(realSd), CSng(start), CSng(stepSize), m)
+                            Case "zoom_fft_u"
+                                u = Spectrum.ZoomFftU(Narrow(realX), Narrow(realSd), CSng(start), CSng(start + m * stepSize), 1.0F, False, m)
+                            Case Else
+                                Throw New InvalidOperationException(name)
+                        End Select
+                        got = Flat(u.Values).Concat(u.Variances.SelectMany(Function(v) New Double() {v.Re, v.Im, v.Cov})).ToArray()
+                    Else
+                        Dim u As Uncertain64
+                        Select Case name
+                            Case "czt_u"
+                                u = Spectrum.CztU(Pairs(x), Pairs(sd), start, stepSize, m)
+                            Case "frft_u"
+                                u = Spectrum.FrftU(Pairs(x), Pairs(sd), stepSize)
+                            Case "dtft_band_u"
+                                u = Spectrum.DtftBandU(Pairs(x), Pairs(sd), start, stepSize, m)
+                            Case "dtft_band_real_u"
+                                u = Spectrum.DtftBandRealU(realX, realSd, start, stepSize, m)
+                            Case "zoom_fft_u"
+                                u = Spectrum.ZoomFftU(realX, realSd, start, start + m * stepSize, 1.0, False, m)
+                            Case Else
+                                Throw New InvalidOperationException(name)
+                        End Select
+                        got = Flat(u.Values).Concat(u.Variances.SelectMany(Function(v) New Double() {v.Re, v.Im, v.Cov})).ToArray()
+                    End If
+                    bound = Math.Max(1, Double.Parse(row(4), CultureInfo.InvariantCulture)) * 32 * (x.Length \ 2 + 1) * (m + 1) * epsilon
+                End If
+                Check(got.Length = want.Length, "size of " & name)
+                For i As Integer = 0 To want.Length - 1
+                    Check(Math.Abs(got(i) - want(i)) <= bound, "mpmath " & name & " field " & i.ToString(CultureInfo.InvariantCulture))
+                Next
+                If Not counts.ContainsKey(name) Then counts(name) = 0
+                counts(name) += 1
+            Next
+            Check(counts.Count = 6 AndAlso counts.Values.All(Function(n) n = 20), "all extension rows")
+        Next
+    End Sub
+
     Private Sub PageNames()
         Dim page As String = File.ReadAllText(Path.Combine(root, "vb", "README.md"))
         Dim names As List(Of String) = Regex.Matches(page, "^\| `(\w+)\(", RegexOptions.Multiline).Select(Function(m) m.Groups(1).Value).ToList()
