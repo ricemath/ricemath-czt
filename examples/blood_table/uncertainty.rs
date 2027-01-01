@@ -52,7 +52,7 @@ fn transform<T: Bits>(w: &mut impl Write, name: &str, c: &Case<T>) -> io::Result
         ),
     }
     .map_or_else(variant, |()| {
-        format!("{};{}", list(&out), variances(&variance))
+        format!("{},{}", list(&out), variances(&variance))
     });
     let reals = |v: &[T]| v.iter().map(|v| v.bits()).collect::<Vec<_>>().join(",");
     let (x, sd) = if name == "zoom_fft_u" || name == "dtft_band_u_real" {

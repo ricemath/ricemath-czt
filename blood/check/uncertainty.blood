@@ -24,7 +24,7 @@ priv fn czt_u_text(f: [str]) -> str fails { std.Malformed, std.Overflow } {
     let variance = Vec.filled(vlen, ricemath_czt.Variance {}); let scratch = Vec.filled(capacity, ricemath_czt.ZERO)
     try {
         ricemath_czt.czt_u(x, std_dev, start, step, mut out, mut variance, mut scratch)?
-        "${list_text(out)};${variance_text(variance)}"
+        "${list_text(out)},${variance_text(variance)}"
     } catch { ricemath_czt.Error.InvalidInput { name, reason } => variant_text(ricemath_czt.Error.InvalidInput { name, reason }),
         ricemath_czt.Error.Length { name, expected, found } => variant_text(ricemath_czt.Error.Length { name, expected, found }),
         ricemath_czt.Error.Overflow { function } => variant_text(ricemath_czt.Error.Overflow { function }),
@@ -38,7 +38,7 @@ priv fn frft_u_text(f: [str]) -> str fails { std.Malformed, std.Overflow } {
     let scratch = Vec.filled(capacity, ricemath_czt.ZERO)
     try {
         ricemath_czt.frft_u(x, std_dev, alpha, mut out, mut variance, mut scratch)?
-        "${list_text(out)};${variance_text(variance)}"
+        "${list_text(out)},${variance_text(variance)}"
     } catch { ricemath_czt.Error.InvalidInput { name, reason } => variant_text(ricemath_czt.Error.InvalidInput { name, reason }),
         ricemath_czt.Error.Length { name, expected, found } => variant_text(ricemath_czt.Error.Length { name, expected, found }),
         ricemath_czt.Error.Overflow { function } => variant_text(ricemath_czt.Error.Overflow { function }),
@@ -52,7 +52,7 @@ priv fn dtft_band_u_text(f: [str]) -> str fails { std.Malformed, std.Overflow } 
     let variance = Vec.filled(vlen, ricemath_czt.Variance {}); let scratch = Vec.filled(capacity, ricemath_czt.ZERO)
     try {
         ricemath_czt.dtft_band_u(x, std_dev, start, step, mut out, mut variance, mut scratch)?
-        "${list_text(out)};${variance_text(variance)}"
+        "${list_text(out)},${variance_text(variance)}"
     } catch { ricemath_czt.Error.InvalidInput { name, reason } => variant_text(ricemath_czt.Error.InvalidInput { name, reason }),
         ricemath_czt.Error.Length { name, expected, found } => variant_text(ricemath_czt.Error.Length { name, expected, found }),
         ricemath_czt.Error.Overflow { function } => variant_text(ricemath_czt.Error.Overflow { function }),
@@ -66,7 +66,7 @@ priv fn dtft_band_u_real_text(f: [str]) -> str fails { std.Malformed, std.Overfl
     let variance = Vec.filled(vlen, ricemath_czt.Variance {}); let scratch = Vec.filled(capacity, ricemath_czt.ZERO)
     try {
         ricemath_czt.dtft_band_u_real(x, std_dev, start, step, mut out, mut variance, mut scratch)?
-        "${list_text(out)};${variance_text(variance)}"
+        "${list_text(out)},${variance_text(variance)}"
     } catch { ricemath_czt.Error.InvalidInput { name, reason } => variant_text(ricemath_czt.Error.InvalidInput { name, reason }),
         ricemath_czt.Error.Length { name, expected, found } => variant_text(ricemath_czt.Error.Length { name, expected, found }),
         ricemath_czt.Error.Overflow { function } => variant_text(ricemath_czt.Error.Overflow { function }),
@@ -97,7 +97,7 @@ priv fn czt_u_text_f32(f: [str]) -> str fails { std.Malformed, std.Overflow } {
     let variance = Vec.filled(vlen, ricemath_czt.Variance_f32 {}); let scratch = Vec.filled(capacity, ricemath_czt.ZERO_f32)
     try {
         ricemath_czt.czt_u_f32(x, std_dev, start, step, mut out, mut variance, mut scratch)?
-        "${list_text_f32(out)};${variance_text_f32(variance)}"
+        "${list_text_f32(out)},${variance_text_f32(variance)}"
     } catch { ricemath_czt.Error.InvalidInput { name, reason } => variant_text(ricemath_czt.Error.InvalidInput { name, reason }),
         ricemath_czt.Error.Length { name, expected, found } => variant_text(ricemath_czt.Error.Length { name, expected, found }),
         ricemath_czt.Error.Overflow { function } => variant_text(ricemath_czt.Error.Overflow { function }),
@@ -111,7 +111,7 @@ priv fn frft_u_text_f32(f: [str]) -> str fails { std.Malformed, std.Overflow } {
     let scratch = Vec.filled(capacity, ricemath_czt.ZERO_f32)
     try {
         ricemath_czt.frft_u_f32(x, std_dev, alpha, mut out, mut variance, mut scratch)?
-        "${list_text_f32(out)};${variance_text_f32(variance)}"
+        "${list_text_f32(out)},${variance_text_f32(variance)}"
     } catch { ricemath_czt.Error.InvalidInput { name, reason } => variant_text(ricemath_czt.Error.InvalidInput { name, reason }),
         ricemath_czt.Error.Length { name, expected, found } => variant_text(ricemath_czt.Error.Length { name, expected, found }),
         ricemath_czt.Error.Overflow { function } => variant_text(ricemath_czt.Error.Overflow { function }),
@@ -125,7 +125,7 @@ priv fn dtft_band_u_text_f32(f: [str]) -> str fails { std.Malformed, std.Overflo
     let variance = Vec.filled(vlen, ricemath_czt.Variance_f32 {}); let scratch = Vec.filled(capacity, ricemath_czt.ZERO_f32)
     try {
         ricemath_czt.dtft_band_u_f32(x, std_dev, start, step, mut out, mut variance, mut scratch)?
-        "${list_text_f32(out)};${variance_text_f32(variance)}"
+        "${list_text_f32(out)},${variance_text_f32(variance)}"
     } catch { ricemath_czt.Error.InvalidInput { name, reason } => variant_text(ricemath_czt.Error.InvalidInput { name, reason }),
         ricemath_czt.Error.Length { name, expected, found } => variant_text(ricemath_czt.Error.Length { name, expected, found }),
         ricemath_czt.Error.Overflow { function } => variant_text(ricemath_czt.Error.Overflow { function }),
@@ -139,7 +139,7 @@ priv fn dtft_band_u_real_text_f32(f: [str]) -> str fails { std.Malformed, std.Ov
     let variance = Vec.filled(vlen, ricemath_czt.Variance_f32 {}); let scratch = Vec.filled(capacity, ricemath_czt.ZERO_f32)
     try {
         ricemath_czt.dtft_band_u_real_f32(x, std_dev, start, step, mut out, mut variance, mut scratch)?
-        "${list_text_f32(out)};${variance_text_f32(variance)}"
+        "${list_text_f32(out)},${variance_text_f32(variance)}"
     } catch { ricemath_czt.Error.InvalidInput { name, reason } => variant_text(ricemath_czt.Error.InvalidInput { name, reason }),
         ricemath_czt.Error.Length { name, expected, found } => variant_text(ricemath_czt.Error.Length { name, expected, found }),
         ricemath_czt.Error.Overflow { function } => variant_text(ricemath_czt.Error.Overflow { function }),
