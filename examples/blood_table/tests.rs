@@ -22,6 +22,10 @@ fn rust_table_encoding() {
                 field.parse::<usize>().unwrap();
                 continue;
             }
+            if name == "k_sin" && index == 3 {
+                field.parse::<u8>().unwrap();
+                continue;
+            }
             if name == "rem_pio2_large" && (index == 1 || index == 2) {
                 field.parse::<i32>().unwrap();
                 continue;
