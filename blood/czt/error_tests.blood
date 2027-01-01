@@ -8,6 +8,6 @@ test "error values preserve fields and Rust display text" {
     assert Error.Overflow { function: "czt_spiral" }.message() == "czt_spiral: the value does not fit"
     assert Error.Write.message() == "the writer reported an error"
     for name in ["a", "w"] {
-        assert Error.InvalidInput { name, reason: "must be finite and nonzero" }.message() == "$name: must be finite and nonzero"
+        assert Error.InvalidInput { name: name.clone(), reason: "must be finite and nonzero" }.message() == "$name: must be finite and nonzero"
     }
 }

@@ -35,7 +35,7 @@ pub fn czt_spiral(
         }
     }
     for pair in [("a", a), ("w", w)] {
-        let name = pair.0
+        let name = pair.0.clone()
         let value = pair.1
         if !is_finite(value.re) || !is_finite(value.im)
             || (value.re == 0.0 && value.im == 0.0) {
@@ -96,7 +96,7 @@ pub fn czt_spiral_f32(
         }
     }
     for pair in [("a", a), ("w", w)] {
-        let name = pair.0
+        let name = pair.0.clone()
         let value = pair.1
         if !is_finite_f32(value.re) || !is_finite_f32(value.im)
             || (value.re == 0.0 && value.im == 0.0) {
