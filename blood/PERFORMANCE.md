@@ -126,3 +126,60 @@ Modules left untouched: `band`, `complex`, `direct`, `error`, `fast`, `fft`, `ma
 
 `bench/` must run from a work copy whose `workspace.blood` lists only `czt` and
 `bench`: the `check` package does not compile there, because it needs the test build.
+
+## Final measurement: before and after
+
+Computer, compiler and architecture are as in the baseline above (`blood 0.0.25 (store vintage #e480e909)`,
+Linux 7.0.0-44-generic, x86_64). Each `blood` call ran with `BLOOD_TOOLCHAIN_AUTO=0 BLOOD_OFFLINE=1`,
+`ulimit -v 8388608` and `nice -n 10`, in a work copy outside git whose `workspace.blood` lists `czt` and `bench`.
+Commands, in this order: `blood bench --save before`, `blood bench --compare before`, `blood bench --save after`.
+The library code is the same in both runs (no change gave a gain above the noise), so the two
+columns are two runs of identical code. Where they differ by more than 10 %, the range is written.
+
+| Benchmark | Before (median ns) | After (median ns) | Result |
+|---|---|---|---|
+| amplitude_phase_u | 36.76 | 32.06 | 32.06 to 36.76 (varies 15 %) |
+| amplitude_phase_u_f32 | 44.54 | 34.01 | 34.01 to 44.54 (varies 31 %) |
+| band_frequencies | 1042 | 946.7 | 946.7 to 1042 (varies 10 %) |
+| band_frequencies_f32 | 936.5 | 909.3 | same within 10 % |
+| complex_add | 3.072 | 2.672 | 2.672 to 3.072 (varies 15 %) |
+| complex_add_f32 | 2.391 | 4.391 | 2.391 to 4.391 (varies 84 %) |
+| complex_mul | 3.356 | 3.4 | same within 10 % |
+| complex_mul_f32 | 3.845 | 3.25 | 3.25 to 3.845 (varies 18 %) |
+| complex_new | 3.05 | 2.377 | 2.377 to 3.05 (varies 28 %) |
+| complex_new_f32 | 3.18 | 2.969 | same within 10 % |
+| complex_sub | 3.083 | 4.597 | 3.083 to 4.597 (varies 49 %) |
+| complex_sub_f32 | 3.144 | 6.254 | 3.144 to 6.254 (varies 99 %) |
+| czt | 4522 | 3285 | 3285 to 4522 (varies 38 %) |
+| czt_batch | 3163 | 2728 | 2728 to 3163 (varies 16 %) |
+| czt_batch_f32 | 2527 | 2541 | same within 10 % |
+| czt_direct | 3454 | 3583 | same within 10 % |
+| czt_direct_f32 | 1699 | 1697 | same within 10 % |
+| czt_f32 | 2226 | 1874 | 1874 to 2226 (varies 19 %) |
+| czt_scratch_len | 3.105 | 3.533 | 3.105 to 3.533 (varies 14 %) |
+| czt_spiral | 750.5 | 680.9 | 680.9 to 750.5 (varies 10 %) |
+| czt_spiral_f32 | 825.5 | 968 | 825.5 to 968 (varies 17 %) |
+| czt_u | 1.203e+04 | 7113 | 7113 to 1.203e+04 (varies 69 %) |
+| czt_u_f32 | 7328 | 3899 | 3899 to 7328 (varies 88 %) |
+| dtft_band | 6852 | 3715 | 3715 to 6852 (varies 84 %) |
+| dtft_band_f32 | 4260 | 3948 | same within 10 % |
+| dtft_band_real | 5548 | 6295 | 5548 to 6295 (varies 13 %) |
+| dtft_band_real_f32 | 4011 | 2665 | 2665 to 4011 (varies 51 %) |
+| dtft_band_u | 7503 | 9623 | 7503 to 9623 (varies 28 %) |
+| dtft_band_u_f32 | 4755 | 4353 | same within 10 % |
+| dtft_band_u_real | 9275 | 7674 | 7674 to 9275 (varies 21 %) |
+| dtft_band_u_real_f32 | 3490 | 3328 | same within 10 % |
+| frft | 2799 | 3586 | 2799 to 3586 (varies 28 %) |
+| frft_f32 | 1402 | 1405 | same within 10 % |
+| frft_inverse | 2939 | 2996 | same within 10 % |
+| frft_inverse_f32 | 1617 | 3452 | 1617 to 3452 (varies 113 %) |
+| frft_u | 5479 | 9980 | 5479 to 9980 (varies 82 %) |
+| frft_u_f32 | 6980 | 3271 | 3271 to 6980 (varies 113 %) |
+| zoom_fft | 6548 | 6343 | same within 10 % |
+| zoom_fft_f32 | 4249 | 1965 | 1965 to 4249 (varies 116 %) |
+
+Summary: no function is faster after a change, because no library code changed in 5B or 5C. No public
+signature changed. No function is slower for clearer code. The differences in the table are noise of
+the tool on this computer. The changes that were tried and gave no gain are listed under
+"Optimization attempt: result" above (`@inline`, `@cold`, helpers, `sincos` rewrite). Line samples were
+not available (`perf_event_paranoid` is 4). No Blood compiler fault was found, so `COMPILER-BUGS.md` has no new section.
