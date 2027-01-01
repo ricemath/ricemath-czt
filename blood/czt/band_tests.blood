@@ -1,0 +1,135 @@
+namespace ricemath_czt
+
+test "band DFT inverse and real samples f64" {
+    let one = Complex.new(1.0, 0.0)
+    let out = [ZERO; 2]
+    let back = [ZERO; 2]
+    let work = [ZERO; 16]
+    frft([one, one], 0.5, mut out, mut work)?
+    frft_inverse(out, mut back, mut work)?
+    for value in back { assert (value.re - 1.0).abs() < 0.00001; assert value.im.abs() < 0.00001 }
+    let real = [ZERO; 2]
+    dtft_band([one, one], 0.0, 0.5, mut out, mut work)?
+    dtft_band_real([1.0, 1.0], 0.0, 0.5, mut real, mut work)?
+    assert real == out
+}
+
+test "band input and shape errors f64" {
+    let one = Complex.new(1.0, 0.0)
+    let out = [ZERO; 2]
+    let work = [ZERO; 16]
+    let nan: f64 = 0.0 / 0.0
+    for alpha in [nan, 1.5f64, -1.5f64] {
+        let error = loop {
+            frft([one], alpha, mut out, mut work) catch { Error.InvalidInput { name, reason } => break Error.InvalidInput { name, reason },
+            Error.Length { name, expected, found } => break Error.Length { name, expected, found },
+            Error.Overflow { function } => break Error.Overflow { function },
+            Error.Write => break Error.Write }
+            break Error.Write
+        }
+        assert error == Error.InvalidInput { name: "alpha", reason: "must be finite and from -1 to 1" }
+    }
+    let error = loop { frft_inverse([one], mut out, mut work) catch { Error.InvalidInput { name, reason } => break Error.InvalidInput { name, reason },
+            Error.Length { name, expected, found } => break Error.Length { name, expected, found },
+            Error.Overflow { function } => break Error.Overflow { function },
+            Error.Write => break Error.Write }; break Error.Write }
+    assert error == Error.Length { name: "out", expected: 1, found: 2 }
+    let empty: [Complex; 0] = []
+    let real_empty: [f64; 0] = []
+    let error = loop { dtft_band(empty, 0.0, 0.5, mut out, mut work) catch { Error.InvalidInput { name, reason } => break Error.InvalidInput { name, reason },
+            Error.Length { name, expected, found } => break Error.Length { name, expected, found },
+            Error.Overflow { function } => break Error.Overflow { function },
+            Error.Write => break Error.Write }; break Error.Write }
+    assert error == Error.Length { name: "x", expected: 1, found: 0 }
+    let error = loop { dtft_band_real(real_empty, 0.0, 0.5, mut out, mut work) catch { Error.InvalidInput { name, reason } => break Error.InvalidInput { name, reason },
+            Error.Length { name, expected, found } => break Error.Length { name, expected, found },
+            Error.Overflow { function } => break Error.Overflow { function },
+            Error.Write => break Error.Write }; break Error.Write }
+    assert error == Error.Length { name: "x", expected: 1, found: 0 }
+    let error = loop { dtft_band([one], 0.0, 0.5, mut out, mut work[0..0]) catch { Error.InvalidInput { name, reason } => break Error.InvalidInput { name, reason },
+            Error.Length { name, expected, found } => break Error.Length { name, expected, found },
+            Error.Overflow { function } => break Error.Overflow { function },
+            Error.Write => break Error.Write }; break Error.Write }
+    assert error == Error.Length { name: "scratch", expected: 5, found: 0 }
+    for m in [0u64, 2u64] {
+        let error = loop { dtft_band([Complex.new(nan, 0.0)], 0.0, 0.5, mut out[0..m], mut work) catch { Error.InvalidInput { name, reason } => break Error.InvalidInput { name, reason },
+            Error.Length { name, expected, found } => break Error.Length { name, expected, found },
+            Error.Overflow { function } => break Error.Overflow { function },
+            Error.Write => break Error.Write }; break Error.Write }
+        assert error == Error.InvalidInput { name: "x", reason: "must be finite" }
+        let error = loop { dtft_band_real([nan], 0.0, 0.5, mut out[0..m], mut work) catch { Error.InvalidInput { name, reason } => break Error.InvalidInput { name, reason },
+            Error.Length { name, expected, found } => break Error.Length { name, expected, found },
+            Error.Overflow { function } => break Error.Overflow { function },
+            Error.Write => break Error.Write }; break Error.Write }
+        assert error == Error.InvalidInput { name: "x", reason: "must be finite" }
+    }
+    dtft_band([one], 0.0, 0.5, mut out[0..0], mut work[0..0])?
+    dtft_band_real([1.0], 0.0, 0.5, mut out[0..0], mut work[0..0])?
+}
+
+test "band DFT inverse and real samples f32" {
+    let one = Complex_f32.new_f32(1.0, 0.0)
+    let out = [ZERO_f32; 2]
+    let back = [ZERO_f32; 2]
+    let work = [ZERO_f32; 16]
+    frft_f32([one, one], 0.5, mut out, mut work)?
+    frft_inverse_f32(out, mut back, mut work)?
+    for value in back { assert (value.re - 1.0).abs() < 0.00001; assert value.im.abs() < 0.00001 }
+    let real = [ZERO_f32; 2]
+    dtft_band_f32([one, one], 0.0, 0.5, mut out, mut work)?
+    dtft_band_real_f32([1.0, 1.0], 0.0, 0.5, mut real, mut work)?
+    assert real == out
+}
+
+test "band input and shape errors f32" {
+    let one = Complex_f32.new_f32(1.0, 0.0)
+    let out = [ZERO_f32; 2]
+    let work = [ZERO_f32; 16]
+    let nan: f32 = 0.0 / 0.0
+    for alpha in [nan, 1.5f32, -1.5f32] {
+        let error = loop {
+            frft_f32([one], alpha, mut out, mut work) catch { Error.InvalidInput { name, reason } => break Error.InvalidInput { name, reason },
+            Error.Length { name, expected, found } => break Error.Length { name, expected, found },
+            Error.Overflow { function } => break Error.Overflow { function },
+            Error.Write => break Error.Write }
+            break Error.Write
+        }
+        assert error == Error.InvalidInput { name: "alpha", reason: "must be finite and from -1 to 1" }
+    }
+    let error = loop { frft_inverse_f32([one], mut out, mut work) catch { Error.InvalidInput { name, reason } => break Error.InvalidInput { name, reason },
+            Error.Length { name, expected, found } => break Error.Length { name, expected, found },
+            Error.Overflow { function } => break Error.Overflow { function },
+            Error.Write => break Error.Write }; break Error.Write }
+    assert error == Error.Length { name: "out", expected: 1, found: 2 }
+    let empty: [Complex_f32; 0] = []
+    let real_empty: [f32; 0] = []
+    let error = loop { dtft_band_f32(empty, 0.0, 0.5, mut out, mut work) catch { Error.InvalidInput { name, reason } => break Error.InvalidInput { name, reason },
+            Error.Length { name, expected, found } => break Error.Length { name, expected, found },
+            Error.Overflow { function } => break Error.Overflow { function },
+            Error.Write => break Error.Write }; break Error.Write }
+    assert error == Error.Length { name: "x", expected: 1, found: 0 }
+    let error = loop { dtft_band_real_f32(real_empty, 0.0, 0.5, mut out, mut work) catch { Error.InvalidInput { name, reason } => break Error.InvalidInput { name, reason },
+            Error.Length { name, expected, found } => break Error.Length { name, expected, found },
+            Error.Overflow { function } => break Error.Overflow { function },
+            Error.Write => break Error.Write }; break Error.Write }
+    assert error == Error.Length { name: "x", expected: 1, found: 0 }
+    let error = loop { dtft_band_f32([one], 0.0, 0.5, mut out, mut work[0..0]) catch { Error.InvalidInput { name, reason } => break Error.InvalidInput { name, reason },
+            Error.Length { name, expected, found } => break Error.Length { name, expected, found },
+            Error.Overflow { function } => break Error.Overflow { function },
+            Error.Write => break Error.Write }; break Error.Write }
+    assert error == Error.Length { name: "scratch", expected: 5, found: 0 }
+    for m in [0u64, 2u64] {
+        let error = loop { dtft_band_f32([Complex_f32.new_f32(nan, 0.0)], 0.0, 0.5, mut out[0..m], mut work) catch { Error.InvalidInput { name, reason } => break Error.InvalidInput { name, reason },
+            Error.Length { name, expected, found } => break Error.Length { name, expected, found },
+            Error.Overflow { function } => break Error.Overflow { function },
+            Error.Write => break Error.Write }; break Error.Write }
+        assert error == Error.InvalidInput { name: "x", reason: "must be finite" }
+        let error = loop { dtft_band_real_f32([nan], 0.0, 0.5, mut out[0..m], mut work) catch { Error.InvalidInput { name, reason } => break Error.InvalidInput { name, reason },
+            Error.Length { name, expected, found } => break Error.Length { name, expected, found },
+            Error.Overflow { function } => break Error.Overflow { function },
+            Error.Write => break Error.Write }; break Error.Write }
+        assert error == Error.InvalidInput { name: "x", reason: "must be finite" }
+    }
+    dtft_band_f32([one], 0.0, 0.5, mut out[0..0], mut work[0..0])?
+    dtft_band_real_f32([1.0], 0.0, 0.5, mut out[0..0], mut work[0..0])?
+}

@@ -7,6 +7,10 @@
 //! variant with its fields. Error rows give a variant, fields and its Display text.
 //! Direct rows include the output length, followed by output or an error variant.
 
+#[path = "blood_table/dependents.rs"]
+mod dependents;
+#[path = "blood_table/fast.rs"]
+mod fast;
 #[path = "blood_kernels/k_cos.rs"]
 mod k_cos;
 #[path = "blood_kernels/k_cosf.rs"]
@@ -814,6 +818,8 @@ fn round_cases(writer: &mut impl Write) -> io::Result<()> {
 fn table(writer: &mut impl Write) -> io::Result<()> {
     direct_cases::<f64>(writer)?;
     direct_cases::<f32>(writer)?;
+    fast::cases(writer)?;
+    dependents::cases(writer)?;
     round_cases(writer)?;
     kernel_cases(writer)?;
     sincos::cases(writer)?;

@@ -1,0 +1,100 @@
+namespace ricemath_czt
+
+/// Fractional Fourier sum. Alpha is checked before CZT input checks.
+/// Errors: alpha outside [-1,1], then CZT errors. See band_tests.blood.
+pub fn frft(x: [Complex], alpha: f64, mut out: [Complex], mut scratch: [Complex]) fails { Error } {
+    if !(alpha >= -1.0 && alpha <= 1.0) { fail Error.InvalidInput { name: "alpha", reason: "must be finite and from -1 to 1" } }
+    czt(x, 0.0, alpha, mut out, mut scratch)?
+}
+
+/// Inverse DFT. Output length must equal input length; other errors follow CZT.
+/// Scales the inverse sum by 1/n. See band_tests.blood for a round trip.
+pub fn frft_inverse(x: [Complex], mut out: [Complex], mut scratch: [Complex]) fails { Error } {
+    if x.len() != out.len() { fail Error.Length { name: "out", expected: x.len(), found: out.len() } }
+    let inverse: f64 = 1.0 / count(x.len())
+    czt(x, 0.0, -inverse, mut out, mut scratch)?
+    for i in 0..out.len() { out[i] = Complex.new(out[i].re * inverse, out[i].im * inverse) }
+}
+
+/// Complex band sum. Short scratch precedes CZT sample and frequency checks.
+/// Empty output still checks samples and frequencies. See band_tests.blood.
+pub fn dtft_band(x: [Complex], start: f64, step: f64, mut out: [Complex], mut scratch: [Complex]) fails { Error } {
+    if out.len() == 0 {
+        if x.len() == 0 { fail Error.Length { name: "x", expected: 1, found: 0 } }
+        for value in x { if !is_finite(value.re) || !is_finite(value.im) { fail Error.InvalidInput { name: "x", reason: "must be finite" } } }
+        czt([ZERO], start, step, mut out, mut scratch)?
+        return
+    }
+    let .Some(work) = czt_scratch_len(x.len(), out.len()) else { fail Error.Length { name: "x", expected: 1, found: x.len() } }
+    if x.len() > 18446744073709551615u64 - work { fail Error.Overflow { function: "dtft_band" } }
+    let total = x.len() + work
+    if scratch.len() < total { fail Error.Length { name: "scratch", expected: total, found: scratch.len() } }
+    for i in 0..x.len() { scratch[i] = x[i] }
+    czt_prepared(x.len(), start, step, mut out, mut scratch)?
+}
+
+/// Real-sample form of dtft_band. Conversion preserves input component bits.
+/// Errors and scratch match dtft_band. See band_tests.blood.
+pub fn dtft_band_real(x: [f64], start: f64, step: f64, mut out: [Complex], mut scratch: [Complex]) fails { Error } {
+    if out.len() == 0 {
+        if x.len() == 0 { fail Error.Length { name: "x", expected: 1, found: 0 } }
+        for value in x { if !is_finite(value) { fail Error.InvalidInput { name: "x", reason: "must be finite" } } }
+        czt([ZERO], start, step, mut out, mut scratch)?
+        return
+    }
+    let .Some(work) = czt_scratch_len(x.len(), out.len()) else { fail Error.Length { name: "x", expected: 1, found: x.len() } }
+    if x.len() > 18446744073709551615u64 - work { fail Error.Overflow { function: "dtft_band" } }
+    let total = x.len() + work
+    if scratch.len() < total { fail Error.Length { name: "scratch", expected: total, found: scratch.len() } }
+    for i in 0..x.len() { scratch[i] = Complex.new(x[i], 0.0) }
+    czt_prepared(x.len(), start, step, mut out, mut scratch)?
+}
+/// Fractional Fourier sum. Alpha is checked before CZT input checks.
+/// Errors: alpha outside [-1,1], then CZT errors. See band_tests.blood.
+pub fn frft_f32(x: [Complex_f32], alpha: f32, mut out: [Complex_f32], mut scratch: [Complex_f32]) fails { Error } {
+    if !(alpha >= -1.0 && alpha <= 1.0) { fail Error.InvalidInput { name: "alpha", reason: "must be finite and from -1 to 1" } }
+    czt_f32(x, 0.0, alpha, mut out, mut scratch)?
+}
+
+/// Inverse DFT. Output length must equal input length; other errors follow CZT.
+/// Scales the inverse sum by 1/n. See band_tests.blood for a round trip.
+pub fn frft_inverse_f32(x: [Complex_f32], mut out: [Complex_f32], mut scratch: [Complex_f32]) fails { Error } {
+    if x.len() != out.len() { fail Error.Length { name: "out", expected: x.len(), found: out.len() } }
+    let inverse: f32 = (1.0f64 / count(x.len())).to_f32()
+    czt_f32(x, 0.0, -inverse, mut out, mut scratch)?
+    for i in 0..out.len() { out[i] = Complex_f32.new_f32(out[i].re * inverse, out[i].im * inverse) }
+}
+
+/// Complex_f32 band sum. Short scratch precedes CZT sample and frequency checks.
+/// Empty output still checks samples and frequencies. See band_tests.blood.
+pub fn dtft_band_f32(x: [Complex_f32], start: f32, step: f32, mut out: [Complex_f32], mut scratch: [Complex_f32]) fails { Error } {
+    if out.len() == 0 {
+        if x.len() == 0 { fail Error.Length { name: "x", expected: 1, found: 0 } }
+        for value in x { if !is_finite_f32(value.re) || !is_finite_f32(value.im) { fail Error.InvalidInput { name: "x", reason: "must be finite" } } }
+        czt_f32([ZERO_f32], start, step, mut out, mut scratch)?
+        return
+    }
+    let .Some(work) = czt_scratch_len(x.len(), out.len()) else { fail Error.Length { name: "x", expected: 1, found: x.len() } }
+    if x.len() > 18446744073709551615u64 - work { fail Error.Overflow { function: "dtft_band" } }
+    let total = x.len() + work
+    if scratch.len() < total { fail Error.Length { name: "scratch", expected: total, found: scratch.len() } }
+    for i in 0..x.len() { scratch[i] = x[i] }
+    czt_prepared_f32(x.len(), start, step, mut out, mut scratch)?
+}
+
+/// Real-sample form of dtft_band. Conversion preserves input component bits.
+/// Errors and scratch match dtft_band. See band_tests.blood.
+pub fn dtft_band_real_f32(x: [f32], start: f32, step: f32, mut out: [Complex_f32], mut scratch: [Complex_f32]) fails { Error } {
+    if out.len() == 0 {
+        if x.len() == 0 { fail Error.Length { name: "x", expected: 1, found: 0 } }
+        for value in x { if !is_finite_f32(value) { fail Error.InvalidInput { name: "x", reason: "must be finite" } } }
+        czt_f32([ZERO_f32], start, step, mut out, mut scratch)?
+        return
+    }
+    let .Some(work) = czt_scratch_len(x.len(), out.len()) else { fail Error.Length { name: "x", expected: 1, found: x.len() } }
+    if x.len() > 18446744073709551615u64 - work { fail Error.Overflow { function: "dtft_band" } }
+    let total = x.len() + work
+    if scratch.len() < total { fail Error.Length { name: "scratch", expected: total, found: scratch.len() } }
+    for i in 0..x.len() { scratch[i] = Complex_f32.new_f32(x[i], 0.0) }
+    czt_prepared_f32(x.len(), start, step, mut out, mut scratch)?
+}

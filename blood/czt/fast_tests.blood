@@ -1,0 +1,285 @@
+namespace ricemath_czt
+
+priv fn fast_rejected(x: [Complex], start: f64, step: f64) -> Error {
+    let sentinel = Complex.new(7.0, -2.0)
+    let out = [sentinel; 3]
+    let scratch = [ZERO; 16]
+    let error = loop {
+        czt(x, start, step, mut out, mut scratch) catch {
+            Error.InvalidInput { name, reason } => break Error.InvalidInput { name, reason },
+            Error.Length { name, expected, found } => break Error.Length { name, expected, found },
+            Error.Overflow { function } => break Error.Overflow { function },
+            Error.Write => break Error.Write
+        }
+        break Error.Write
+    }
+    for v in out { assert v == sentinel }
+    error
+}
+
+test "fast validation order and unchanged output f64" {
+    let one = Complex.new(1.0, 0.0)
+    let empty: [Complex; 0] = []
+    let nan: f64 = 0.0 / 0.0
+    let inf: f64 = 1.0 / 0.0
+    assert fast_rejected(empty, nan, nan) == Error.Length { name: "x", expected: 1, found: 0 }
+    for bad in [nan, inf, -inf] {
+        for value in [Complex.new(bad, 0.0), Complex.new(0.0, bad)] {
+            assert fast_rejected([value], nan, nan) == Error.InvalidInput { name: "x", reason: "must be finite" }
+        }
+    }
+    for bad in [nan, inf, -inf, -1.5, 1.5] {
+        assert fast_rejected([one], bad, nan) == Error.InvalidInput { name: "start", reason: "must be from -1 to 1 cycles for each sample" }
+        assert fast_rejected([one], 0.0, bad) == Error.InvalidInput { name: "step", reason: "must be from -1 to 1 cycles for each sample" }
+    }
+    let huge = Complex.new(f64.from_bits(0x7fefffffffffffffu64), 0.0)
+    assert fast_rejected([huge, huge], 0.0, 0.0) == Error.Overflow { function: "czt" }
+}
+
+priv fn fast_rejected_f32(x: [Complex_f32], start: f32, step: f32) -> Error {
+    let sentinel = Complex_f32.new_f32(7.0, -2.0)
+    let out = [sentinel; 3]
+    let scratch = [ZERO_f32; 16]
+    let error = loop {
+        czt_f32(x, start, step, mut out, mut scratch) catch {
+            Error.InvalidInput { name, reason } => break Error.InvalidInput { name, reason },
+            Error.Length { name, expected, found } => break Error.Length { name, expected, found },
+            Error.Overflow { function } => break Error.Overflow { function },
+            Error.Write => break Error.Write
+        }
+        break Error.Write
+    }
+    for v in out { assert v == sentinel }
+    error
+}
+
+test "fast validation order and unchanged output f32" {
+    let one = Complex_f32.new_f32(1.0, 0.0)
+    let empty: [Complex_f32; 0] = []
+    let nan: f32 = 0.0 / 0.0
+    let inf: f32 = 1.0 / 0.0
+    assert fast_rejected_f32(empty, nan, nan) == Error.Length { name: "x", expected: 1, found: 0 }
+    for bad in [nan, inf, -inf] {
+        for value in [Complex_f32.new_f32(bad, 0.0), Complex_f32.new_f32(0.0, bad)] {
+            assert fast_rejected_f32([value], nan, nan) == Error.InvalidInput { name: "x", reason: "must be finite" }
+        }
+    }
+    for bad in [nan, inf, -inf, -1.5, 1.5] {
+        assert fast_rejected_f32([one], bad, nan) == Error.InvalidInput { name: "start", reason: "must be from -1 to 1 cycles for each sample" }
+        assert fast_rejected_f32([one], 0.0, bad) == Error.InvalidInput { name: "step", reason: "must be from -1 to 1 cycles for each sample" }
+    }
+    let huge = Complex_f32.new_f32(f32.from_bits(0x7f7fffffu32), 0.0)
+    assert fast_rejected_f32([huge, huge], 0.0, 0.0) == Error.Overflow { function: "czt" }
+}
+
+
+test "scratch lengths zero maxima and power boundaries" {
+    assert czt_scratch_len(5, 4) == Option.Some(16u64)
+    assert czt_scratch_len(0, 2) == Option.None
+    assert czt_scratch_len(1, 0) == Option.None
+    assert czt_scratch_len(18446744073709551615u64, 2) == Option.None
+    assert czt_scratch_len(4611686018427387904u64, 1) == Option.Some(9223372036854775808u64)
+    assert czt_scratch_len(4611686018427387905u64, 1) == Option.None
+    assert czt_scratch_len(9223372036854775808u64, 1) == Option.None
+}
+
+test "fixed phase exact limbs and modular squares" {
+    assert fixed(1.0) == Wide { hi: 4294967296u64, lo: 0 }
+    assert fixed(-1.0) == fixed(1.0)
+    assert fixed(0.5) == Wide { hi: 2147483648u64, lo: 0 }
+    assert fixed(f64.from_bits(1u64)) == Wide {}
+    assert square(18446744073709551615u64, fixed(0.5)) == fixed(0.5)
+}
+
+test "fast definition short scratch and batch shape f64" {
+    let one = Complex.new(1.0, 0.0)
+    let out = [ZERO; 4]
+    let scratch = [ZERO; 32]
+    czt([one, one], 0.0, 0.5, mut out[0..2], mut scratch)?
+    assert (out[0].re - 2.0).abs() < 0.00001
+    assert out[1].re.abs() < 0.00001
+    let empty: [Complex; 0] = []
+    czt([one], 0.0, 0.0, mut empty, mut scratch)?
+    for start in [-1.0f64, 1.0f64, -0.0f64] {
+        czt([one], start, start, mut out, mut scratch)?
+        for v in out { assert (v.re - 1.0).abs() < 0.00001 }
+    }
+    let rejected = loop {
+        czt([one], 0.0, 0.5, mut out[0..2], mut scratch[0..3]) catch {
+            Error.Length { name, expected, found } => break Error.Length { name, expected, found },
+            _ => ?
+        }
+        break Error.Write
+    }
+    assert rejected == Error.Length { name: "scratch", expected: 4, found: 3 }
+    czt_batch([one, one, one, one], 2, 0.0, 0.5, mut out, mut scratch)?
+    assert out[0] == out[2]
+    assert out[1] == out[3]
+    for n in [0u64, 3u64, 4u64] {
+        let rejected = loop {
+            czt_batch([one, one], n, 0.0, 0.5, mut out, mut scratch) catch {
+                Error.InvalidInput { name, reason } => break name == "n" && reason == "must be positive",
+                Error.Length { name, expected, found } => break name == "x" && expected == n && found == 2,
+                _ => ?
+            }
+            break false
+        }
+        assert rejected
+    }
+}
+
+test "fast versus direct Rust length edges f64" {
+    let x = [ZERO; 70]
+    let out = [ZERO; 70]
+    let slow = [ZERO; 70]
+    let scratch = [ZERO; 512]
+    for n in 1..=70u64 {
+        for i in 0..n { x[i] = Complex.new((i.to_f64() * 0.125), (i.to_f64() * 0.25)) }
+        for pair in [(0.0f64, 0.015625f64), (-0.3f64, 0.0123f64), (0.4f64, -0.37f64)] {
+            czt(x[0..n], pair.0, pair.1, mut out, mut scratch)?
+            czt_direct(x[0..n], pair.0, pair.1, mut slow)?
+            for i in 0..70u64 {
+                assert (out[i].re - slow[i].re).abs() < 0.00000001
+                assert (out[i].im - slow[i].im).abs() < 0.00000001
+            }
+        }
+    }
+}
+
+test "fast definition short scratch and batch shape f32" {
+    let one = Complex_f32.new_f32(1.0, 0.0)
+    let out = [ZERO_f32; 4]
+    let scratch = [ZERO_f32; 32]
+    czt_f32([one, one], 0.0, 0.5, mut out[0..2], mut scratch)?
+    assert (out[0].re - 2.0).abs() < 0.00001
+    assert out[1].re.abs() < 0.00001
+    let empty: [Complex_f32; 0] = []
+    czt_f32([one], 0.0, 0.0, mut empty, mut scratch)?
+    for start in [-1.0f32, 1.0f32, -0.0f32] {
+        czt_f32([one], start, start, mut out, mut scratch)?
+        for v in out { assert (v.re - 1.0).abs() < 0.00001 }
+    }
+    let rejected = loop {
+        czt_f32([one], 0.0, 0.5, mut out[0..2], mut scratch[0..3]) catch {
+            Error.Length { name, expected, found } => break Error.Length { name, expected, found },
+            _ => ?
+        }
+        break Error.Write
+    }
+    assert rejected == Error.Length { name: "scratch", expected: 4, found: 3 }
+    czt_batch_f32([one, one, one, one], 2, 0.0, 0.5, mut out, mut scratch)?
+    assert out[0] == out[2]
+    assert out[1] == out[3]
+    for n in [0u64, 3u64, 4u64] {
+        let rejected = loop {
+            czt_batch_f32([one, one], n, 0.0, 0.5, mut out, mut scratch) catch {
+                Error.InvalidInput { name, reason } => break name == "n" && reason == "must be positive",
+                Error.Length { name, expected, found } => break name == "x" && expected == n && found == 2,
+                _ => ?
+            }
+            break false
+        }
+        assert rejected
+    }
+}
+
+test "fast versus direct Rust length edges f32" {
+    let x = [ZERO_f32; 70]
+    let out = [ZERO_f32; 70]
+    let slow = [ZERO_f32; 70]
+    let scratch = [ZERO_f32; 512]
+    for n in 1..=70u64 {
+        for i in 0..n { x[i] = Complex_f32.new_f32((i.to_f64() * 0.125).to_f32(), (i.to_f64() * 0.25).to_f32()) }
+        for pair in [(0.0f32, 0.015625f32), (-0.3f32, 0.0123f32), (0.4f32, -0.37f32)] {
+            czt_f32(x[0..n], pair.0, pair.1, mut out, mut scratch)?
+            czt_direct_f32(x[0..n], pair.0, pair.1, mut slow)?
+            for i in 0..70u64 {
+                assert (out[i].re - slow[i].re).abs() < 0.2
+                assert (out[i].im - slow[i].im).abs() < 0.2
+            }
+        }
+    }
+}
+
+priv fn batch_rejected(x: [Complex], n: u64, start: f64, step: f64, m: u64, capacity: u64) -> Error {
+    let sentinel = Complex.new(7.0, -2.0)
+    let out = [sentinel; 4]
+    let scratch = [ZERO; 64]
+    let error = loop {
+        czt_batch(x, n, start, step, mut out[0..m], mut scratch[0..capacity]) catch { Error.InvalidInput { name, reason } => break Error.InvalidInput { name, reason },
+            Error.Length { name, expected, found } => break Error.Length { name, expected, found },
+            Error.Overflow { function } => break Error.Overflow { function },
+            Error.Write => break Error.Write }
+        break Error.Write
+    }
+    if error != (Error.Overflow { function: "czt_batch" }) { for value in out { assert value == sentinel } }
+    error
+}
+
+test "batch errors exact fields order and overflow f64" {
+    let one = Complex.new(1.0, 0.0)
+    let nan: f64 = 0.0 / 0.0
+    let empty: [Complex; 0] = []
+    assert batch_rejected(empty, 0, nan, nan, 3, 0) == Error.InvalidInput { name: "n", reason: "must be positive" }
+    assert batch_rejected(empty, 2, nan, nan, 3, 0) == Error.Length { name: "x", expected: 2, found: 0 }
+    assert batch_rejected([one, one], 1, nan, nan, 3, 0) == Error.Length { name: "out", expected: 2, found: 3 }
+    assert batch_rejected([Complex.new(nan, 0.0)], 1, nan, nan, 1, 0) == Error.InvalidInput { name: "x", reason: "must be finite" }
+    assert batch_rejected([one], 1, nan, nan, 1, 0) == Error.InvalidInput { name: "start", reason: "must be from -1 to 1 cycles for each sample" }
+    assert batch_rejected([one], 1, 0.0, nan, 1, 0) == Error.InvalidInput { name: "step", reason: "must be from -1 to 1 cycles for each sample" }
+    assert batch_rejected([one, one], 2, 0.0, 0.5, 2, 0) == Error.Length { name: "scratch", expected: 12, found: 0 }
+    let huge = Complex.new(f64.from_bits(0x7fefffffffffffffu64), 0.0)
+    assert batch_rejected([huge, huge], 2, 0.0, 0.0, 2, 64) == Error.Overflow { function: "czt_batch" }
+    let out = [ZERO; 2]
+    let scratch = [ZERO; 12]
+    czt_batch([one, one], 2, 0.0, 0.5, mut out, mut scratch)?
+    assert (out[0].re - 2.0).abs() < 0.00001
+}
+
+priv fn batch_rejected_f32(x: [Complex_f32], n: u64, start: f32, step: f32, m: u64, capacity: u64) -> Error {
+    let sentinel = Complex_f32.new_f32(7.0, -2.0)
+    let out = [sentinel; 4]
+    let scratch = [ZERO_f32; 64]
+    let error = loop {
+        czt_batch_f32(x, n, start, step, mut out[0..m], mut scratch[0..capacity]) catch { Error.InvalidInput { name, reason } => break Error.InvalidInput { name, reason },
+            Error.Length { name, expected, found } => break Error.Length { name, expected, found },
+            Error.Overflow { function } => break Error.Overflow { function },
+            Error.Write => break Error.Write }
+        break Error.Write
+    }
+    if error != (Error.Overflow { function: "czt_batch" }) { for value in out { assert value == sentinel } }
+    error
+}
+
+test "batch errors exact fields order and overflow f32" {
+    let one = Complex_f32.new_f32(1.0, 0.0)
+    let nan: f32 = 0.0 / 0.0
+    let empty: [Complex_f32; 0] = []
+    assert batch_rejected_f32(empty, 0, nan, nan, 3, 0) == Error.InvalidInput { name: "n", reason: "must be positive" }
+    assert batch_rejected_f32(empty, 2, nan, nan, 3, 0) == Error.Length { name: "x", expected: 2, found: 0 }
+    assert batch_rejected_f32([one, one], 1, nan, nan, 3, 0) == Error.Length { name: "out", expected: 2, found: 3 }
+    assert batch_rejected_f32([Complex_f32.new_f32(nan, 0.0)], 1, nan, nan, 1, 0) == Error.InvalidInput { name: "x", reason: "must be finite" }
+    assert batch_rejected_f32([one], 1, nan, nan, 1, 0) == Error.InvalidInput { name: "start", reason: "must be from -1 to 1 cycles for each sample" }
+    assert batch_rejected_f32([one], 1, 0.0, nan, 1, 0) == Error.InvalidInput { name: "step", reason: "must be from -1 to 1 cycles for each sample" }
+    assert batch_rejected_f32([one, one], 2, 0.0, 0.5, 2, 0) == Error.Length { name: "scratch", expected: 12, found: 0 }
+    let huge = Complex_f32.new_f32(f32.from_bits(0x7f7fffffu32), 0.0)
+    assert batch_rejected_f32([huge, huge], 2, 0.0, 0.0, 2, 64) == Error.Overflow { function: "czt_batch" }
+    let out = [ZERO_f32; 2]
+    let scratch = [ZERO_f32; 12]
+    czt_batch_f32([one, one], 2, 0.0, 0.5, mut out, mut scratch)?
+    assert (out[0].re - 2.0).abs() < 0.00001
+}
+
+test "fast 4096 phase edge against final direct frequencies" {
+    let x = [ZERO; 4096]
+    let out = [ZERO; 4096]
+    let slow = [ZERO; 3]
+    let scratch = [ZERO; 16384]
+    for i in 0..4096u64 { x[i] = Complex.new(i.to_f64() * 0.125, i.to_f64() * 0.25) }
+    czt(x, 0.1, 0.0002, mut out, mut scratch)?
+    czt_direct(x, 0.1 + 4093.0 * 0.0002, 0.0002, mut slow)?
+    // Direct phase rounding grows with n; the Rust test also bounds this comparison.
+    for i in 0..3u64 {
+        assert (out[4093 + i].re - slow[i].re).abs() < 0.00001
+        assert (out[4093 + i].im - slow[i].im).abs() < 0.00001
+    }
+}
