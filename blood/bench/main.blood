@@ -1,0 +1,368 @@
+namespace bench
+
+// Fixed inputs: eight samples, as in the table cases of examples/blood_table.rs.
+// The gate compiles this package with blood check. It runs no benchmark.
+
+priv fn fault(e: ricemath_czt.Error) -> u64 {
+    match e {
+        ricemath_czt.Error.InvalidInput { name, reason } => 1u64,
+        ricemath_czt.Error.Length { name, expected, found } => 2u64,
+        ricemath_czt.Error.Overflow { function } => 3u64,
+        ricemath_czt.Error.Write => 4u64
+    }
+}
+pub fn bench_czt_scratch_len(mut b: std.perf.Bencher) -> u64 {
+    let acc: u64 = 0u64
+    while b.step() {
+        acc = acc.wrapping_add(ricemath_czt.czt_scratch_len(8, 8).unwrap_or(0u64))
+    }
+    acc.black_box()
+}
+
+priv fn input() -> [ricemath_czt.Complex] {
+    [ricemath_czt.Complex.new(0.25, 0.5), ricemath_czt.Complex.new(0.5, 0.375), ricemath_czt.Complex.new(0.75, 0.25), ricemath_czt.Complex.new(1.0, 0.125),
+     ricemath_czt.Complex.new(1.25, 0.0), ricemath_czt.Complex.new(1.5, -0.125), ricemath_czt.Complex.new(1.75, -0.25), ricemath_czt.Complex.new(2.0, -0.375)]
+}
+priv fn spread() -> [ricemath_czt.Complex] { [ricemath_czt.Complex.new(0.125, 0.125); 8] }
+priv fn sum(v: [ricemath_czt.Complex]) -> u64 {
+    let acc: u64 = 0u64
+    for c in v { acc = acc.wrapping_add(c.re.to_bits().to_u64()).wrapping_add(c.im.to_bits().to_u64()) }
+    acc
+}
+pub fn bench_czt(mut b: std.perf.Bencher) -> u64 {
+    let x = input(); let sd = spread(); let out = [ricemath_czt.ZERO; 8]; let scratch = [ricemath_czt.ZERO; 64]
+    let variance = [ricemath_czt.Variance {}; 8]; let acc: u64 = 0u64
+    while b.step() {
+        ricemath_czt.czt(x, 0.0, 0.125, mut out, mut scratch) catch { e => acc = acc.wrapping_add(fault(e)) }
+        acc = acc.wrapping_add(sum(out))
+    }
+    acc.black_box()
+}
+pub fn bench_czt_batch(mut b: std.perf.Bencher) -> u64 {
+    let x = input(); let sd = spread(); let out = [ricemath_czt.ZERO; 8]; let scratch = [ricemath_czt.ZERO; 64]
+    let variance = [ricemath_czt.Variance {}; 8]; let acc: u64 = 0u64
+    while b.step() {
+        ricemath_czt.czt_batch(x, 4, 0.0, 0.125, mut out, mut scratch) catch { e => acc = acc.wrapping_add(fault(e)) }
+        acc = acc.wrapping_add(sum(out))
+    }
+    acc.black_box()
+}
+pub fn bench_czt_direct(mut b: std.perf.Bencher) -> u64 {
+    let x = input(); let sd = spread(); let out = [ricemath_czt.ZERO; 8]; let scratch = [ricemath_czt.ZERO; 64]
+    let variance = [ricemath_czt.Variance {}; 8]; let acc: u64 = 0u64
+    while b.step() {
+        ricemath_czt.czt_direct(x, 0.0, 0.125, mut out) catch { e => acc = acc.wrapping_add(fault(e)) }
+        acc = acc.wrapping_add(sum(out))
+    }
+    acc.black_box()
+}
+pub fn bench_frft(mut b: std.perf.Bencher) -> u64 {
+    let x = input(); let sd = spread(); let out = [ricemath_czt.ZERO; 8]; let scratch = [ricemath_czt.ZERO; 64]
+    let variance = [ricemath_czt.Variance {}; 8]; let acc: u64 = 0u64
+    while b.step() {
+        ricemath_czt.frft(x, 0.5, mut out, mut scratch) catch { e => acc = acc.wrapping_add(fault(e)) }
+        acc = acc.wrapping_add(sum(out))
+    }
+    acc.black_box()
+}
+pub fn bench_frft_inverse(mut b: std.perf.Bencher) -> u64 {
+    let x = input(); let sd = spread(); let out = [ricemath_czt.ZERO; 8]; let scratch = [ricemath_czt.ZERO; 64]
+    let variance = [ricemath_czt.Variance {}; 8]; let acc: u64 = 0u64
+    while b.step() {
+        ricemath_czt.frft_inverse(x, mut out, mut scratch) catch { e => acc = acc.wrapping_add(fault(e)) }
+        acc = acc.wrapping_add(sum(out))
+    }
+    acc.black_box()
+}
+pub fn bench_dtft_band(mut b: std.perf.Bencher) -> u64 {
+    let x = input(); let sd = spread(); let out = [ricemath_czt.ZERO; 8]; let scratch = [ricemath_czt.ZERO; 64]
+    let variance = [ricemath_czt.Variance {}; 8]; let acc: u64 = 0u64
+    while b.step() {
+        ricemath_czt.dtft_band(x, 0.0, 0.125, mut out, mut scratch) catch { e => acc = acc.wrapping_add(fault(e)) }
+        acc = acc.wrapping_add(sum(out))
+    }
+    acc.black_box()
+}
+pub fn bench_czt_u(mut b: std.perf.Bencher) -> u64 {
+    let x = input(); let sd = spread(); let out = [ricemath_czt.ZERO; 8]; let scratch = [ricemath_czt.ZERO; 64]
+    let variance = [ricemath_czt.Variance {}; 8]; let acc: u64 = 0u64
+    while b.step() {
+        ricemath_czt.czt_u(x, sd, 0.0, 0.125, mut out, mut variance, mut scratch) catch { e => acc = acc.wrapping_add(fault(e)) }
+        acc = acc.wrapping_add(sum(out))
+    }
+    acc.black_box()
+}
+pub fn bench_frft_u(mut b: std.perf.Bencher) -> u64 {
+    let x = input(); let sd = spread(); let out = [ricemath_czt.ZERO; 8]; let scratch = [ricemath_czt.ZERO; 64]
+    let variance = [ricemath_czt.Variance {}; 8]; let acc: u64 = 0u64
+    while b.step() {
+        ricemath_czt.frft_u(x, sd, 0.5, mut out, mut variance, mut scratch) catch { e => acc = acc.wrapping_add(fault(e)) }
+        acc = acc.wrapping_add(sum(out))
+    }
+    acc.black_box()
+}
+pub fn bench_dtft_band_u(mut b: std.perf.Bencher) -> u64 {
+    let x = input(); let sd = spread(); let out = [ricemath_czt.ZERO; 8]; let scratch = [ricemath_czt.ZERO; 64]
+    let variance = [ricemath_czt.Variance {}; 8]; let acc: u64 = 0u64
+    while b.step() {
+        ricemath_czt.dtft_band_u(x, sd, 0.0, 0.125, mut out, mut variance, mut scratch) catch { e => acc = acc.wrapping_add(fault(e)) }
+        acc = acc.wrapping_add(sum(out))
+    }
+    acc.black_box()
+}
+pub fn bench_czt_spiral(mut b: std.perf.Bencher) -> u64 {
+    let x = input(); let out = [ricemath_czt.ZERO; 8]; let scratch = [ricemath_czt.ZERO; 64]; let acc: u64 = 0u64
+    while b.step() {
+        ricemath_czt.czt_spiral(x, ricemath_czt.Complex.new(1.0, 0.0), ricemath_czt.Complex.new(0.75, 0.5), mut out, mut scratch) catch { e => acc = acc.wrapping_add(fault(e)) }
+        acc = acc.wrapping_add(sum(out))
+    }
+    acc.black_box()
+}
+pub fn bench_dtft_band_real(mut b: std.perf.Bencher) -> u64 {
+    let r: [f64] = [0.25, 0.5, 0.75, 1.0, 1.25, 1.5, 1.75, 2.0]; let out = [ricemath_czt.ZERO; 8]; let scratch = [ricemath_czt.ZERO; 64]; let acc: u64 = 0u64
+    while b.step() {
+        ricemath_czt.dtft_band_real(r, 0.0, 0.125, mut out, mut scratch) catch { e => acc = acc.wrapping_add(fault(e)) }
+        acc = acc.wrapping_add(sum(out))
+    }
+    acc.black_box()
+}
+pub fn bench_dtft_band_u_real(mut b: std.perf.Bencher) -> u64 {
+    let r: [f64] = [0.25, 0.5, 0.75, 1.0, 1.25, 1.5, 1.75, 2.0]; let e8: [f64] = [0.125; 8]
+    let out = [ricemath_czt.ZERO; 8]; let scratch = [ricemath_czt.ZERO; 64]; let variance = [ricemath_czt.Variance {}; 8]; let acc: u64 = 0u64
+    while b.step() {
+        ricemath_czt.dtft_band_u_real(r, e8, 0.0, 0.125, mut out, mut variance, mut scratch) catch { e => acc = acc.wrapping_add(fault(e)) }
+        acc = acc.wrapping_add(sum(out))
+    }
+    acc.black_box()
+}
+pub fn bench_zoom_fft(mut b: std.perf.Bencher) -> u64 {
+    let r: [f64] = [0.25, 0.5, 0.75, 1.0, 1.25, 1.5, 1.75, 2.0]
+    let out = [ricemath_czt.ZERO; 8]; let scratch = [ricemath_czt.ZERO; 64]; let acc: u64 = 0u64
+    while b.step() {
+        ricemath_czt.zoom_fft(r, 1.0, 3.0, 8.0, true, mut out, mut scratch) catch { e => acc = acc.wrapping_add(fault(e)) }
+        acc = acc.wrapping_add(sum(out))
+    }
+    acc.black_box()
+}
+pub fn bench_band_frequencies(mut b: std.perf.Bencher) -> u64 {
+    let out: [f64; 8] = [0.0; 8]; let acc: u64 = 0u64
+    while b.step() {
+        ricemath_czt.band_frequencies(1.0, 3.0, true, mut out) catch { e => acc = acc.wrapping_add(fault(e)) }
+        for v in out { acc = acc.wrapping_add(v.to_bits().to_u64()) }
+    }
+    acc.black_box()
+}
+pub fn bench_amplitude_phase_u(mut b: std.perf.Bencher) -> u64 {
+    let acc: u64 = 0u64
+    while b.step() {
+        let pair = ricemath_czt.amplitude_phase_u(ricemath_czt.Complex.new(1.5, 0.5), ricemath_czt.Variance { re: 0.25, im: 0.125, cov: 0.0625 }) catch { e => { acc = acc.wrapping_add(fault(e)); (0.0, 0.0) } }
+        acc = acc.wrapping_add(pair.0.to_bits().to_u64()).wrapping_add(pair.1.to_bits().to_u64())
+    }
+    acc.black_box()
+}
+pub fn bench_complex_add(mut b: std.perf.Bencher) -> u64 {
+    let p = ricemath_czt.Complex.new(1.5, -0.5); let q = ricemath_czt.Complex.new(0.25, 0.75); let acc: u64 = 0u64
+    while b.step() {
+        let r = ricemath_czt.Complex.add(p, q)
+        acc = acc.wrapping_add(r.re.to_bits().to_u64()).wrapping_add(r.im.to_bits().to_u64())
+    }
+    acc.black_box()
+}
+pub fn bench_complex_sub(mut b: std.perf.Bencher) -> u64 {
+    let p = ricemath_czt.Complex.new(1.5, -0.5); let q = ricemath_czt.Complex.new(0.25, 0.75); let acc: u64 = 0u64
+    while b.step() {
+        let r = ricemath_czt.Complex.sub(p, q)
+        acc = acc.wrapping_add(r.re.to_bits().to_u64()).wrapping_add(r.im.to_bits().to_u64())
+    }
+    acc.black_box()
+}
+pub fn bench_complex_mul(mut b: std.perf.Bencher) -> u64 {
+    let p = ricemath_czt.Complex.new(1.5, -0.5); let q = ricemath_czt.Complex.new(0.25, 0.75); let acc: u64 = 0u64
+    while b.step() {
+        let r = ricemath_czt.Complex.mul(p, q)
+        acc = acc.wrapping_add(r.re.to_bits().to_u64()).wrapping_add(r.im.to_bits().to_u64())
+    }
+    acc.black_box()
+}
+pub fn bench_complex_new(mut b: std.perf.Bencher) -> u64 {
+    let acc: u64 = 0u64
+    while b.step() {
+        let r = ricemath_czt.Complex.new(1.5, -0.5)
+        acc = acc.wrapping_add(r.re.to_bits().to_u64()).wrapping_add(r.im.to_bits().to_u64())
+    }
+    acc.black_box()
+}
+
+priv fn input_f32() -> [ricemath_czt.Complex_f32] {
+    [ricemath_czt.Complex_f32.new_f32(0.25, 0.5), ricemath_czt.Complex_f32.new_f32(0.5, 0.375), ricemath_czt.Complex_f32.new_f32(0.75, 0.25), ricemath_czt.Complex_f32.new_f32(1.0, 0.125),
+     ricemath_czt.Complex_f32.new_f32(1.25, 0.0), ricemath_czt.Complex_f32.new_f32(1.5, -0.125), ricemath_czt.Complex_f32.new_f32(1.75, -0.25), ricemath_czt.Complex_f32.new_f32(2.0, -0.375)]
+}
+priv fn spread_f32() -> [ricemath_czt.Complex_f32] { [ricemath_czt.Complex_f32.new_f32(0.125, 0.125); 8] }
+priv fn sum_f32(v: [ricemath_czt.Complex_f32]) -> u64 {
+    let acc: u64 = 0u64
+    for c in v { acc = acc.wrapping_add(c.re.to_bits().to_u64()).wrapping_add(c.im.to_bits().to_u64()) }
+    acc
+}
+pub fn bench_czt_f32(mut b: std.perf.Bencher) -> u64 {
+    let x = input_f32(); let sd = spread_f32(); let out = [ricemath_czt.ZERO_f32; 8]; let scratch = [ricemath_czt.ZERO_f32; 64]
+    let variance = [ricemath_czt.Variance_f32 {}; 8]; let acc: u64 = 0u64
+    while b.step() {
+        ricemath_czt.czt_f32(x, 0.0, 0.125, mut out, mut scratch) catch { e => acc = acc.wrapping_add(fault(e)) }
+        acc = acc.wrapping_add(sum_f32(out))
+    }
+    acc.black_box()
+}
+pub fn bench_czt_batch_f32(mut b: std.perf.Bencher) -> u64 {
+    let x = input_f32(); let sd = spread_f32(); let out = [ricemath_czt.ZERO_f32; 8]; let scratch = [ricemath_czt.ZERO_f32; 64]
+    let variance = [ricemath_czt.Variance_f32 {}; 8]; let acc: u64 = 0u64
+    while b.step() {
+        ricemath_czt.czt_batch_f32(x, 4, 0.0, 0.125, mut out, mut scratch) catch { e => acc = acc.wrapping_add(fault(e)) }
+        acc = acc.wrapping_add(sum_f32(out))
+    }
+    acc.black_box()
+}
+pub fn bench_czt_direct_f32(mut b: std.perf.Bencher) -> u64 {
+    let x = input_f32(); let sd = spread_f32(); let out = [ricemath_czt.ZERO_f32; 8]; let scratch = [ricemath_czt.ZERO_f32; 64]
+    let variance = [ricemath_czt.Variance_f32 {}; 8]; let acc: u64 = 0u64
+    while b.step() {
+        ricemath_czt.czt_direct_f32(x, 0.0, 0.125, mut out) catch { e => acc = acc.wrapping_add(fault(e)) }
+        acc = acc.wrapping_add(sum_f32(out))
+    }
+    acc.black_box()
+}
+pub fn bench_frft_f32(mut b: std.perf.Bencher) -> u64 {
+    let x = input_f32(); let sd = spread_f32(); let out = [ricemath_czt.ZERO_f32; 8]; let scratch = [ricemath_czt.ZERO_f32; 64]
+    let variance = [ricemath_czt.Variance_f32 {}; 8]; let acc: u64 = 0u64
+    while b.step() {
+        ricemath_czt.frft_f32(x, 0.5, mut out, mut scratch) catch { e => acc = acc.wrapping_add(fault(e)) }
+        acc = acc.wrapping_add(sum_f32(out))
+    }
+    acc.black_box()
+}
+pub fn bench_frft_inverse_f32(mut b: std.perf.Bencher) -> u64 {
+    let x = input_f32(); let sd = spread_f32(); let out = [ricemath_czt.ZERO_f32; 8]; let scratch = [ricemath_czt.ZERO_f32; 64]
+    let variance = [ricemath_czt.Variance_f32 {}; 8]; let acc: u64 = 0u64
+    while b.step() {
+        ricemath_czt.frft_inverse_f32(x, mut out, mut scratch) catch { e => acc = acc.wrapping_add(fault(e)) }
+        acc = acc.wrapping_add(sum_f32(out))
+    }
+    acc.black_box()
+}
+pub fn bench_dtft_band_f32(mut b: std.perf.Bencher) -> u64 {
+    let x = input_f32(); let sd = spread_f32(); let out = [ricemath_czt.ZERO_f32; 8]; let scratch = [ricemath_czt.ZERO_f32; 64]
+    let variance = [ricemath_czt.Variance_f32 {}; 8]; let acc: u64 = 0u64
+    while b.step() {
+        ricemath_czt.dtft_band_f32(x, 0.0, 0.125, mut out, mut scratch) catch { e => acc = acc.wrapping_add(fault(e)) }
+        acc = acc.wrapping_add(sum_f32(out))
+    }
+    acc.black_box()
+}
+pub fn bench_czt_u_f32(mut b: std.perf.Bencher) -> u64 {
+    let x = input_f32(); let sd = spread_f32(); let out = [ricemath_czt.ZERO_f32; 8]; let scratch = [ricemath_czt.ZERO_f32; 64]
+    let variance = [ricemath_czt.Variance_f32 {}; 8]; let acc: u64 = 0u64
+    while b.step() {
+        ricemath_czt.czt_u_f32(x, sd, 0.0, 0.125, mut out, mut variance, mut scratch) catch { e => acc = acc.wrapping_add(fault(e)) }
+        acc = acc.wrapping_add(sum_f32(out))
+    }
+    acc.black_box()
+}
+pub fn bench_frft_u_f32(mut b: std.perf.Bencher) -> u64 {
+    let x = input_f32(); let sd = spread_f32(); let out = [ricemath_czt.ZERO_f32; 8]; let scratch = [ricemath_czt.ZERO_f32; 64]
+    let variance = [ricemath_czt.Variance_f32 {}; 8]; let acc: u64 = 0u64
+    while b.step() {
+        ricemath_czt.frft_u_f32(x, sd, 0.5, mut out, mut variance, mut scratch) catch { e => acc = acc.wrapping_add(fault(e)) }
+        acc = acc.wrapping_add(sum_f32(out))
+    }
+    acc.black_box()
+}
+pub fn bench_dtft_band_u_f32(mut b: std.perf.Bencher) -> u64 {
+    let x = input_f32(); let sd = spread_f32(); let out = [ricemath_czt.ZERO_f32; 8]; let scratch = [ricemath_czt.ZERO_f32; 64]
+    let variance = [ricemath_czt.Variance_f32 {}; 8]; let acc: u64 = 0u64
+    while b.step() {
+        ricemath_czt.dtft_band_u_f32(x, sd, 0.0, 0.125, mut out, mut variance, mut scratch) catch { e => acc = acc.wrapping_add(fault(e)) }
+        acc = acc.wrapping_add(sum_f32(out))
+    }
+    acc.black_box()
+}
+pub fn bench_czt_spiral_f32(mut b: std.perf.Bencher) -> u64 {
+    let x = input_f32(); let out = [ricemath_czt.ZERO_f32; 8]; let scratch = [ricemath_czt.ZERO_f32; 64]; let acc: u64 = 0u64
+    while b.step() {
+        ricemath_czt.czt_spiral_f32(x, ricemath_czt.Complex_f32.new_f32(1.0, 0.0), ricemath_czt.Complex_f32.new_f32(0.75, 0.5), mut out, mut scratch) catch { e => acc = acc.wrapping_add(fault(e)) }
+        acc = acc.wrapping_add(sum_f32(out))
+    }
+    acc.black_box()
+}
+pub fn bench_dtft_band_real_f32(mut b: std.perf.Bencher) -> u64 {
+    let r: [f32] = [0.25, 0.5, 0.75, 1.0, 1.25, 1.5, 1.75, 2.0]; let out = [ricemath_czt.ZERO_f32; 8]; let scratch = [ricemath_czt.ZERO_f32; 64]; let acc: u64 = 0u64
+    while b.step() {
+        ricemath_czt.dtft_band_real_f32(r, 0.0, 0.125, mut out, mut scratch) catch { e => acc = acc.wrapping_add(fault(e)) }
+        acc = acc.wrapping_add(sum_f32(out))
+    }
+    acc.black_box()
+}
+pub fn bench_dtft_band_u_real_f32(mut b: std.perf.Bencher) -> u64 {
+    let r: [f32] = [0.25, 0.5, 0.75, 1.0, 1.25, 1.5, 1.75, 2.0]; let e8: [f32] = [0.125; 8]
+    let out = [ricemath_czt.ZERO_f32; 8]; let scratch = [ricemath_czt.ZERO_f32; 64]; let variance = [ricemath_czt.Variance_f32 {}; 8]; let acc: u64 = 0u64
+    while b.step() {
+        ricemath_czt.dtft_band_u_real_f32(r, e8, 0.0, 0.125, mut out, mut variance, mut scratch) catch { e => acc = acc.wrapping_add(fault(e)) }
+        acc = acc.wrapping_add(sum_f32(out))
+    }
+    acc.black_box()
+}
+pub fn bench_zoom_fft_f32(mut b: std.perf.Bencher) -> u64 {
+    let r: [f32] = [0.25, 0.5, 0.75, 1.0, 1.25, 1.5, 1.75, 2.0]
+    let out = [ricemath_czt.ZERO_f32; 8]; let scratch = [ricemath_czt.ZERO_f32; 64]; let acc: u64 = 0u64
+    while b.step() {
+        ricemath_czt.zoom_fft_f32(r, 1.0, 3.0, 8.0, true, mut out, mut scratch) catch { e => acc = acc.wrapping_add(fault(e)) }
+        acc = acc.wrapping_add(sum_f32(out))
+    }
+    acc.black_box()
+}
+pub fn bench_band_frequencies_f32(mut b: std.perf.Bencher) -> u64 {
+    let out: [f32; 8] = [0.0; 8]; let acc: u64 = 0u64
+    while b.step() {
+        ricemath_czt.band_frequencies_f32(1.0, 3.0, true, mut out) catch { e => acc = acc.wrapping_add(fault(e)) }
+        for v in out { acc = acc.wrapping_add(v.to_bits().to_u64()) }
+    }
+    acc.black_box()
+}
+pub fn bench_amplitude_phase_u_f32(mut b: std.perf.Bencher) -> u64 {
+    let acc: u64 = 0u64
+    while b.step() {
+        let pair = ricemath_czt.amplitude_phase_u_f32(ricemath_czt.Complex_f32.new_f32(1.5, 0.5), ricemath_czt.Variance_f32 { re: 0.25, im: 0.125, cov: 0.0625 }) catch { e => { acc = acc.wrapping_add(fault(e)); (0.0, 0.0) } }
+        acc = acc.wrapping_add(pair.0.to_bits().to_u64()).wrapping_add(pair.1.to_bits().to_u64())
+    }
+    acc.black_box()
+}
+pub fn bench_complex_add_f32(mut b: std.perf.Bencher) -> u64 {
+    let p = ricemath_czt.Complex_f32.new_f32(1.5, -0.5); let q = ricemath_czt.Complex_f32.new_f32(0.25, 0.75); let acc: u64 = 0u64
+    while b.step() {
+        let r = ricemath_czt.Complex_f32.add_f32(p, q)
+        acc = acc.wrapping_add(r.re.to_bits().to_u64()).wrapping_add(r.im.to_bits().to_u64())
+    }
+    acc.black_box()
+}
+pub fn bench_complex_sub_f32(mut b: std.perf.Bencher) -> u64 {
+    let p = ricemath_czt.Complex_f32.new_f32(1.5, -0.5); let q = ricemath_czt.Complex_f32.new_f32(0.25, 0.75); let acc: u64 = 0u64
+    while b.step() {
+        let r = ricemath_czt.Complex_f32.sub_f32(p, q)
+        acc = acc.wrapping_add(r.re.to_bits().to_u64()).wrapping_add(r.im.to_bits().to_u64())
+    }
+    acc.black_box()
+}
+pub fn bench_complex_mul_f32(mut b: std.perf.Bencher) -> u64 {
+    let p = ricemath_czt.Complex_f32.new_f32(1.5, -0.5); let q = ricemath_czt.Complex_f32.new_f32(0.25, 0.75); let acc: u64 = 0u64
+    while b.step() {
+        let r = ricemath_czt.Complex_f32.mul_f32(p, q)
+        acc = acc.wrapping_add(r.re.to_bits().to_u64()).wrapping_add(r.im.to_bits().to_u64())
+    }
+    acc.black_box()
+}
+pub fn bench_complex_new_f32(mut b: std.perf.Bencher) -> u64 {
+    let acc: u64 = 0u64
+    while b.step() {
+        let r = ricemath_czt.Complex_f32.new_f32(1.5, -0.5)
+        acc = acc.wrapping_add(r.re.to_bits().to_u64()).wrapping_add(r.im.to_bits().to_u64())
+    }
+    acc.black_box()
+}

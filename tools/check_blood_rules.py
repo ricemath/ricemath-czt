@@ -11,7 +11,7 @@ import shutil
 import sys
 import tempfile
 
-WORKSPACE = 'Workspace { members: ["czt", "check", "example"], toolchain: "0.0.25" }'
+WORKSPACE = 'Workspace { members: ["czt", "check", "example", "bench"], toolchain: "0.0.25" }'
 LIBRARY = 'Package { name: "ricemath_czt", version: "0.1.0", caps: [] }'
 MATH = [
     "exp",
