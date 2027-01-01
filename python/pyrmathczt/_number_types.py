@@ -6,10 +6,12 @@ import ctypes
 import inspect
 import math
 import sys
-from collections.abc import Callable
 from fractions import Fraction
 from functools import wraps
-from typing import Any, NoReturn, SupportsFloat
+from typing import TYPE_CHECKING, Any, NoReturn, SupportsFloat
+
+if TYPE_CHECKING:
+    from collections.abc import Callable
 
 Real = float | int | Fraction | SupportsFloat
 
