@@ -203,7 +203,9 @@ fn transform_cases_2<T: Bits>(w: &mut impl Write, name: &str) -> io::Result<()> 
     ] {
         for slot in 0..2 {
             let mut p = [t(0.0), t(0.1), t(2.0)];
-            p[slot] = bad;
+            if let Some(value) = p.get_mut(slot) {
+                *value = bad;
+            }
             transform(
                 w,
                 name,

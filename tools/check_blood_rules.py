@@ -92,11 +92,43 @@ def _source(root: pathlib.Path, blood: pathlib.Path, source: pathlib.Path) -> li
     return problems
 
 
+def _replay_coverage(root: pathlib.Path, blood: pathlib.Path) -> list[str]:
+    """Every public transform has a replay name, or a module-head omission."""
+    checker = blood / "check" / "main.blood"
+    text = checker.read_text() if checker.is_file() else ""
+    names = re.search(r"priv fn names\(\).*?\{(.*?)\}", text, re.DOTALL)
+    registered = set(re.findall(r'"([^"]+)"', names[1])) if names else set()
+    problems = []
+    for module in ("direct", "fast", "uncertainty"):
+        source = blood / "czt" / f"{module}.blood"
+        if not source.is_file():
+            problems.append(f"blood/czt/{module}.blood: missing transform module")
+            continue
+        body = source.read_text()
+        public = set(re.findall(r"(?m)^pub fn (\w+)\(", code(body)))
+        rust = root / "src" / f"{module}.rs"
+        required = set()
+        if rust.is_file():
+            for name, generic in re.findall(r"pub fn (\w+)(<[^>]+>)?\(", rust.read_text()):
+                required.add(name)
+                if generic:
+                    required.add(f"{name}_f32")
+        head = body.split("namespace", 1)[0]
+        omitted = set(re.findall(r"(?m)^// Not ported: (\w+): \S.+$", head))
+        for name in sorted(public | required):
+            if name in omitted and name not in public:
+                continue
+            if name not in public or name not in registered:
+                problems.append(f"blood/czt/{module}.blood: {name} needs a function and replay name or a module-head Not ported reason")
+    return problems
+
+
 def check(root: pathlib.Path | str) -> list[str]:
     """Return one line for each broken rule, each naming its file."""
     root = pathlib.Path(root)
     blood = root / "blood"
     problems = _library(root, blood)
+    problems += _replay_coverage(root, blood)
     for source in sorted(blood.rglob("*.blood")):
         if ".blood" not in source.relative_to(blood).parts[:-1]:
             problems += _source(root, blood, source)
@@ -116,6 +148,11 @@ def self_test() -> int:
         print("\n".join(check(source)))
         return 1
     mutations = [
+        (
+            "blood/czt/direct.blood",
+            "namespace ricemath_czt",
+            "namespace ricemath_czt\npub fn missing_replay_case() { }",
+        ),
         ("blood/czt/package.blood", "caps: []", "caps: [.Fs]"),
         ("blood/czt/package.blood", '"0.1.0"', '"0.2.0"'),
         ("blood/czt/package.blood", "caps: [] }", "caps: [], deps: [] }"),
