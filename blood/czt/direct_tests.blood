@@ -103,3 +103,39 @@ test "direct definition empty output bounds and tiny values f32" {
     czt_direct_f32([one, one], tiny, tiny, mut out)?
     assert out[0].re == 2.0
 }
+
+
+test "direct native precision and empty output validation f64" {
+    let out = [ZERO; 1]
+    czt_direct([Complex.new(16777216.0, 0.0), Complex.new(1.0, 0.0), Complex.new(-16777216.0, 0.0)], 0.0, 0.0, mut out)?
+    assert out[0].re == 1.0
+    let empty: [Complex; 0] = []
+    let error = loop {
+        czt_direct([ZERO], 2.0, 0.0, mut empty) catch {
+            Error.InvalidInput { name, reason } => break Error.InvalidInput { name, reason },
+            Error.Length { name, expected, found } => break Error.Length { name, expected, found },
+            Error.Overflow { function } => break Error.Overflow { function },
+            Error.Write => break Error.Write
+        }
+        break Error.Write
+    }
+    assert error == Error.InvalidInput { name: "start", reason: "must be from -1 to 1 cycles for each sample" }
+}
+
+
+test "direct native precision and empty output validation f32" {
+    let out = [ZERO_f32; 1]
+    czt_direct_f32([Complex_f32.new_f32(16777216.0, 0.0), Complex_f32.new_f32(1.0, 0.0), Complex_f32.new_f32(-16777216.0, 0.0)], 0.0, 0.0, mut out)?
+    assert out[0].re == 0.0
+    let empty: [Complex_f32; 0] = []
+    let error = loop {
+        czt_direct_f32([ZERO_f32], 2.0, 0.0, mut empty) catch {
+            Error.InvalidInput { name, reason } => break Error.InvalidInput { name, reason },
+            Error.Length { name, expected, found } => break Error.Length { name, expected, found },
+            Error.Overflow { function } => break Error.Overflow { function },
+            Error.Write => break Error.Write
+        }
+        break Error.Write
+    }
+    assert error == Error.InvalidInput { name: "start", reason: "must be from -1 to 1 cycles for each sample" }
+}
