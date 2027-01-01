@@ -1,5 +1,5 @@
 //! Native fast and dependent-module comparison cases. No expected results are stored.
-use super::{Bits, Complex, DIRECT_INPUTS, Float, Write, io, list, variant};
+use super::{Bits, Complex, DIRECT_INPUTS, Write, io, list, variant};
 use ricemath_czt::{czt, czt_batch, czt_scratch_len};
 
 fn fast<T: Bits>(

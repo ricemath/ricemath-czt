@@ -1,5 +1,5 @@
 //! Replay inputs for the earlier zoom and band modules once fast is available.
-use super::{Bits, Complex, DIRECT_INPUTS, Float, Write, io, list, variant};
+use super::{Bits, Complex, DIRECT_INPUTS, Write, io, list, variant};
 use ricemath_czt::{band_frequencies, dtft_band, frft, frft_inverse, zoom_fft};
 
 fn zoom<T: Bits>(
