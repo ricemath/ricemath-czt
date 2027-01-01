@@ -224,7 +224,7 @@ pub fn rem_pio2_large(x: &[f64], y: &mut [f64], e0: i32, prec: usize) -> i32 {
     // FIXME(rust-lang/rust#144518): Inline assembly would cause `no_panic` to fail
     // on the callers of this function. As a workaround, avoid inlining `floor` here
     // when implemented with assembly.
-        extern "C" fn floor(x: f64) -> f64 {
+    extern "C" fn floor(x: f64) -> f64 {
         libm::floor(x)
     }
 
@@ -263,11 +263,7 @@ pub fn rem_pio2_large(x: &[f64], y: &mut [f64], e0: i32, prec: usize) -> i32 {
     let mut j = (jv as i32) - (jx as i32);
     let m = jx + jk;
     for i in 0..=m {
-        f[i] = if j < 0 {
-            0.
-        } else {
-            IPIO2[j as usize] as f64
-        };
+        f[i] = if j < 0 { 0. } else { IPIO2[j as usize] as f64 };
         j += 1;
     }
 
