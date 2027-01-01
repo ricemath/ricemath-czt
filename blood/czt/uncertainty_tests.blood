@@ -258,3 +258,91 @@ test "amplitude phase errors and borders f32" {
     let result = amplitude_phase_u_f32(Complex_f32.new_f32(4.0, 0.0), Variance_f32 { re: 0.01, im: 0.01 })?
     assert (result.1 - 0.025).abs() < 0.000001
 }
+
+test "uncertainty buffer order empty output and propagation errors f64" {
+    let one = Complex.new(1.0, 0.0)
+    let out = [Complex.new(9.0, 8.0); 2]
+    let variance = [Variance { re: 7.0, im: 6.0, cov: 5.0 }; 2]
+    let scratch = [ZERO; 64]
+    let nan: f64 = 0.0 / 0.0
+    let error = loop { czt_u([one], [Complex.new(0.25, 0.125)], 0.0, 0.1, mut out, mut variance[0..1], mut scratch[0..0]) catch { Error.InvalidInput { name, reason } => break Error.InvalidInput { name, reason }, Error.Length { name, expected, found } => break Error.Length { name, expected, found }, Error.Overflow { function } => break Error.Overflow { function }, Error.Write => break Error.Write }; break Error.Write }
+    assert error == Error.Length { name: "variance", expected: 2, found: 1 }
+    let error = loop { czt_u([one], [Complex.new(0.25, 0.125)], nan, 0.1, mut out[0..0], mut variance[0..0], mut scratch[0..0]) catch { Error.InvalidInput { name, reason } => break Error.InvalidInput { name, reason }, Error.Length { name, expected, found } => break Error.Length { name, expected, found }, Error.Overflow { function } => break Error.Overflow { function }, Error.Write => break Error.Write }; break Error.Write }
+    assert error == Error.InvalidInput { name: "start", reason: "must be from -1 to 1 cycles for each sample" }
+    czt_u([one], [Complex.new(0.25, 0.125)], 0.0, 0.1, mut out[0..0], mut variance[0..0], mut scratch[0..0])?
+    let error = loop { czt_u([Complex.new(nan, 0.0)], [Complex.new(0.25, 0.125)], 0.0, 0.1, mut out, mut variance, mut scratch) catch { Error.InvalidInput { name, reason } => break Error.InvalidInput { name, reason }, Error.Length { name, expected, found } => break Error.Length { name, expected, found }, Error.Overflow { function } => break Error.Overflow { function }, Error.Write => break Error.Write }; break Error.Write }
+    assert error == Error.InvalidInput { name: "x", reason: "must be finite" }
+    let error = loop { frft_u([one], [Complex.new(0.25, 0.125)], 0.1, mut out, mut variance[0..1], mut scratch[0..0]) catch { Error.InvalidInput { name, reason } => break Error.InvalidInput { name, reason }, Error.Length { name, expected, found } => break Error.Length { name, expected, found }, Error.Overflow { function } => break Error.Overflow { function }, Error.Write => break Error.Write }; break Error.Write }
+    assert error == Error.Length { name: "variance", expected: 2, found: 1 }
+    let error = loop { frft_u([one], [Complex.new(0.25, 0.125)], nan, mut out[0..0], mut variance[0..0], mut scratch[0..0]) catch { Error.InvalidInput { name, reason } => break Error.InvalidInput { name, reason }, Error.Length { name, expected, found } => break Error.Length { name, expected, found }, Error.Overflow { function } => break Error.Overflow { function }, Error.Write => break Error.Write }; break Error.Write }
+    assert error == Error.InvalidInput { name: "alpha", reason: "must be finite and from -1 to 1" }
+    frft_u([one], [Complex.new(0.25, 0.125)], 0.1, mut out[0..0], mut variance[0..0], mut scratch[0..0])?
+    let error = loop { frft_u([Complex.new(nan, 0.0)], [Complex.new(0.25, 0.125)], 0.1, mut out, mut variance, mut scratch) catch { Error.InvalidInput { name, reason } => break Error.InvalidInput { name, reason }, Error.Length { name, expected, found } => break Error.Length { name, expected, found }, Error.Overflow { function } => break Error.Overflow { function }, Error.Write => break Error.Write }; break Error.Write }
+    assert error == Error.InvalidInput { name: "x", reason: "must be finite" }
+    let error = loop { dtft_band_u([one], [Complex.new(0.25, 0.125)], 0.0, 0.1, mut out, mut variance[0..1], mut scratch[0..0]) catch { Error.InvalidInput { name, reason } => break Error.InvalidInput { name, reason }, Error.Length { name, expected, found } => break Error.Length { name, expected, found }, Error.Overflow { function } => break Error.Overflow { function }, Error.Write => break Error.Write }; break Error.Write }
+    assert error == Error.Length { name: "variance", expected: 2, found: 1 }
+    let error = loop { dtft_band_u([one], [Complex.new(0.25, 0.125)], nan, 0.1, mut out[0..0], mut variance[0..0], mut scratch[0..0]) catch { Error.InvalidInput { name, reason } => break Error.InvalidInput { name, reason }, Error.Length { name, expected, found } => break Error.Length { name, expected, found }, Error.Overflow { function } => break Error.Overflow { function }, Error.Write => break Error.Write }; break Error.Write }
+    assert error == Error.InvalidInput { name: "start", reason: "must be from -1 to 1 cycles for each sample" }
+    dtft_band_u([one], [Complex.new(0.25, 0.125)], 0.0, 0.1, mut out[0..0], mut variance[0..0], mut scratch[0..0])?
+    let error = loop { dtft_band_u([Complex.new(nan, 0.0)], [Complex.new(0.25, 0.125)], 0.0, 0.1, mut out, mut variance, mut scratch) catch { Error.InvalidInput { name, reason } => break Error.InvalidInput { name, reason }, Error.Length { name, expected, found } => break Error.Length { name, expected, found }, Error.Overflow { function } => break Error.Overflow { function }, Error.Write => break Error.Write }; break Error.Write }
+    assert error == Error.InvalidInput { name: "x", reason: "must be finite" }
+    let error = loop { dtft_band_u_real([1.0], [0.25], 0.0, 0.1, mut out, mut variance[0..1], mut scratch[0..0]) catch { Error.InvalidInput { name, reason } => break Error.InvalidInput { name, reason }, Error.Length { name, expected, found } => break Error.Length { name, expected, found }, Error.Overflow { function } => break Error.Overflow { function }, Error.Write => break Error.Write }; break Error.Write }
+    assert error == Error.Length { name: "variance", expected: 2, found: 1 }
+    let error = loop { dtft_band_u_real([1.0], [0.25], nan, 0.1, mut out[0..0], mut variance[0..0], mut scratch[0..0]) catch { Error.InvalidInput { name, reason } => break Error.InvalidInput { name, reason }, Error.Length { name, expected, found } => break Error.Length { name, expected, found }, Error.Overflow { function } => break Error.Overflow { function }, Error.Write => break Error.Write }; break Error.Write }
+    assert error == Error.InvalidInput { name: "start", reason: "must be from -1 to 1 cycles for each sample" }
+    dtft_band_u_real([1.0], [0.25], 0.0, 0.1, mut out[0..0], mut variance[0..0], mut scratch[0..0])?
+    let error = loop { dtft_band_u_real([nan], [0.25], 0.0, 0.1, mut out, mut variance, mut scratch) catch { Error.InvalidInput { name, reason } => break Error.InvalidInput { name, reason }, Error.Length { name, expected, found } => break Error.Length { name, expected, found }, Error.Overflow { function } => break Error.Overflow { function }, Error.Write => break Error.Write }; break Error.Write }
+    assert error == Error.InvalidInput { name: "x", reason: "must be finite" }
+    assert out[0] == Complex.new(9.0, 8.0)
+    assert variance[0] == Variance { re: 7.0, im: 6.0, cov: 5.0 }
+    let error = loop { uncertainty_check(18446744073709551615u64, [ZERO], 2, variance, scratch) catch { Error.InvalidInput { name, reason } => break Error.InvalidInput { name, reason }, Error.Length { name, expected, found } => break Error.Length { name, expected, found }, Error.Overflow { function } => break Error.Overflow { function }, Error.Write => break Error.Write }; break Error.Write }
+    assert error == Error.Overflow { function: "uncertainty" }
+    let max = f64.from_bits(0x7fefffffffffffffu64)
+    let error = loop { czt_u([one], [Complex.new(max, max)], 0.0, 0.1, mut out, mut variance, mut scratch) catch { Error.InvalidInput { name, reason } => break Error.InvalidInput { name, reason }, Error.Length { name, expected, found } => break Error.Length { name, expected, found }, Error.Overflow { function } => break Error.Overflow { function }, Error.Write => break Error.Write }; break Error.Write }
+    assert error == Error.InvalidInput { name: "x", reason: "must be finite" }
+    assert out[0] == one
+}
+
+test "uncertainty buffer order empty output and propagation errors f32" {
+    let one = Complex_f32.new_f32(1.0, 0.0)
+    let out = [Complex_f32.new_f32(9.0, 8.0); 2]
+    let variance = [Variance_f32 { re: 7.0, im: 6.0, cov: 5.0 }; 2]
+    let scratch = [ZERO_f32; 64]
+    let nan: f32 = 0.0 / 0.0
+    let error = loop { czt_u_f32([one], [Complex_f32.new_f32(0.25, 0.125)], 0.0, 0.1, mut out, mut variance[0..1], mut scratch[0..0]) catch { Error.InvalidInput { name, reason } => break Error.InvalidInput { name, reason }, Error.Length { name, expected, found } => break Error.Length { name, expected, found }, Error.Overflow { function } => break Error.Overflow { function }, Error.Write => break Error.Write }; break Error.Write }
+    assert error == Error.Length { name: "variance", expected: 2, found: 1 }
+    let error = loop { czt_u_f32([one], [Complex_f32.new_f32(0.25, 0.125)], nan, 0.1, mut out[0..0], mut variance[0..0], mut scratch[0..0]) catch { Error.InvalidInput { name, reason } => break Error.InvalidInput { name, reason }, Error.Length { name, expected, found } => break Error.Length { name, expected, found }, Error.Overflow { function } => break Error.Overflow { function }, Error.Write => break Error.Write }; break Error.Write }
+    assert error == Error.InvalidInput { name: "start", reason: "must be from -1 to 1 cycles for each sample" }
+    czt_u_f32([one], [Complex_f32.new_f32(0.25, 0.125)], 0.0, 0.1, mut out[0..0], mut variance[0..0], mut scratch[0..0])?
+    let error = loop { czt_u_f32([Complex_f32.new_f32(nan, 0.0)], [Complex_f32.new_f32(0.25, 0.125)], 0.0, 0.1, mut out, mut variance, mut scratch) catch { Error.InvalidInput { name, reason } => break Error.InvalidInput { name, reason }, Error.Length { name, expected, found } => break Error.Length { name, expected, found }, Error.Overflow { function } => break Error.Overflow { function }, Error.Write => break Error.Write }; break Error.Write }
+    assert error == Error.InvalidInput { name: "x", reason: "must be finite" }
+    let error = loop { frft_u_f32([one], [Complex_f32.new_f32(0.25, 0.125)], 0.1, mut out, mut variance[0..1], mut scratch[0..0]) catch { Error.InvalidInput { name, reason } => break Error.InvalidInput { name, reason }, Error.Length { name, expected, found } => break Error.Length { name, expected, found }, Error.Overflow { function } => break Error.Overflow { function }, Error.Write => break Error.Write }; break Error.Write }
+    assert error == Error.Length { name: "variance", expected: 2, found: 1 }
+    let error = loop { frft_u_f32([one], [Complex_f32.new_f32(0.25, 0.125)], nan, mut out[0..0], mut variance[0..0], mut scratch[0..0]) catch { Error.InvalidInput { name, reason } => break Error.InvalidInput { name, reason }, Error.Length { name, expected, found } => break Error.Length { name, expected, found }, Error.Overflow { function } => break Error.Overflow { function }, Error.Write => break Error.Write }; break Error.Write }
+    assert error == Error.InvalidInput { name: "alpha", reason: "must be finite and from -1 to 1" }
+    frft_u_f32([one], [Complex_f32.new_f32(0.25, 0.125)], 0.1, mut out[0..0], mut variance[0..0], mut scratch[0..0])?
+    let error = loop { frft_u_f32([Complex_f32.new_f32(nan, 0.0)], [Complex_f32.new_f32(0.25, 0.125)], 0.1, mut out, mut variance, mut scratch) catch { Error.InvalidInput { name, reason } => break Error.InvalidInput { name, reason }, Error.Length { name, expected, found } => break Error.Length { name, expected, found }, Error.Overflow { function } => break Error.Overflow { function }, Error.Write => break Error.Write }; break Error.Write }
+    assert error == Error.InvalidInput { name: "x", reason: "must be finite" }
+    let error = loop { dtft_band_u_f32([one], [Complex_f32.new_f32(0.25, 0.125)], 0.0, 0.1, mut out, mut variance[0..1], mut scratch[0..0]) catch { Error.InvalidInput { name, reason } => break Error.InvalidInput { name, reason }, Error.Length { name, expected, found } => break Error.Length { name, expected, found }, Error.Overflow { function } => break Error.Overflow { function }, Error.Write => break Error.Write }; break Error.Write }
+    assert error == Error.Length { name: "variance", expected: 2, found: 1 }
+    let error = loop { dtft_band_u_f32([one], [Complex_f32.new_f32(0.25, 0.125)], nan, 0.1, mut out[0..0], mut variance[0..0], mut scratch[0..0]) catch { Error.InvalidInput { name, reason } => break Error.InvalidInput { name, reason }, Error.Length { name, expected, found } => break Error.Length { name, expected, found }, Error.Overflow { function } => break Error.Overflow { function }, Error.Write => break Error.Write }; break Error.Write }
+    assert error == Error.InvalidInput { name: "start", reason: "must be from -1 to 1 cycles for each sample" }
+    dtft_band_u_f32([one], [Complex_f32.new_f32(0.25, 0.125)], 0.0, 0.1, mut out[0..0], mut variance[0..0], mut scratch[0..0])?
+    let error = loop { dtft_band_u_f32([Complex_f32.new_f32(nan, 0.0)], [Complex_f32.new_f32(0.25, 0.125)], 0.0, 0.1, mut out, mut variance, mut scratch) catch { Error.InvalidInput { name, reason } => break Error.InvalidInput { name, reason }, Error.Length { name, expected, found } => break Error.Length { name, expected, found }, Error.Overflow { function } => break Error.Overflow { function }, Error.Write => break Error.Write }; break Error.Write }
+    assert error == Error.InvalidInput { name: "x", reason: "must be finite" }
+    let error = loop { dtft_band_u_real_f32([1.0], [0.25], 0.0, 0.1, mut out, mut variance[0..1], mut scratch[0..0]) catch { Error.InvalidInput { name, reason } => break Error.InvalidInput { name, reason }, Error.Length { name, expected, found } => break Error.Length { name, expected, found }, Error.Overflow { function } => break Error.Overflow { function }, Error.Write => break Error.Write }; break Error.Write }
+    assert error == Error.Length { name: "variance", expected: 2, found: 1 }
+    let error = loop { dtft_band_u_real_f32([1.0], [0.25], nan, 0.1, mut out[0..0], mut variance[0..0], mut scratch[0..0]) catch { Error.InvalidInput { name, reason } => break Error.InvalidInput { name, reason }, Error.Length { name, expected, found } => break Error.Length { name, expected, found }, Error.Overflow { function } => break Error.Overflow { function }, Error.Write => break Error.Write }; break Error.Write }
+    assert error == Error.InvalidInput { name: "start", reason: "must be from -1 to 1 cycles for each sample" }
+    dtft_band_u_real_f32([1.0], [0.25], 0.0, 0.1, mut out[0..0], mut variance[0..0], mut scratch[0..0])?
+    let error = loop { dtft_band_u_real_f32([nan], [0.25], 0.0, 0.1, mut out, mut variance, mut scratch) catch { Error.InvalidInput { name, reason } => break Error.InvalidInput { name, reason }, Error.Length { name, expected, found } => break Error.Length { name, expected, found }, Error.Overflow { function } => break Error.Overflow { function }, Error.Write => break Error.Write }; break Error.Write }
+    assert error == Error.InvalidInput { name: "x", reason: "must be finite" }
+    assert out[0] == Complex_f32.new_f32(9.0, 8.0)
+    assert variance[0] == Variance_f32 { re: 7.0, im: 6.0, cov: 5.0 }
+    let error = loop { uncertainty_check_f32(18446744073709551615u64, [ZERO_f32], 2, variance, scratch) catch { Error.InvalidInput { name, reason } => break Error.InvalidInput { name, reason }, Error.Length { name, expected, found } => break Error.Length { name, expected, found }, Error.Overflow { function } => break Error.Overflow { function }, Error.Write => break Error.Write }; break Error.Write }
+    assert error == Error.Overflow { function: "uncertainty" }
+    let max = f32.from_bits(0x7f7fffffu32)
+    let error = loop { czt_u_f32([one], [Complex_f32.new_f32(max, max)], 0.0, 0.1, mut out, mut variance, mut scratch) catch { Error.InvalidInput { name, reason } => break Error.InvalidInput { name, reason }, Error.Length { name, expected, found } => break Error.Length { name, expected, found }, Error.Overflow { function } => break Error.Overflow { function }, Error.Write => break Error.Write }; break Error.Write }
+    assert error == Error.InvalidInput { name: "x", reason: "must be finite" }
+    assert out[0] == one
+}
