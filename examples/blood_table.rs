@@ -7,6 +7,10 @@
 //! variant with its fields. Error rows give a variant, fields and its Display text.
 //! Direct rows include the output length, followed by output or an error variant.
 
+#[path = "blood_table/dependents.rs"]
+mod dependents;
+#[path = "blood_table/fast.rs"]
+mod fast;
 #[path = "blood_kernels/k_cos.rs"]
 mod k_cos;
 #[path = "blood_kernels/k_cosf.rs"]
@@ -25,10 +29,6 @@ mod rem_pio2_large;
 mod rem_pio2f;
 #[path = "blood_table/sincos.rs"]
 mod sincos;
-#[path = "blood_table/fast.rs"]
-mod fast;
-#[path = "blood_table/dependents.rs"]
-mod dependents;
 
 use ricemath_czt::{Complex, Error, Float, czt_direct, czt_spiral};
 use std::io::{self, Write};

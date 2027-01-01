@@ -22,8 +22,26 @@ fn rust_table_encoding() {
         let single_result = matches!(name, "k_cosf" | "k_sinf");
         let last = fields.len() - 1;
         for (index, field) in fields.iter().enumerate().skip(1) {
+            let integer = if name.starts_with("zoom_fft") {
+                matches!(index, 5..=7)
+            } else if name.starts_with("band_frequencies") {
+                matches!(index, 3..=4)
+            } else if name.starts_with("frft_inverse") {
+                matches!(index, 2..=3)
+            } else if name.starts_with("frft") {
+                matches!(index, 3..=4)
+            } else if name.starts_with("dtft_band") {
+                matches!(index, 4..=5)
+            } else {
+                false
+            };
+            if integer {
+                field.parse::<usize>().unwrap();
+                continue;
+            }
             if ((name == "czt" || name == "czt_f32") && (index == 4 || index == 5))
-                || (name.starts_with("czt_batch") && (index == 2 || index == 5 || index == 6)) {
+                || (name.starts_with("czt_batch") && (index == 2 || index == 5 || index == 6))
+            {
                 field.parse::<usize>().unwrap();
                 continue;
             }
