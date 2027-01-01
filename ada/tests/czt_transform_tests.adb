@@ -1502,7 +1502,8 @@ package body Czt_Transform_Tests is
             end if;
          end;
       end loop;
-      Assert (Variances >= 100 and then Phases >= 20, "extension row coverage");
+      Assert
+        (Variances >= 100 and then Phases >= 20, "extension row coverage");
    end Replay_Extensions;
 
 end Czt_Transform_Tests;

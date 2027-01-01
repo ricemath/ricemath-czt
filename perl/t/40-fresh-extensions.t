@@ -75,14 +75,17 @@ for my $single ( 0, 1 ) {
             next;
         }
         my ( $n, @got ) = transform( $name, $suffix, \@a );
-        my $bound = $scale * 32 * ( $n + 1 ) * ( $a[2] + 1 ) * $eps;
-        my $worst = 0;
+        my $bound  = $scale * 32 * ( $n + 1 ) * ( $a[2] + 1 ) * $eps;
+        my $worst  = 0;
+        my $within = 1;
         for my $i ( 0 .. $#want ) {
             my $d = abs( ( $got[$i] // 1e99 ) - $want[$i] );
             $worst = $d if $d > $worst;
+            $within &&= $d <= $bound;
         }
         is( scalar @got, scalar @want, "$name$suffix length" );
-        ok( $worst <= $bound, "$name$suffix against mpmath" ) or diag("worst $worst bound $bound");
+        ok( $within && $worst <= $bound, "$name$suffix against mpmath" )
+            or diag("worst $worst bound $bound");
     }
     for my $name (qw(czt_u frft_u dtft_band_u dtft_band_real_u zoom_fft_u amplitude_phase_u)) {
         is( $seen{$name}, 20, "$name$suffix reference coverage" );

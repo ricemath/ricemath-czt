@@ -63,3 +63,9 @@ export RICEMATH_CZT_OBJ="$PWD/target/ada"
 gprbuild -P ada/ricemath_czt.gpr -p -q
 target/ada/test_runner`, /Failed Assertions: 0/);
 });
+
+// The Rust SVERIF target also reads the changed fixture.
+test('existing Rust fixture consumers remain green', () => {
+  check(`bash wasm/build.sh
+cargo test --offline --test sverif`, /65 passed; 0 failed; 0 ignored/);
+});

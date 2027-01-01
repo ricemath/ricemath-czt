@@ -260,7 +260,7 @@
                     BY VALUE NSCR BY REFERENCE DET RETURNING ST
            END-EVALUATE
            PERFORM CHECK-STATUS
-           COMPUTE BOUND = MAXSC * 32 * (NX + 1) * (M + 1) * (2 ** -23)
+           COMPUTE BOUND = MAXSC * 32 * (NX + 1) * (M + 1) / (2 ** 23)
            PERFORM VARYING I FROM 1 BY 1 UNTIL I > M
               MOVE OUT32-RE(I) TO GOT
               MOVE WANT(2 * I - 1) TO CB
@@ -305,7 +305,7 @@
               BY REFERENCE VV32 BY REFERENCE PH32 BY REFERENCE PH32-V(2)
               BY REFERENCE DET RETURNING ST
            PERFORM CHECK-STATUS
-           COMPUTE BOUND = 64 * (2 ** -23)
+           COMPUTE BOUND = 64 / (2 ** 23)
            MOVE PH32-V(1) TO GOT MOVE WANT(1) TO CB
            PERFORM NEAR
            MOVE PH32-V(2) TO GOT MOVE WANT(2) TO CB
