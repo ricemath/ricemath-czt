@@ -271,3 +271,6 @@ have been licensed under extremely permissive terms.
 ------------------------------------------------------------------------------
 
 Copyright notices are retained in src/* files where relevant.
+
+Native Blood sine/cosine ports: blood/czt/math_sincos.blood and math_sincosf.blood.
+The Sun permission notices are retained at each file head and in blood/NOTICE.
