@@ -1,17 +1,17 @@
 # Functions of the C header that a language does not have yet. Write them; add no line.
-amplitude_phase_u_f32: matlab wasm
-band_frequencies_f32: java matlab wasm
-czt_batch_f32: java matlab wasm
-czt_direct_f32: java matlab wasm
-czt_f32: java matlab wasm
-czt_spiral_f32: java matlab wasm
-czt_u_f32: java matlab wasm
-dtft_band_f32: java matlab wasm
+amplitude_phase_u_f32: matlab
+band_frequencies_f32: java matlab
+czt_batch_f32: java matlab
+czt_direct_f32: java matlab
+czt_f32: java matlab
+czt_spiral_f32: java matlab
+czt_u_f32: java matlab
+dtft_band_f32: java matlab
 dtft_band_real_f32: java matlab
 dtft_band_real_u_f32: java matlab
-dtft_band_u_f32: java matlab wasm
-frft_f32: java matlab wasm
-frft_inverse_f32: java matlab wasm
-frft_u_f32: java matlab wasm
-zoom_fft_f32: java matlab wasm
-zoom_fft_u_f32: java matlab wasm
+dtft_band_u_f32: java matlab
+frft_f32: java matlab
+frft_inverse_f32: java matlab
+frft_u_f32: java matlab
+zoom_fft_f32: java matlab
+zoom_fft_u_f32: java matlab

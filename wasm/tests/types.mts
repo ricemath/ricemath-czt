@@ -1,4 +1,4 @@
-import { createCzt, CztError, type CztApi, type Values, type Count } from '../js/index.js';
+import { createCzt, CztError, type CztApi, type Values, type Count, type Ratio, type ExactInput } from '../js/index.js';
 
 // Given the declarations, when a TypeScript client compiles, then every function is usable.
 async function client(bytes: Uint8Array): Promise<CztApi> {
@@ -36,6 +36,38 @@ async function client(bytes: Uint8Array): Promise<CztApi> {
   api.cztDirect(['one'], 0, 1, 4);
   // @ts-expect-error The precision must be 32 or 64.
   await createCzt(bytes, 16);
+  const ratio: Ratio = { num: 1n, den: 2n };
+  const exact: ExactInput = 0n;
+  api.cztDirectF32(x, 0, 0.5, m);
+  api.cztRatio(x, exact, ratio, m);
+  api.cztDirectRatio(x, exact, ratio, m);
+  api.cztBatchRatio(x, 2, exact, ratio, m);
+  api.frftRatio(x, ratio);
+  api.zoomFftRatio([1, 0], 1n, 3n, 8n, true, 3);
+  api.cztDirectI64(x, 0n, 1n, m);
+  api.cztI64(x, 0n, 1n, m);
+  api.cztBatchI64(x, 2, 0n, 1n, m);
+  api.frftI64(x, 1n);
+  api.zoomFftI64([1, 0], 1n, 3n, 8n, true, 3);
+  api.cztF32(x, 0, 0.5, m, 0.1);
+  api.frftF32(x, 0.5);
+  api.frftInverseF32(x);
+  api.dtftBandF32(x, 0, 0.5, m);
+  api.cztBatchF32(x, 2, 0, 0.5, m);
+  api.cztSpiralF32(x, a, a, m);
+  api.amplitudePhaseUF32([2, 0], [1, 1, 0]);
+  api.bandFrequenciesF32(1, 3, true, 3);
+  api.zoomFftF32([1, 0], 1, 3, 8, true, 3);
+  api.cztUF32(x, 0.1, 0, 0.5, m);
+  api.frftUF32(x, 0.1, 0.5);
+  api.dtftBandUF32(x, 0.1, 0, 0.5, m);
+  api.zoomFftUF32([1, 0], 0.1, 1, 3, 8, true, 3);
+  // @ts-expect-error A ratio parameter cannot be a number.
+  api.cztRatio(x, 0, ratio, m);
+  // @ts-expect-error Ratio parts must be bigint.
+  api.frftRatio(x, { num: 1, den: 2 });
+  // @ts-expect-error I64 parameters accept only bigint.
+  api.frftI64(x, ratio);
   return api;
 }
 void client;

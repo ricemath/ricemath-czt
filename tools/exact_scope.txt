@@ -10,3 +10,5 @@ src/number.rs
 src/spiral.rs
 src/uncertainty.rs
 src/zoom.rs
+wasm/js/number-inputs.js
+wasm/js/number-forms.js

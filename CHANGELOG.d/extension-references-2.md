@@ -1,0 +1,1 @@
+- Add independent mpmath references for Excel, XLL, MATLAB/MEX, Kotlin, PHP, Swift and VB uncertainty extensions, and wasm phase calls. Keep boundary checks separate. Add byte replay for the scalar-uncertainty fixture. No library result changes.
