@@ -1,0 +1,127 @@
+//! Acceptance checks for the disposable comparison table.
+use super::*;
+
+#[test]
+fn rust_table_encoding() {
+    // Given both precisions, when Rust computes the table, then every numeric
+    // field uses fixed-width bits or decimal counts, with comma-separated lists.
+    let mut output = Vec::new();
+    table(&mut output).unwrap();
+    let text = String::from_utf8(output).unwrap();
+    for line in text.lines() {
+        let fields: Vec<_> = line.split('\t').collect();
+        let name = fields[0];
+        if name == "Error" {
+            assert_eq!(fields.len(), 3);
+            continue;
+        }
+        let width = if name.ends_with("_f32") { 8 } else { 16 };
+        let last = fields.len() - 1;
+        for (index, field) in fields.iter().enumerate().skip(1) {
+            if name.starts_with("czt_spiral") && (index == 4 || index == 5) {
+                field.parse::<usize>().unwrap();
+                continue;
+            }
+            if index == last && field.contains(':') {
+                continue;
+            }
+            for bits in field.split(',').filter(|value| !value.is_empty()) {
+                assert_eq!(bits.len(), width, "{line}");
+                u64::from_str_radix(bits, 16).unwrap();
+            }
+        }
+    }
+}
+
+#[test]
+fn complete_comparison_cases() {
+    // Given fixture inputs and Rust edges, when the table is generated, then
+    // every ported function and precision has its cases and errors with reasons.
+    let mut output = Vec::new();
+    table(&mut output).unwrap();
+    let text = String::from_utf8(output).unwrap();
+    for suffix in ["", "_f32"] {
+        for name in [
+            "Complex.new",
+            "Complex.add",
+            "Complex.sub",
+            "Complex.mul",
+            "czt_spiral",
+        ] {
+            let prefix = format!("{name}{suffix}\t");
+            assert!(
+                text.lines()
+                    .filter(|line| line.starts_with(&prefix))
+                    .count()
+                    >= 3
+            );
+        }
+        for error in [
+            "Length:x:1:0",
+            "Length:scratch:3:0",
+            "Length:scratch:3:1",
+            "Length:scratch:3:2",
+            "InvalidInput:x:must be finite",
+            "InvalidInput:a:must be finite and nonzero",
+            "InvalidInput:w:must be finite and nonzero",
+            "Overflow:czt_spiral",
+        ] {
+            assert!(
+                text.lines()
+                    .any(|line| line.starts_with(&format!("czt_spiral{suffix}\t"))
+                        && line.ends_with(error))
+            );
+        }
+    }
+    for (variant, reason) in [
+        ("InvalidInput", "must be finite"),
+        ("Length", "expected"),
+        ("Overflow", "the value does not fit"),
+        ("Write", "the writer reported an error"),
+    ] {
+        assert!(text.lines().any(|line| line.starts_with(&format!("Error\t{variant}")) && line.contains(reason)));
+    }
+    let fixtures = include_str!("../../tests/fixtures/values.tsv");
+    let inputs: Vec<_> = fixtures
+        .lines()
+        .filter_map(|line| {
+            let mut fields = line.split('\t');
+            (fields.next()? == "czt_spiral").then(|| fields.next().unwrap())
+        })
+        .collect();
+    assert_eq!(inputs.len(), SPIRAL_INPUTS.len());
+    for (row, &(parts, ar, ai, wr, wi, m)) in inputs.iter().zip(SPIRAL_INPUTS) {
+        let fields: Vec<_> = row.split(';').collect();
+        let values: Vec<f64> = fields[5].split(',').map(|s| s.parse().unwrap()).collect();
+        assert_eq!(values, parts);
+        assert_eq!(
+            [ar, ai, wr, wi],
+            core::array::from_fn(|i| fields[i].parse::<f64>().unwrap())
+        );
+        assert_eq!(m, fields[4].parse::<usize>().unwrap());
+    }
+}
+
+#[test]
+fn fresh_rust_results() {
+    // Given two different inputs, when the row is generated, then the result
+    // changes with the Rust calculation. Production source reads no input file.
+    let one = Complex::new(1.0_f64, 0.0);
+    let mut output = Vec::new();
+    spiral(&mut output, &[one], one, one, 1, 1).unwrap();
+    spiral(&mut output, &[one + one], one, one, 1, 1).unwrap();
+    let text = String::from_utf8(output).unwrap();
+    let rows: Vec<_> = text.lines().collect();
+    assert!(rows[0].ends_with(&pair(one)));
+    assert!(rows[1].ends_with(&pair(one + one)));
+    let source = include_str!("../blood_table.rs");
+    for forbidden in [
+        "include_str!",
+        "read_to_string",
+        "File::",
+        "std::fs",
+        "Command::",
+    ] {
+        assert!(!source.contains(forbidden));
+    }
+}
