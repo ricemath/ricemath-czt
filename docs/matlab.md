@@ -77,27 +77,27 @@ error kind: length
 
 ## Functions
 
-Every function is `ricemath.czt.<name>`. The C export has the prefix `rm_czt_` and the suffix `_f64` (or `_f32` for `single` input).
+Every function is `ricemath.czt.<name>`. The C export has the prefix `rm_czt_` with no precision suffix for `double`, or the suffix `_f32` for `single` input.
 
 | Function | C export | What it does |
 |---|---|---|
-| [`czt`](#czt) | `rm_czt_czt_f64` | Finds the spectrum of a signal at frequencies that you choose, and does it fast. |
-| [`czt_direct`](#czt_direct) | `rm_czt_czt_direct_f64` | Finds the same spectrum as `czt` with the plain sum. Use it for short signals. |
-| [`czt_scratch_len`](#czt_scratch_len) | `rm_czt_czt_scratch_len_f64` | Gives the work length that `czt` needs for `n` inputs and `m` outputs. |
-| [`czt_batch`](#czt_batch) | `rm_czt_czt_batch_f64` | Finds the spectrum of many rows of the same length in one call. |
-| [`czt_spiral`](#czt_spiral) | `rm_czt_czt_spiral_f64` | Finds the spectrum at points on a spiral. Use it when the signal grows or decays. |
-| [`band_frequencies`](#band_frequencies) | `rm_czt_band_frequencies_f64` | Writes the equally spaced frequencies of a band. |
-| [`zoom_fft`](#zoom_fft) | `rm_czt_zoom_fft_f64` | Finds the spectrum of a signal in one band of frequencies. |
-| [`dtft_band`](#dtft_band) | `rm_czt_dtft_band_f64` | Finds the discrete-time Fourier transform of a complex signal on a grid. |
-| [`dtft_band_real`](#dtft_band_real) | `rm_czt_dtft_band_real_f64` | Finds the discrete-time Fourier transform of a real signal on a grid. |
-| [`frft`](#frft) | `rm_czt_frft_f64` | Finds the fractional Fourier transform of a signal. |
-| [`frft_inverse`](#frft_inverse) | `rm_czt_frft_inverse_f64` | Finds the inverse fractional Fourier transform. |
-| [`czt_u`](#czt_u) | `rm_czt_czt_u_f64` | Finds `czt` and the variance of each output. |
-| [`frft_u`](#frft_u) | `rm_czt_frft_u_f64` | Finds `frft` and the variance of each output. |
-| [`dtft_band_u`](#dtft_band_u) | `rm_czt_dtft_band_u_f64` | Finds `dtft_band` and the variance of each output. |
-| [`dtft_band_real_u`](#dtft_band_real_u) | `rm_czt_dtft_band_real_u_f64` | Finds `dtft_band_real` and the variance of each output. |
-| [`zoom_fft_u`](#zoom_fft_u) | `rm_czt_zoom_fft_u_f64` | Finds `zoom_fft` and the variance of each output. |
-| [`amplitude_phase_u`](#amplitude_phase_u) | `rm_czt_amplitude_phase_u_f64` | Finds the amplitude and the phase of a value, with its variance. |
+| [`czt`](#czt) | `rm_czt_czt` | Finds the spectrum of a signal at frequencies that you choose, and does it fast. |
+| [`czt_direct`](#czt_direct) | `rm_czt_czt_direct` | Finds the same spectrum as `czt` with the plain sum. Use it for short signals. |
+| [`czt_scratch_len`](#czt_scratch_len) | `rm_czt_czt_scratch_len` | Gives the work length that `czt` needs for `n` inputs and `m` outputs. |
+| [`czt_batch`](#czt_batch) | `rm_czt_czt_batch` | Finds the spectrum of many rows of the same length in one call. |
+| [`czt_spiral`](#czt_spiral) | `rm_czt_czt_spiral` | Finds the spectrum at points on a spiral. Use it when the signal grows or decays. |
+| [`band_frequencies`](#band_frequencies) | `rm_czt_band_frequencies` | Writes the equally spaced frequencies of a band. |
+| [`zoom_fft`](#zoom_fft) | `rm_czt_zoom_fft` | Finds the spectrum of a signal in one band of frequencies. |
+| [`dtft_band`](#dtft_band) | `rm_czt_dtft_band` | Finds the discrete-time Fourier transform of a complex signal on a grid. |
+| [`dtft_band_real`](#dtft_band_real) | `rm_czt_dtft_band_real` | Finds the discrete-time Fourier transform of a real signal on a grid. |
+| [`frft`](#frft) | `rm_czt_frft` | Finds the fractional Fourier transform of a signal. |
+| [`frft_inverse`](#frft_inverse) | `rm_czt_frft_inverse` | Finds the inverse fractional Fourier transform. |
+| [`czt_u`](#czt_u) | `rm_czt_czt_u` | Finds `czt` and the variance of each output. |
+| [`frft_u`](#frft_u) | `rm_czt_frft_u` | Finds `frft` and the variance of each output. |
+| [`dtft_band_u`](#dtft_band_u) | `rm_czt_dtft_band_u` | Finds `dtft_band` and the variance of each output. |
+| [`dtft_band_real_u`](#dtft_band_real_u) | `rm_czt_dtft_band_real_u` | Finds `dtft_band_real` and the variance of each output. |
+| [`zoom_fft_u`](#zoom_fft_u) | `rm_czt_zoom_fft_u` | Finds `zoom_fft` and the variance of each output. |
+| [`amplitude_phase_u`](#amplitude_phase_u) | `rm_czt_amplitude_phase_u` | Finds the amplitude and the phase of a value, with its variance. |
 | [`status_message`](#status_message) | `rm_czt_status_message` | Gives the text of a C status code. |
 | [`version`](#version) | `rm_czt_version` | Gives the version text. |
 

@@ -156,6 +156,28 @@ const documented = spawnSync(process.execPath, ['--input-type=module', '-e',
   example.replaceAll("'@ricemath/czt'", JSON.stringify(moduleUrl))], { encoding: 'utf8', timeout: 10000 });
 assert.equal(documented.status, 0, documented.stderr);
 assert.equal(documented.stdout, expectedOutput);
+// Given all extra README blocks, execute their source and compare their results.
+// The controlled fetch tests source behavior only; real browser checks remain open.
+const readmeBlocks = [...readme.matchAll(/^```js\n(.*?)^```/gms)].map(match => match[1]);
+assert.equal(readmeBlocks.length, 4);
+for (const [index, body] of readmeBlocks.entries()) {
+  if (index === 0) continue; // Main block was compared above.
+  const load = "import { readFile } from 'node:fs/promises';\n";
+  const setup = index === 1
+    ? load + "import assert from 'node:assert/strict';\nlet fetched = 0;\nglobalThis.fetch = async (url) => { fetched++; return new Response(await readFile(url), {headers: {'Content-Type': 'application/wasm'}}); };\n"
+    : load + "import { createCzt } from './index.js';\nconst czt = await createCzt(await readFile('./ricemath_czt.wasm'));\n";
+  const checks = index === 1
+    ? "\nassert.equal(fetched, 1); assert.equal(out.length, 4); assert.ok(Array.from(out).every(Number.isFinite)); assert.ok(Array.from(out).every((value, i) => Math.abs(value - [2, 0, 0, 0][i]) < 1e-14));" : "";
+  const result = spawnSync(process.execPath, ['--input-type=module'], {
+    cwd: new URL('../js/', import.meta.url), input: setup + body + checks,
+    encoding: 'utf8', timeout: 10000,
+  });
+  assert.equal(result.status, 0, result.stderr);
+  const expected = ['', '', 'InvalidInput\nlow\nlow: must be finite and nonnegative', '2.000 +- 0.707'];
+  assert.equal(result.stdout.trim(), expected[index]);
+}
+console.log('WASM all four README blocks PASS (controlled fetch; browser limits remain)');
+
 const metadata = JSON.parse(await readFile(new URL('../js/package.json', import.meta.url), 'utf8'));
 const cargo = await readFile(new URL('Cargo.toml', root), 'utf8');
 assert.equal(metadata.name, '@ricemath/czt');

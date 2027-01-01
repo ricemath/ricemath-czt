@@ -1,0 +1,1 @@
+- Add the exact-number check and its self-tests to the gate. The scope has all 12 hand-written Rust source files. No hand-written Rust source file is outside the scope.

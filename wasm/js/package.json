@@ -9,5 +9,10 @@
   "exports": { ".": { "types": "./index.d.ts", "import": "./index.js" } },
   "files": ["index.js", "index.d.ts", "ricemath_czt.wasm", "README.md", "LICENSE-MIT", "LICENSE-APACHE", "NOTICE"],
   "sideEffects": false,
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/ricemath/ricemath-czt.git",
+    "directory": "wasm/js"
+  },
   "private": true
 }
