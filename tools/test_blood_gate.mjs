@@ -88,3 +88,20 @@ print("Blood scope and placement: ok")
   assert.equal(run.status, 0, run.stdout + run.stderr);
   assert.match(run.stdout, /Blood scope and placement: ok/);
 });
+
+// The benchmark package compiles in the gate; the gate runs no benchmark and no timing check.
+test('Given blood/bench, it covers each computing function and the gate only checks it', () => {
+  const pkg = readFileSync(new URL('blood/bench/package.blood', root), 'utf8');
+  assert.match(pkg, /deps: \[Dep \{ name: "ricemath_czt" \}\]/);
+  assert.match(pkg, /caps: \[\]/);
+  assert.doesNotMatch(pkg, /ffi/);
+  const source = readFileSync(new URL('blood/bench/main.blood', root), 'utf8');
+  assert.doesNotMatch(source, /\bextern\b/);
+  const names = [...source.matchAll(/^pub fn bench_(\w+)\(mut b: std\.perf\.Bencher\) -> u64 \{/gm)];
+  assert.ok(names.length >= 1 && names.length <= 40, String(names.length));
+  const doc = readFileSync(new URL('blood/PERFORMANCE.md', root), 'utf8');
+  assert.doesNotMatch(doc, /<!-- user-page -->/);
+  const script = readFileSync(new URL('tools/check_blood.sh', root), 'utf8');
+  assert.doesNotMatch(script, /blood_run bench|blood bench/);
+  assert.doesNotMatch(script, /LD_LIBRARY_PATH|cc |gcc/);
+});
