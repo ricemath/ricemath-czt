@@ -99,6 +99,53 @@ print(f"{abs(values[0]):.3f} +- {amplitude:.3f}")
 Each function has type hints and a docstring with an example. The package has a `py.typed` marker.
 The functions are safe to call from several threads.
 
+## Number types
+
+Keep the same function name for all number types.
+Real scalar arguments such as `start`, `step` and `alpha` select the form.
+Python `float` arguments use f64 and keep the same bits as before.
+All `numpy.float32` scalar arguments select f32. The package does not import NumPy.
+You can still use `precision=32`, including for complex values and arrays.
+The binding owns the buffers. The C library does not allocate them.
+
+An `int` or `fractions.Fraction` selects the ratio form when all real scalar
+arguments are integers or fractions. A float beside them selects the plain form.
+Each integer must fit the float exactly. For example, `2**53 + 1` is rejected.
+The C ratio pair has a signed 64-bit numerator and denominator.
+An integer outside that range is rejected. `bool` is rejected as a real argument.
+A zero denominator raises `ZeroDivisionError` when you make the `Fraction`.
+A finite value above the f32 range is rejected with `precision=32`.
+
+The float, fraction and f32 examples return `[(2+0j), 0j]`.
+The integer example returns `[(2+0j), (2+0j)]`:
+
+```python
+from fractions import Fraction
+
+print(pyrmathczt.czt_direct([1, 1], 0.0, 0.5, 2))
+print(pyrmathczt.czt_direct([1, 1], 0, Fraction(1, 2), 2))
+print(pyrmathczt.czt_direct([1, 1], 0, 0, 2))
+print(pyrmathczt.czt_direct([1, 1], 0.0, 0.5, 2, precision=32))
+```
+
+With NumPy already imported, this also selects f32 and returns `[(2+0j), 0j]`:
+`czt_direct([1, 1], numpy.float32(0), numpy.float32(0.5), 2)`.
+Ratio forms in the shared table are all rounded: their outputs are complex floats.
+There is no exact scalar result in this API. An exact scalar result would be a `Fraction`.
+
+The following forms are absent, as in `docs/number-forms.tsv`:
+
+| Functions | Forms absent and reason |
+| --- | --- |
+| `frft_inverse`, `czt_spiral`, `amplitude_phase_u` | Ratio and integer forms: the C inputs are complex values or structures, with no ratio scalar export. |
+| `dtft_band` | Ratio and integer forms: the shared generic sample API has no generated ratio form. |
+| `band_frequencies` | Ratio and integer forms: the generic output slice has no generated ratio form. |
+| `czt_scratch_len` | No real-number forms: inputs and output are item counts. |
+| Calls with `std_dev` and the `_u` variants | No ratio C export accepts variance buffers. Use checked float scalars. |
+
+There is an f32 form for each numerical function. Existing list, complex and
+variance results keep their Python types. Unsupported fractions raise an input error.
+
 ## Release notes
 
 - 0.1.0: first release. See the [changelog](https://github.com/ricemath/ricemath-czt/blob/main/CHANGELOG.md) for the list of changes.

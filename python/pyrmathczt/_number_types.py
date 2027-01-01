@@ -10,6 +10,8 @@ from fractions import Fraction
 from functools import wraps
 from typing import Any, SupportsFloat
 
+Real = float | int | Fraction | SupportsFloat
+
 
 class Ratio(ctypes.Structure):
     """The C ABI pair of signed 64-bit integers."""
@@ -45,7 +47,8 @@ def _checked(value: Any, name: str, namespace: dict[str, Any]) -> float:
 def _dispatch(function: Any, forms: tuple[str, str, str],
               namespace: dict[str, Any]) -> Any:
     signature = inspect.signature(function)
-    scalars = [name for name, p in signature.parameters.items() if p.annotation == "float"]
+    scalars = [name for name, p in signature.parameters.items()
+               if p.annotation in ("float", "Real")]
 
     @wraps(function)
     def call(*args: Any, **kwargs: Any) -> Any:
@@ -77,7 +80,7 @@ def _dispatch(function: Any, forms: tuple[str, str, str],
 
     call.__annotations__ = dict(function.__annotations__)
     for name in scalars:
-        call.__annotations__[name] = float | int | Fraction | SupportsFloat
+        call.__annotations__[name] = Real
     return call
 
 
