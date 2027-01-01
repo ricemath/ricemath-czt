@@ -33,7 +33,7 @@ def blood_names(root: pathlib.Path) -> set[str]:
 
 
 def page_line(root: pathlib.Path) -> str:
-    """The text of the line `Not in this language:` of the page."""
+    """Return the text of the line `Not in this language:` of the page."""
     text = (root / "blood" / "README.md").read_text(encoding="utf-8")
     match = re.search(r"(?m)^Not in this language:(.*)$", text)
     return match.group(1) if match else ""
@@ -48,19 +48,23 @@ def check(root: pathlib.Path) -> list[str]:
     for name in sorted(rust_names(root)):
         ending = any(name.endswith(e) and e in named for e in ENDINGS)
         if name not in have and name not in named and not ending:
-            out.append(f"ERROR: the function {name} of src/ is not in blood/czt/ and not in the line Not in this language:")
+            out.append(
+                f"ERROR: the function {name} of src/ is not in blood/czt/"
+                " and not in the line Not in this language:"
+            )
     return out
 
 
 def self_test(root: pathlib.Path) -> None:
-    """A name that is in neither place is found by name, in a copy of the files."""
+    """Check that a name in neither place is found by name, in a copy of the files."""
     with tempfile.TemporaryDirectory() as tmp:
         copy = pathlib.Path(tmp)
         shutil.copytree(root / "src", copy / "src")
         shutil.copytree(root / "blood", copy / "blood", ignore=shutil.ignore_patterns(".blood"))
         assert not check(copy), check(copy)
         page = copy / "blood" / "README.md"
-        page.write_text(page.read_text(encoding="utf-8").replace("`zoom_fft_u`", "`x`"), encoding="utf-8")
+        text = page.read_text(encoding="utf-8").replace("`zoom_fft_u`", "`x`")
+        page.write_text(text, encoding="utf-8")
         found = check(copy)
         assert any("function zoom_fft_u " in f for f in found), found
         (copy / "src" / "extra.rs").write_text("pub fn brand_new_name() {}\n", encoding="utf-8")
