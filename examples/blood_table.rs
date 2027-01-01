@@ -5,7 +5,7 @@
 //! are decimal. Float fields use their native bits, with a fixed hexadecimal width.
 //! Spiral rows include output and scratch lengths, followed by output or an error
 //! variant with its fields. Error rows give a variant, fields and its Display text.
-//! Zoom and band wait for fast::czt and fast::czt_scratch_len. The fast module
+//! Zoom and band wait for `fast::czt` and `fast::czt_scratch_len`. The fast module
 //! needs the later libm sine and cosine ports, so neither module is ported here.
 
 use ricemath_czt::{Complex, Error, Float, czt_spiral};
@@ -15,6 +15,7 @@ trait Bits: Float {
     const SUFFIX: &'static str;
     const MAX: Self;
     const TINY: Self;
+    const NAN: Self;
     fn bits(self) -> String;
 }
 
@@ -22,6 +23,7 @@ impl Bits for f64 {
     const SUFFIX: &'static str = "";
     const MAX: Self = Self::MAX;
     const TINY: Self = Self::from_bits(1);
+    const NAN: Self = Self::from_bits(0x7ff8_0000_0000_0001);
     fn bits(self) -> String {
         format!("{:016x}", self.to_bits())
     }
@@ -31,6 +33,7 @@ impl Bits for f32 {
     const SUFFIX: &'static str = "_f32";
     const MAX: Self = Self::MAX;
     const TINY: Self = Self::from_bits(1);
+    const NAN: Self = Self::from_bits(0x7fc0_0001);
     fn bits(self) -> String {
         format!("{:08x}", self.to_bits())
     }
@@ -70,7 +73,10 @@ fn complex_cases<T: Bits>(writer: &mut impl Write) -> io::Result<()> {
         (c(1.0, -2.0), c(3.0, 4.0)),
         (c(-0.0, 0.0), c(0.0, -0.0)),
         (c(16_777_216.0, -16_777_216.0), c(1.0, -1.0)),
-        (c(f64::NAN, f64::INFINITY), c(f64::NEG_INFINITY, 1.0)),
+        (
+            Complex::new(T::NAN, T::from_f64(f64::INFINITY)),
+            c(f64::NEG_INFINITY, 1.0),
+        ),
         (Complex::new(T::TINY, T::MAX), c(-1.0, 0.0)),
     ] {
         writeln!(
@@ -118,7 +124,8 @@ fn spiral<T: Bits>(
 }
 
 // Only fixture inputs are embedded. Results are computed on every invocation.
-const SPIRAL_INPUTS: &[(&[f64], f64, f64, f64, f64, usize)] = &[
+type SpiralInput = (&'static [f64], f64, f64, f64, f64, usize);
+const SPIRAL_INPUTS: &[SpiralInput] = &[
     (&[1.0, 0.0], 1.0, 0.0, 0.75, -0.5, 6),
     (&[1.0, 0.0], 0.875, 0.25, 1.0, -0.125, 9),
     (&[1.0, 0.0], 1.125, 0.0, 0.5, 0.8125, 4),
@@ -260,7 +267,10 @@ fn fixture_cases<T: Bits>(writer: &mut impl Write) -> io::Result<()> {
     for &(parts, ar, ai, wr, wi, m) in SPIRAL_INPUTS {
         let x: Vec<_> = parts
             .chunks_exact(2)
-            .map(|p| Complex::new(T::from_f64(p[0]), T::from_f64(p[1])))
+            .filter_map(|p| match p {
+                &[re, im] => Some(Complex::new(T::from_f64(re), T::from_f64(im))),
+                _ => None,
+            })
             .collect();
         spiral(
             writer,
