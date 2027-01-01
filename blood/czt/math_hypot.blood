@@ -2,6 +2,7 @@
 // The source has no per-file copyright notice.
 namespace ricemath_czt
 
+@derive(Copy)
 priv struct HypotSquare { hi: f64 = 0.0, lo: f64 = 0.0 }
 
 priv fn hypot_sq(x: f64) -> HypotSquare {

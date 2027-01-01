@@ -9,6 +9,9 @@ python3 -I tools/check_blood_rules.py
 python3 -I -c 'import shutil, sys; shutil.rmtree("target/blood", ignore_errors=True)'
 mkdir -p target/blood
 cargo run --offline --locked --quiet --example blood_table > target/blood/table.tsv
+cargo run --offline --locked --quiet --example blood_table > target/blood/table-repeat.tsv
+cmp target/blood/table.tsv target/blood/table-repeat.tsv
+echo 'Blood comparison table: deterministic'
 python3 -I -c 'import shutil; shutil.copytree("blood", "target/blood/work", ignore=shutil.ignore_patterns(".blood"))'
 
 # Compile the same private sources in the replay namespace. No public test hook.
