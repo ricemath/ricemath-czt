@@ -1,4 +1,146 @@
 namespace check
 
-/// Entry point reserved for the fixture replay program.
-pub fn main() { }
+// Replay of the Rust comparison table. Each line is compared bit for bit.
+// Counts of lines per function are part of this program, not stored state.
+
+priv fn hex_digit(c: u64) -> u64 fails { std.Malformed } {
+    if c >= 48 && c <= 57 { return c - 48 }
+    if c >= 97 && c <= 102 { return c - 87 }
+    fail std.Malformed { at: 0 }
+}
+
+priv fn parse_hex(text: str) -> u64 fails { std.Malformed } {
+    let value: u64 = 0
+    for i in 0..text.len() {
+        value = value * 16 + hex_digit(text.byte(i).to_u64())?
+    }
+    value
+}
+
+priv fn hex(value: u64, width: u64) -> str {
+    let digits = "0123456789abcdef"
+    let out = ""
+    let i = width
+    loop {
+        if i == 0 { break }
+        i = i - 1
+        let d = (value >> (i * 4)) & 15
+        out.push(digits[d..d + 1])
+    }
+    out
+}
+
+priv fn f64_text(v: f64) -> str { hex(v.to_bits(), 16) }
+
+priv fn f32_text(v: f32) -> str { hex(v.to_bits().to_u64(), 8) }
+
+priv fn read_f64(text: str) -> f64 fails { std.Malformed } {
+    f64.from_bits(parse_hex(text)?)
+}
+
+priv fn read_f32(text: str) -> f32 fails { std.Malformed } {
+    f32.from_bits(parse_hex(text)?.to_u32())
+}
+
+priv fn pair_text(v: ricemath_czt.Complex) -> str { "${f64_text(v.re)},${f64_text(v.im)}" }
+
+priv fn pair_text_f32(v: ricemath_czt.Complex_f32) -> str { "${f32_text(v.re)},${f32_text(v.im)}" }
+
+priv fn read_pair(text: str) -> ricemath_czt.Complex fails { std.Malformed } {
+    let parts = text.split(",")
+    if parts.len() != 2 { fail std.Malformed { at: 0 } }
+    ricemath_czt.Complex.new(read_f64(parts[0])?, read_f64(parts[1])?)
+}
+
+priv fn read_pair_f32(text: str) -> ricemath_czt.Complex_f32 fails { std.Malformed } {
+    let parts = text.split(",")
+    if parts.len() != 2 { fail std.Malformed { at: 0 } }
+    ricemath_czt.Complex_f32.new_f32(read_f32(parts[0])?, read_f32(parts[1])?)
+}
+
+priv fn read_list(text: str) -> Vec<ricemath_czt.Complex> fails { std.Malformed } {
+    let parts = text.split(",")
+    if parts.len() % 2 != 0 { fail std.Malformed { at: 0 } }
+    let out: Vec<ricemath_czt.Complex> = Vec.new()
+    let i: u64 = 0
+    loop {
+        if i >= parts.len() { break }
+        out.push(ricemath_czt.Complex.new(read_f64(parts[i])?, read_f64(parts[i + 1])?))
+        i = i + 2
+    }
+    out
+}
+
+priv fn read_list_f32(text: str) -> Vec<ricemath_czt.Complex_f32> fails { std.Malformed } {
+    let parts = text.split(",")
+    if parts.len() % 2 != 0 { fail std.Malformed { at: 0 } }
+    let out: Vec<ricemath_czt.Complex_f32> = Vec.new()
+    let i: u64 = 0
+    loop {
+        if i >= parts.len() { break }
+        out.push(ricemath_czt.Complex_f32.new_f32(read_f32(parts[i])?, read_f32(parts[i + 1])?))
+        i = i + 2
+    }
+    out
+}
+
+priv fn list_text(values: [ricemath_czt.Complex]) -> str {
+    let parts: Vec<str> = Vec.new()
+    for v in values { parts.push(pair_text(v)) }
+    std.text.join(parts, ",")
+}
+
+priv fn list_text_f32(values: [ricemath_czt.Complex_f32]) -> str {
+    let parts: Vec<str> = Vec.new()
+    for v in values { parts.push(pair_text_f32(v)) }
+    std.text.join(parts, ",")
+}
+
+priv fn variant_text(error: ricemath_czt.Error) -> str {
+    match error {
+        .InvalidInput { name, reason } => "InvalidInput:$name:$reason",
+        .Length { name, expected, found } => "Length:$name:$expected:$found",
+        .Overflow { function } => "Overflow:$function",
+        .Write => "Write"
+    }
+}
+
+/// Parse a variant text such as `Length:x:1:0` back into an Error.
+priv fn read_variant(text: str) -> ricemath_czt.Error fails { std.Malformed, std.Overflow } {
+    let p = text.split(":")
+    if p[0] == "InvalidInput" && p.len() == 3 {
+        return ricemath_czt.Error.InvalidInput { name: p[1].clone(), reason: p[2].clone() }
+    }
+    if p[0] == "Length" && p.len() == 4 {
+        return ricemath_czt.Error.Length {
+            name: p[1].clone(),
+            expected: std.num.parse_u64(p[2])?,
+            found: std.num.parse_u64(p[3])?
+        }
+    }
+    if p[0] == "Overflow" && p.len() == 2 { return ricemath_czt.Error.Overflow { function: p[1].clone() } }
+    if p[0] == "Write" && p.len() == 1 { return ricemath_czt.Error.Write }
+    fail std.Malformed { at: 0 }
+}
+
+priv fn spiral_text(f: [str]) -> str fails { std.Malformed, std.Overflow } {
+    let x = read_list(f[1])?
+    let a = read_pair(f[2])?
+    let w = read_pair(f[3])?
+    let m = std.num.parse_u64(f[4])?
+    let capacity = std.num.parse_u64(f[5])?
+    let out = Vec.filled(m, ricemath_czt.ZERO)
+    let scratch = Vec.filled(capacity, ricemath_czt.ZERO)
+    let text = try {
+        ricemath_czt.czt_spiral(x, a, w, mut out, mut scratch)?
+        list_text(out)
+    } catch {
+        ricemath_czt.Error.InvalidInput { name, reason } => variant_text(ricemath_czt.Error.InvalidInput { name, reason }),
+        ricemath_czt.Error.Length { name, expected, found } => variant_text(ricemath_czt.Error.Length { name, expected, found }),
+        ricemath_czt.Error.Overflow { function } => variant_text(ricemath_czt.Error.Overflow { function }),
+        ricemath_czt.Error.Write => variant_text(ricemath_czt.Error.Write)
+    }
+    text
+}
+
+pub fn main() -> u8 { 0 }
