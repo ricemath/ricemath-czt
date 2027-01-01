@@ -16,7 +16,7 @@ blood_run() { (cd target/blood/work && ulimit -v 8388608 && BLOOD_TOOLCHAIN_AUTO
 
 blood_run --version
 blood_run check
-tests=$(cat blood/czt/*.blood blood/check/*.blood | grep -c '^[[:space:]]*test "' || true)
+tests=$(python3 -I -c 'import pathlib, re; print(sum(len(re.findall(r"(?m)^\s*test \"", p.read_text())) for p in pathlib.Path("blood").rglob("*.blood") if ".blood" not in p.parts))')
 [ "$tests" -gt 0 ] || { echo 'ERROR: no Blood test found' >&2; exit 1; }
 summary=$(blood_run test)
 printf '%s\n' "$summary"
@@ -34,7 +34,7 @@ esac
 blood_run build check.main -o "$PWD/target/blood/check-main"
 target/blood/check-main target/blood/table.tsv
 
-# Three disposable tables must each fail with the specified line.
+# Disposable tables must each fail with the specified line.
 python3 -I - <<'PY'
 import pathlib
 import subprocess
@@ -49,6 +49,8 @@ variants = {
     "removed": lines[:index] + lines[index + 1 :],
     "duplicated": lines[: index + 1] + lines[index:],
     "changed": lines[:index] + ["\t".join(fields[:-1] + [flipped])] + lines[index + 1 :],
+    "unknown": ["Unknown\t0"] + lines,
+    "absent": [line for line in lines if not line.startswith("Complex.add\t")],
 }
 for name, rows in variants.items():
     path = base / f"table-{name}.tsv"
