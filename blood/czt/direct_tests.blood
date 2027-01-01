@@ -1,0 +1,105 @@
+namespace ricemath_czt
+
+priv fn direct_rejected(x: [Complex], start: f64, step: f64) -> Error {
+    let sentinel = Complex.new(7.0, -2.0)
+    let out = [sentinel; 3]
+    let error = loop {
+        czt_direct(x, start, step, mut out) catch {
+            Error.InvalidInput { name, reason } => break Error.InvalidInput { name, reason },
+            Error.Length { name, expected, found } => break Error.Length { name, expected, found },
+            Error.Overflow { function } => break Error.Overflow { function },
+            Error.Write => break Error.Write
+        }
+        break Error.Write
+    }
+    for v in out { assert v == sentinel }
+    error
+}
+
+test "direct validation order and unchanged output f64" {
+    let one = Complex.new(1.0, 0.0)
+    let empty: [Complex; 0] = []
+    let nan: f64 = 0.0 / 0.0
+    let inf: f64 = 1.0 / 0.0
+    assert direct_rejected(empty, nan, nan) == Error.Length { name: "x", expected: 1, found: 0 }
+    for bad in [nan, inf, -inf] {
+        for value in [Complex.new(bad, 0.0), Complex.new(0.0, bad)] {
+            assert direct_rejected([value], nan, nan) == Error.InvalidInput { name: "x", reason: "must be finite" }
+        }
+    }
+    for bad in [nan, inf, -inf, -1.5, 1.5] {
+        assert direct_rejected([one], bad, nan) == Error.InvalidInput { name: "start", reason: "must be from -1 to 1 cycles for each sample" }
+        assert direct_rejected([one], 0.0, bad) == Error.InvalidInput { name: "step", reason: "must be from -1 to 1 cycles for each sample" }
+    }
+    let huge = Complex.new(f64.from_bits(0x7fefffffffffffffu64), 0.0)
+    assert direct_rejected([huge, huge], 0.0, 0.0) == Error.Overflow { function: "czt_direct" }
+}
+
+test "direct definition empty output bounds and tiny values f64" {
+    let one = Complex.new(1.0, 0.0)
+    let out = [ZERO; 2]
+    czt_direct([one, one], 0.0, 0.5, mut out)?
+    assert out[0] == Complex.new(2.0, 0.0)
+    assert out[1].re == 0.0
+    let empty: [Complex; 0] = []
+    czt_direct([one], 0.0, 0.0, mut empty)?
+    for start in [-1.0f64, 1.0f64, -0.0f64] {
+        czt_direct([one], start, start, mut out)?
+        for value in out { assert value == one }
+    }
+    let tiny = f64.from_bits(1u64)
+    czt_direct([one, one], tiny, tiny, mut out)?
+    assert out[0].re == 2.0
+}
+
+priv fn direct_rejected_f32(x: [Complex_f32], start: f32, step: f32) -> Error {
+    let sentinel = Complex_f32.new_f32(7.0, -2.0)
+    let out = [sentinel; 3]
+    let error = loop {
+        czt_direct_f32(x, start, step, mut out) catch {
+            Error.InvalidInput { name, reason } => break Error.InvalidInput { name, reason },
+            Error.Length { name, expected, found } => break Error.Length { name, expected, found },
+            Error.Overflow { function } => break Error.Overflow { function },
+            Error.Write => break Error.Write
+        }
+        break Error.Write
+    }
+    for v in out { assert v == sentinel }
+    error
+}
+
+test "direct validation order and unchanged output f32" {
+    let one = Complex_f32.new_f32(1.0, 0.0)
+    let empty: [Complex_f32; 0] = []
+    let nan: f32 = 0.0 / 0.0
+    let inf: f32 = 1.0 / 0.0
+    assert direct_rejected_f32(empty, nan, nan) == Error.Length { name: "x", expected: 1, found: 0 }
+    for bad in [nan, inf, -inf] {
+        for value in [Complex_f32.new_f32(bad, 0.0), Complex_f32.new_f32(0.0, bad)] {
+            assert direct_rejected_f32([value], nan, nan) == Error.InvalidInput { name: "x", reason: "must be finite" }
+        }
+    }
+    for bad in [nan, inf, -inf, -1.5, 1.5] {
+        assert direct_rejected_f32([one], bad, nan) == Error.InvalidInput { name: "start", reason: "must be from -1 to 1 cycles for each sample" }
+        assert direct_rejected_f32([one], 0.0, bad) == Error.InvalidInput { name: "step", reason: "must be from -1 to 1 cycles for each sample" }
+    }
+    let huge = Complex_f32.new_f32(f32.from_bits(0x7f7fffffu32), 0.0)
+    assert direct_rejected_f32([huge, huge], 0.0, 0.0) == Error.Overflow { function: "czt_direct" }
+}
+
+test "direct definition empty output bounds and tiny values f32" {
+    let one = Complex_f32.new_f32(1.0, 0.0)
+    let out = [ZERO_f32; 2]
+    czt_direct_f32([one, one], 0.0, 0.5, mut out)?
+    assert out[0] == Complex_f32.new_f32(2.0, 0.0)
+    assert out[1].re == 0.0
+    let empty: [Complex_f32; 0] = []
+    czt_direct_f32([one], 0.0, 0.0, mut empty)?
+    for start in [-1.0f32, 1.0f32, -0.0f32] {
+        czt_direct_f32([one], start, start, mut out)?
+        for value in out { assert value == one }
+    }
+    let tiny = f32.from_bits(1u32)
+    czt_direct_f32([one, one], tiny, tiny, mut out)?
+    assert out[0].re == 2.0
+}
