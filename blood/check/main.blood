@@ -143,4 +143,140 @@ priv fn spiral_text(f: [str]) -> str fails { std.Malformed, std.Overflow } {
     text
 }
 
-pub fn main() -> u8 { 0 }
+priv fn spiral_text_f32(f: [str]) -> str fails { std.Malformed, std.Overflow } {
+    let x = read_list_f32(f[1])?
+    let a = read_pair_f32(f[2])?
+    let w = read_pair_f32(f[3])?
+    let m = std.num.parse_u64(f[4])?
+    let capacity = std.num.parse_u64(f[5])?
+    let out = Vec.filled(m, ricemath_czt.ZERO_f32)
+    let scratch = Vec.filled(capacity, ricemath_czt.ZERO_f32)
+    let text = try {
+        ricemath_czt.czt_spiral_f32(x, a, w, mut out, mut scratch)?
+        list_text_f32(out)
+    } catch {
+        ricemath_czt.Error.InvalidInput { name, reason } => variant_text(ricemath_czt.Error.InvalidInput { name, reason }),
+        ricemath_czt.Error.Length { name, expected, found } => variant_text(ricemath_czt.Error.Length { name, expected, found }),
+        ricemath_czt.Error.Overflow { function } => variant_text(ricemath_czt.Error.Overflow { function }),
+        ricemath_czt.Error.Write => variant_text(ricemath_czt.Error.Write)
+    }
+    text
+}
+
+/// Result text of one line, or an empty problem when the function is unknown.
+priv fn compute(f: [str]) -> str fails { std.Malformed, std.Overflow } {
+    let name = f[0]
+    if name == "Complex.new" && f.len() == 4 {
+        return pair_text(ricemath_czt.Complex.new(read_f64(f[1])?, read_f64(f[2])?))
+    }
+    if name == "Complex.new_f32" && f.len() == 4 {
+        return pair_text_f32(ricemath_czt.Complex_f32.new_f32(read_f32(f[1])?, read_f32(f[2])?))
+    }
+    if name == "Complex.add" && f.len() == 4 {
+        return pair_text(read_pair(f[1])?.add(read_pair(f[2])?))
+    }
+    if name == "Complex.sub" && f.len() == 4 {
+        return pair_text(read_pair(f[1])?.sub(read_pair(f[2])?))
+    }
+    if name == "Complex.mul" && f.len() == 4 {
+        return pair_text(read_pair(f[1])?.mul(read_pair(f[2])?))
+    }
+    if name == "Complex.add_f32" && f.len() == 4 {
+        return pair_text_f32(read_pair_f32(f[1])?.add_f32(read_pair_f32(f[2])?))
+    }
+    if name == "Complex.sub_f32" && f.len() == 4 {
+        return pair_text_f32(read_pair_f32(f[1])?.sub_f32(read_pair_f32(f[2])?))
+    }
+    if name == "Complex.mul_f32" && f.len() == 4 {
+        return pair_text_f32(read_pair_f32(f[1])?.mul_f32(read_pair_f32(f[2])?))
+    }
+    if name == "Complex.ZERO" && f.len() == 2 { return pair_text(ricemath_czt.ZERO) }
+    if name == "Complex.ZERO_f32" && f.len() == 2 { return pair_text_f32(ricemath_czt.ZERO_f32) }
+    if name == "czt_spiral" && f.len() == 7 { return spiral_text(f)? }
+    if name == "czt_spiral_f32" && f.len() == 7 { return spiral_text_f32(f)? }
+    if name == "Error" && f.len() == 3 {
+        let error = read_variant(f[1])?
+        if variant_text(error) != f[1] { return "variant text differs" }
+        return ricemath_czt.Error.message(error)
+    }
+    "unknown function or field count"
+}
+
+/// Number of table lines each ported function must have. Zero means unknown.
+priv fn expected(name: str) -> u64 {
+    if name == "Complex.new" || name == "Complex.add" || name == "Complex.sub"
+        || name == "Complex.mul" || name == "Complex.new_f32" || name == "Complex.add_f32"
+        || name == "Complex.sub_f32" || name == "Complex.mul_f32" { return 5 }
+    if name == "Complex.ZERO" || name == "Complex.ZERO_f32" { return 1 }
+    if name == "czt_spiral" || name == "czt_spiral_f32" { return 189 }
+    if name == "Error" { return 7 }
+    0
+}
+
+priv fn names() -> [str; 13] {
+    ["Complex.new", "Complex.add", "Complex.sub", "Complex.mul", "Complex.ZERO",
+     "Complex.new_f32", "Complex.add_f32", "Complex.sub_f32", "Complex.mul_f32",
+     "Complex.ZERO_f32", "czt_spiral", "czt_spiral_f32", "Error"]
+}
+
+priv struct Outcome { count: u64 = 0, problem: str = "" }
+
+priv fn replay(text: str) -> Outcome {
+    let out = Outcome { count: 0, problem: "" }
+    let seen: std.Set<str> = std.Set.new()
+    let counts: std.Map<str, u64> = std.Map.new()
+    for line in text.lines() {
+        if line.len() == 0 { continue }
+        let f = line.split("\t")
+        if expected(f[0]) == 0 {
+            out.problem = "unknown function ${f[0]}"
+            return out
+        }
+        if !seen.insert(line.clone()) {
+            out.problem = "line twice: ${f[0]}"
+            return out
+        }
+        let got = try { compute(f)? } catch {
+            std.Malformed { at } => "malformed field",
+            std.Overflow => "number too large"
+        }
+        if got != f[f.len() - 1] {
+            out.problem = "result differs: ${f[0]} want ${f[f.len() - 1]} got $got"
+            return out
+        }
+        let n = counts.lookup(f[0].clone()) ?? 0
+        counts.insert(f[0].clone(), n + 1)
+        out.count = out.count + 1
+    }
+    for name in names() {
+        let n = counts.lookup(name.clone()) ?? 0
+        if n != expected(name) {
+            out.problem = "function $name has $n lines, expected ${expected(name)}"
+            return out
+        }
+    }
+    out
+}
+
+priv fn say(text: str) needs { std.sys.Stdio } {
+    std.sys.Stdio.write_out(std.bytes.of_str("$text\n")) catch { std.sys.IoError => () }
+}
+
+pub fn main() -> u8 needs { std.sys.Stdio, std.sys.Env, std.sys.Fs } {
+    let args = std.os.args()
+    if args.len() < 1 {
+        say("ERROR: the Blood functions and the table: no table path")
+        return 1
+    }
+    let text = try { std.sys.Fs.read_text(args[0])? } catch {
+        std.sys.IoError => "",
+        std.Malformed { at } => ""
+    }
+    let outcome = replay(text)
+    if outcome.problem.len() > 0 || outcome.count == 0 {
+        say("ERROR: the Blood functions and the table: ${outcome.problem}")
+        return 1
+    }
+    say("Blood replay: ${outcome.count} lines compared bit for bit")
+    0
+}
