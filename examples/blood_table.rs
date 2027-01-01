@@ -467,7 +467,7 @@ fn kernel_cases(writer: &mut impl Write) -> io::Result<()> {
         state ^= state << 13;
         state ^= state >> 7;
         state ^= state << 17;
-        let x = (state >> 11) as f64 / 9007199254740992.0;
+        let x = f64::from_bits(0x3ff0_0000_0000_0000 | (state >> 12)) - 1.0;
         inputs.push((2.0 * x - 1.0) * core::f64::consts::FRAC_PI_4);
     }
     inputs.sort_by_key(|x| x.to_bits());
@@ -504,6 +504,10 @@ fn kernel_cases(writer: &mut impl Write) -> io::Result<()> {
             )?;
         }
     }
+    hypot_cases(writer, state)
+}
+
+fn hypot_cases(writer: &mut impl Write, mut state: u64) -> io::Result<()> {
     let mut pairs = Vec::new();
     let specials = [
         0,

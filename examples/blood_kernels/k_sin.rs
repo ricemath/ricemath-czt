@@ -9,12 +9,12 @@
 // is preserved.
 // ====================================================
 
-const S1: f64 = -1.66666666666666324348e-01; /* 0xBFC55555, 0x55555549 */
-const S2: f64 = 8.33333333332248946124e-03; /* 0x3F811111, 0x1110F8A6 */
-const S3: f64 = -1.98412698298579493134e-04; /* 0xBF2A01A0, 0x19C161D5 */
-const S4: f64 = 2.75573137070700676789e-06; /* 0x3EC71DE3, 0x57B1FE7D */
-const S5: f64 = -2.50507602534068634195e-08; /* 0xBE5AE5E6, 0x8A2B9CEB */
-const S6: f64 = 1.58969099521155010221e-10; /* 0x3DE5D93A, 0x5ACFD57C */
+const S1: f64 = f64::from_bits(0xbfc5_5555_5555_5549); /* 0xBFC55555, 0x55555549 */
+const S2: f64 = f64::from_bits(0x3f81_1111_1110_f8a6); /* 0x3F811111, 0x1110F8A6 */
+const S3: f64 = f64::from_bits(0xbf2a_01a0_19c1_61d5); /* 0xBF2A01A0, 0x19C161D5 */
+const S4: f64 = f64::from_bits(0x3ec7_1de3_57b1_fe7d); /* 0x3EC71DE3, 0x57B1FE7D */
+const S5: f64 = f64::from_bits(0xbe5a_e5e6_8a2b_9ceb); /* 0xBE5AE5E6, 0x8A2B9CEB */
+const S6: f64 = f64::from_bits(0x3de5_d93a_5acf_d57c); /* 0x3DE5D93A, 0x5ACFD57C */
 
 // kernel sin function on ~[-pi/4, pi/4] (except on -0), pi/4 ~ 0.7854
 // Input x is assumed to be bounded by ~pi/4 in magnitude.

@@ -9,12 +9,12 @@
 // is preserved.
 // ====================================================
 
-const C1: f64 = 4.16666666666666019037e-02; /* 0x3FA55555, 0x5555554C */
-const C2: f64 = -1.38888888888741095749e-03; /* 0xBF56C16C, 0x16C15177 */
-const C3: f64 = 2.48015872894767294178e-05; /* 0x3EFA01A0, 0x19CB1590 */
-const C4: f64 = -2.75573143513906633035e-07; /* 0xBE927E4F, 0x809C52AD */
-const C5: f64 = 2.08757232129817482790e-09; /* 0x3E21EE9E, 0xBDB4B1C4 */
-const C6: f64 = -1.13596475577881948265e-11; /* 0xBDA8FAE9, 0xBE8838D4 */
+const C1: f64 = f64::from_bits(0x3fa5_5555_5555_554c); /* 0x3FA55555, 0x5555554C */
+const C2: f64 = f64::from_bits(0xbf56_c16c_16c1_5177); /* 0xBF56C16C, 0x16C15177 */
+const C3: f64 = f64::from_bits(0x3efa_01a0_19cb_1590); /* 0x3EFA01A0, 0x19CB1590 */
+const C4: f64 = f64::from_bits(0xbe92_7e4f_809c_52ad); /* 0xBE927E4F, 0x809C52AD */
+const C5: f64 = f64::from_bits(0x3e21_ee9e_bdb4_b1c4); /* 0x3E21EE9E, 0xBDB4B1C4 */
+const C6: f64 = f64::from_bits(0xbda8_fae9_be88_38d4); /* 0xBDA8FAE9, 0xBE8838D4 */
 
 // kernel cos function on [-pi/4, pi/4], pi/4 ~ 0.785398164
 // Input x is assumed to be bounded by ~pi/4 in magnitude.

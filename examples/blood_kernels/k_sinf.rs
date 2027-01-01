@@ -15,11 +15,15 @@
  */
 
 /* |sin(x)/x - s(x)| < 2**-37.5 (~[-4.89e-12, 4.824e-12]). */
-const S1: f64 = -0.166666666416265235595; /* -0x15555554cbac77.0p-55 */
-const S2: f64 = 0.0083333293858894631756; /*  0x111110896efbb2.0p-59 */
-const S3: f64 = -0.000198393348360966317347; /* -0x1a00f9e2cae774.0p-65 */
-const S4: f64 = 0.0000027183114939898219064; /*  0x16cd878c3b46a7.0p-71 */
+const S1: f64 = f64::from_bits(0xbfc5_5555_54cb_ac77); /* -0x15555554cbac77.0p-55 */
+const S2: f64 = f64::from_bits(0x3f81_1110_896e_fbb2); /*  0x111110896efbb2.0p-59 */
+const S3: f64 = f64::from_bits(0xbf2a_00f9_e2ca_e774); /* -0x1a00f9e2cae774.0p-65 */
+const S4: f64 = f64::from_bits(0x3ec6_cd87_8c3b_46a7); /*  0x16cd878c3b46a7.0p-71 */
 
+#[expect(
+    clippy::cast_possible_truncation,
+    reason = "Locked libm rounds the kernel result to f32 here"
+)]
 pub(super) fn k_sinf(x: f64) -> f32 {
     let z = x * x;
     let w = z * z;
