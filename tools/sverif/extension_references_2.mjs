@@ -8,9 +8,9 @@ function check(command, expected) {
   const run = spawnSync('bash', ['-euc', command], {
     cwd: new URL('../../', import.meta.url), encoding: 'utf8', timeout: 55000, env,
   });
-  assert.equal(run.status, 0, run.stdout + run.stderr);
+  assert.equal(run.status, 0, (run.stdout + run.stderr).slice(-1800));
   assert.match(run.stdout, expected);
-  console.log(run.stdout);
+  console.log(run.stdout.trim().split("\n").slice(-2).join("\n"));
 }
 
 test('both independent fixtures reproduce every byte', () => {
@@ -57,7 +57,8 @@ octave --no-gui --no-window-system --norc --quiet --eval "addpath('matlab/src', 
 test('XLL independent extensions under Wine', () => {
   check(`mkdir -p target/xll
 XLL_LIB=target/x86_64-pc-windows-gnu/release/libricemath_czt_capi.a
-NATIVE='-lkernel32 -ladvapi32 -lntdll -luserenv -lws2_32 -lbcrypt'
+NATIVE=$(cargo rustc --offline --locked --release --target x86_64-pc-windows-gnu -p ricemath-czt-capi --crate-type staticlib -- --print native-static-libs 2>&1 | sed -n 's/.*native-static-libs: //p' | tail -n 1)
+[ -n "$NATIVE" ]
 FLAGS='-std=c11 -O2 -Wall -Wextra -Wpedantic -Wconversion -Wsign-conversion -Wshadow -Wstrict-prototypes -Wmissing-prototypes -Wcast-qual -Wcast-align -Wformat=2 -Wundef -Wnull-dereference -Wdouble-promotion -Wvla -Werror -Icapi/include -Iexcel-xll/src'
 x86_64-w64-mingw32-gcc $FLAGS -shared -static-libgcc excel-xll/src/xll.c "$XLL_LIB" $NATIVE -o target/xll/ricemath_czt.xll
 x86_64-w64-mingw32-gcc $FLAGS -static-libgcc excel-xll/tests/harness.c "$XLL_LIB" $NATIVE -o target/xll/harness.exe
