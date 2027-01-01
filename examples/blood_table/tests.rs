@@ -22,7 +22,9 @@ fn rust_table_encoding() {
         let single_result = matches!(name, "k_cosf" | "k_sinf");
         let last = fields.len() - 1;
         for (index, field) in fields.iter().enumerate().skip(1) {
-            let integer = if name.starts_with("zoom_fft") {
+            let integer = if name.starts_with("czt_direct") {
+                index == 4
+            } else if name.starts_with("zoom_fft") {
                 matches!(index, 5..=7)
             } else if name.starts_with("band_frequencies") {
                 matches!(index, 3..=4)
