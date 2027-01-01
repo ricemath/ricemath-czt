@@ -9,7 +9,17 @@ spec = importlib.util.spec_from_file_location("fresh", ROOT / "tools/sverif/fres
 assert spec is not None and spec.loader is not None
 fresh = importlib.util.module_from_spec(spec)
 spec.loader.exec_module(fresh)
-fresh.OUT = ROOT / "tests/sverif/generated/scalar_extensions.tsv"
-# Preserve the defining sums, but supply one equal uncertainty per component.
-fresh.draw = lambda: 8
-fresh.main()
+out = ROOT / "tests/sverif/generated/scalar_extensions.tsv"
+with fresh.mp.workdps(50):
+    fresh.variance_rows(("czt_u", "frft_u", "dtft_band_u", "dtft_band_real_u", "zoom_fft_u"), scalar=True)
+    fresh.additional_rows()
+lines = ["# generator: tools/sverif/scalar_extensions.py mpmath 50 digits",
+         "function\targs\toracle\tupstream\tscale",
+         *("\t".join(row) for row in fresh.ROWS if row[0].endswith("_u"))]
+data = ("\n".join(lines) + "\n").encode()
+if "--check" in sys.argv:
+    if out.read_bytes() != data:
+        sys.exit("scalar extensions: byte replay FAILED")
+    print("scalar extensions: byte replay PASS")
+else:
+    out.write_bytes(data)

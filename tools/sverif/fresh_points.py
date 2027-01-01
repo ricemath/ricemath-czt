@@ -255,6 +255,7 @@ def direct_rows() -> None:
 
 def variance_rows(
     names: tuple[str, ...] = ("czt_u", "frft_u", "dtft_band_u", "zoom_fft_u"),
+    *, scalar: bool = False,
 ) -> None:
     """Sum component variances with the squared real and imaginary kernels."""
     for name in names:
@@ -269,6 +270,8 @@ def variance_rows(
                 complex(abs(draw()) / 32, 0 if real else abs(draw()) / 32)
                 for _ in range(n)
             ]
+            if scalar:
+                sig = [complex((k + 1) / 32, 0 if real else (k + 1) / 32)] * n
             values = []
             for j in range(m):
                 vr = vi = cv = mp.mpf(0)
