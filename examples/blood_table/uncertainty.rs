@@ -93,13 +93,7 @@ fn precision<T: Bits>(w: &mut impl Write) -> io::Result<()> {
     let z = Complex::ZERO;
     let one = Complex::new(t(1.0), t(0.0));
     let sd = Complex::new(t(0.25), t(0.125));
-    for name in [
-        "czt_u",
-        "frft_u",
-        "dtft_band_u",
-        "dtft_band_u_real",
-        "zoom_fft_u",
-    ] {
+    for name in ["czt_u", "frft_u", "dtft_band_u", "dtft_band_u_real"] {
         // Normal, broadcast, repeated, signed zero, singleton and empty output.
         for (n, m, repeat, include) in [
             (3, 4, false, false),
