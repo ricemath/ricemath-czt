@@ -1,0 +1,1 @@
+- Add native Blood uncertainty transforms and amplitude/phase propagation in both precisions, with native tests and Rust table replay.
