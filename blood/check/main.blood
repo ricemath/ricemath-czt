@@ -260,25 +260,25 @@ priv fn replay(text: str) -> Outcome {
     out
 }
 
-priv fn say(text: str) needs { std.sys.Stdio } {
-    std.sys.Stdio.write_out(std.bytes.of_str("$text\n")) catch { std.sys.IoError => () }
+priv fn say(text: str) needs { std.sys.Stdio } fails { std.sys.IoError } {
+    std.sys.Stdio.write_out(std.bytes.of_str("$text\n"))?
 }
 
-pub fn main() -> u8 needs { std.sys.Stdio, std.sys.Env, std.sys.Fs } {
+pub fn main() -> u8 needs { std.sys.Stdio, std.sys.Env, std.sys.Fs } fails { std.sys.IoError } {
     let args = std.os.args()
     if args.len() < 1 {
-        say("ERROR: the Blood functions and the table: no table path")
+        say("ERROR: the Blood functions and the table: no table path")?
         return 1
     }
     let text = try { std.sys.Fs.read_text(args[0])? } catch {
-        std.sys.IoError => "",
-        std.Malformed { at } => ""
+        std.sys.IoError => "unreadable table",
+        std.Malformed { at } => "unreadable table"
     }
     let outcome = replay(text)
     if outcome.problem.len() > 0 || outcome.count == 0 {
-        say("ERROR: the Blood functions and the table: ${outcome.problem}")
+        say("ERROR: the Blood functions and the table: ${outcome.problem}")?
         return 1
     }
-    say("Blood replay: ${outcome.count} lines compared bit for bit")
+    say("Blood replay: ${outcome.count} lines compared bit for bit")?
     0
 }
