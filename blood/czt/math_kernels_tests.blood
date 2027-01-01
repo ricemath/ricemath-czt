@@ -136,4 +136,3 @@ test "hypot locked-source boundary bits" {
     assert hypot(f64.from_bits(0x5fd0000000000001u64), f64.from_bits(0x5bd0000000000001u64)).to_bits() == 0x5fd0000000000001u64
     assert hypot(f64.from_bits(0x5fd0000000000001u64), f64.from_bits(0x5fd0000000000001u64)).to_bits() == 0x5fd6a09e667f3bceu64
 }
-
