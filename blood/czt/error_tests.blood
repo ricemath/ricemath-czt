@@ -1,0 +1,13 @@
+namespace ricemath_czt
+
+test "error values preserve fields and Rust display text" {
+    let invalid = Error.InvalidInput { name: "x", reason: "must be finite" }
+    assert invalid.message() == "x: must be finite"
+    assert invalid == Error.InvalidInput { name: "x", reason: "must be finite" }
+    assert Error.Length { name: "scratch", expected: 3, found: 2 }.message() == "scratch: length 2, expected 3"
+    assert Error.Overflow { function: "czt_spiral" }.message() == "czt_spiral: the value does not fit"
+    assert Error.Write.message() == "the writer reported an error"
+    for name in ["a", "w"] {
+        assert Error.InvalidInput { name, reason: "must be finite and nonzero" }.message() == "$name: must be finite and nonzero"
+    }
+}

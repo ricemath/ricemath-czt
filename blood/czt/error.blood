@@ -1,7 +1,7 @@
 namespace ricemath_czt
 
 /// Why a function gave no result. Field names and texts match the Rust API.
-@derive(Copy, Eq, Show)
+@derive(Eq, Show)
 pub enum Error {
     InvalidInput { name: str, reason: str },
     Length { name: str, expected: u64, found: u64 },

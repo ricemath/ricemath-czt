@@ -1,0 +1,97 @@
+namespace ricemath_czt
+
+test "spiral defining example and empty output f64" {
+    let one = Complex.new(1.0, 0.0)
+    let x = [one, one]
+    let out = [ZERO; 3]
+    let scratch = [ZERO; 4]
+    czt_spiral(x, one, Complex.new(0.5, 0.0), mut out, mut scratch)?
+    assert out[0] == Complex.new(2.0, 0.0)
+    assert out[1] == Complex.new(1.5, 0.0)
+    assert out[2] == Complex.new(1.25, 0.0)
+    let empty: [Complex; 0] = []
+    czt_spiral(x, one, one, mut empty, mut empty)?
+}
+
+priv fn rejected(x: [Complex], a: Complex, w: Complex, capacity: u64) -> Error {
+    let sentinel = Complex.new(7.0, -2.0)
+    let out = [sentinel; 3]
+    let scratch = [ZERO; 3]
+    let error = loop {
+        czt_spiral(x, a, w, mut out, mut scratch[0..capacity]) catch {
+            Error.InvalidInput { name, reason } => break Error.InvalidInput { name, reason },
+            Error.Length { name, expected, found } => break Error.Length { name, expected, found },
+            Error.Overflow { function } => break Error.Overflow { function },
+            Error.Write => break Error.Write
+        }
+        break Error.Write
+    }
+    for v in out { assert v == sentinel }
+    error
+}
+
+test "spiral all validation errors and check order f64" {
+    let one = Complex.new(1.0, 0.0)
+    let empty: [Complex; 0] = []
+    assert rejected(empty, ZERO, ZERO, 0) == Error.Length { name: "x", expected: 1, found: 0 }
+    let nan: f64 = 0.0 / 0.0
+    let inf: f64 = 1.0 / 0.0
+    for bad in [Complex.new(nan, 0.0), Complex.new(0.0, inf), Complex.new(-inf, 1.0), Complex.new(1.0, nan)] {
+        assert rejected([bad], ZERO, ZERO, 0) == Error.InvalidInput { name: "x", reason: "must be finite" }
+        assert rejected([one], bad, ZERO, 0) == Error.InvalidInput { name: "a", reason: "must be finite and nonzero" }
+        assert rejected([one], one, bad, 0) == Error.InvalidInput { name: "w", reason: "must be finite and nonzero" }
+    }
+    assert rejected([one], ZERO, ZERO, 0) == Error.InvalidInput { name: "a", reason: "must be finite and nonzero" }
+    assert rejected([one], one, ZERO, 0) == Error.InvalidInput { name: "w", reason: "must be finite and nonzero" }
+    for len in 0..3u64 {
+        assert rejected([one], one, one, len) == Error.Length { name: "scratch", expected: 3, found: len }
+    }
+}
+
+test "spiral defining example and empty output f32" {
+    let one = Complex_f32.new_f32(1.0, 0.0)
+    let x = [one, one]
+    let out = [ZERO_f32; 3]
+    let scratch = [ZERO_f32; 4]
+    czt_spiral_f32(x, one, Complex_f32.new_f32(0.5, 0.0), mut out, mut scratch)?
+    assert out[0] == Complex_f32.new_f32(2.0, 0.0)
+    assert out[1] == Complex_f32.new_f32(1.5, 0.0)
+    assert out[2] == Complex_f32.new_f32(1.25, 0.0)
+    let empty: [Complex_f32; 0] = []
+    czt_spiral_f32(x, one, one, mut empty, mut empty)?
+}
+
+priv fn rejected_f32(x: [Complex_f32], a: Complex_f32, w: Complex_f32, capacity: u64) -> Error {
+    let sentinel = Complex_f32.new_f32(7.0, -2.0)
+    let out = [sentinel; 3]
+    let scratch = [ZERO_f32; 3]
+    let error = loop {
+        czt_spiral_f32(x, a, w, mut out, mut scratch[0..capacity]) catch {
+            Error.InvalidInput { name, reason } => break Error.InvalidInput { name, reason },
+            Error.Length { name, expected, found } => break Error.Length { name, expected, found },
+            Error.Overflow { function } => break Error.Overflow { function },
+            Error.Write => break Error.Write
+        }
+        break Error.Write
+    }
+    for v in out { assert v == sentinel }
+    error
+}
+
+test "spiral all validation errors and check order f32" {
+    let one = Complex_f32.new_f32(1.0, 0.0)
+    let empty: [Complex_f32; 0] = []
+    assert rejected_f32(empty, ZERO_f32, ZERO_f32, 0) == Error.Length { name: "x", expected: 1, found: 0 }
+    let nan: f32 = 0.0 / 0.0
+    let inf: f32 = 1.0 / 0.0
+    for bad in [Complex_f32.new_f32(nan, 0.0), Complex_f32.new_f32(0.0, inf), Complex_f32.new_f32(-inf, 1.0), Complex_f32.new_f32(1.0, nan)] {
+        assert rejected_f32([bad], ZERO_f32, ZERO_f32, 0) == Error.InvalidInput { name: "x", reason: "must be finite" }
+        assert rejected_f32([one], bad, ZERO_f32, 0) == Error.InvalidInput { name: "a", reason: "must be finite and nonzero" }
+        assert rejected_f32([one], one, bad, 0) == Error.InvalidInput { name: "w", reason: "must be finite and nonzero" }
+    }
+    assert rejected_f32([one], ZERO_f32, ZERO_f32, 0) == Error.InvalidInput { name: "a", reason: "must be finite and nonzero" }
+    assert rejected_f32([one], one, ZERO_f32, 0) == Error.InvalidInput { name: "w", reason: "must be finite and nonzero" }
+    for len in 0..3u64 {
+        assert rejected_f32([one], one, one, len) == Error.Length { name: "scratch", expected: 3, found: len }
+    }
+}
