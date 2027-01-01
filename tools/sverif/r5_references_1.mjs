@@ -4,10 +4,12 @@ import test from 'node:test';
 
 // Split existing verification targets to keep each runner call below two minutes.
 function replay(file, pattern) {
+  const env = { ...process.env };
+  delete env.NODE_TEST_CONTEXT;
   const run = spawnSync(process.execPath,
     ['--test', '--test-name-pattern=' + pattern, file], {
       cwd: new URL('../../', import.meta.url), encoding: 'utf8', timeout: 55000,
-      env: { ...process.env, NODE_TEST_CONTEXT: '' },
+      env,
     });
   assert.equal(run.status, 0, run.stdout + run.stderr);
   assert.match(run.stdout, /# pass [1-9]/);
