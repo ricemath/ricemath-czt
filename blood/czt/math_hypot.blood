@@ -1,0 +1,46 @@
+// Ported from libm 0.2.16 src/math/hypot.rs, MIT (see NOTICE).
+// The source has no per-file copyright notice.
+namespace ricemath_czt
+
+priv struct HypotSquare { hi: f64 = 0.0, lo: f64 = 0.0 }
+
+priv fn hypot_sq(x: f64) -> HypotSquare {
+    let xc = x * (134217728.0 + 1.0)
+    let xh = x - xc + xc
+    let xl = x - xh
+    let hi = x * x
+    let lo = xh * xh - hi + 2.0 * xh * xl + xl * xl
+    HypotSquare { hi, lo }
+}
+
+priv fn hypot(x: f64, y: f64) -> f64 {
+    let x1p700 = f64.from_bits(0x6bb0000000000000u64)
+    let x1p_700 = f64.from_bits(0x1430000000000000u64)
+    let uxi = x.to_bits() & 0x7fffffffffffffffu64
+    let uyi = y.to_bits() & 0x7fffffffffffffffu64
+    if uxi < uyi {
+        let uti = uxi
+        uxi = uyi
+        uyi = uti
+    }
+    let ex = uxi >> 52
+    let ey = uyi >> 52
+    x = f64.from_bits(uxi)
+    y = f64.from_bits(uyi)
+    if ey == 0x7ffu64 { return y }
+    if ex == 0x7ffu64 || uyi == 0 { return x }
+    if ex - ey > 64 { return x + y }
+    let z = 1.0
+    if ex > 0x3ffu64 + 510 {
+        z = x1p700
+        x = x * x1p_700
+        y = y * x1p_700
+    } else if ey < 0x3ffu64 - 450 {
+        z = x1p_700
+        x = x * x1p700
+        y = y * x1p700
+    }
+    let sx = hypot_sq(x)
+    let sy = hypot_sq(y)
+    z * (sy.lo + sx.lo + sy.hi + sx.hi).sqrt()
+}
