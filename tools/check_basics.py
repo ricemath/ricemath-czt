@@ -89,6 +89,24 @@ def versions(root: Path) -> list[str]:
     return out
 
 
+def wasm_repository(root: Path) -> list[str]:
+    """Check that the wasm JavaScript package names its source repository."""
+    path = root / "wasm/js/package.json"
+    if not path.is_file():
+        return []
+    repository = json.loads(path.read_text(encoding="utf-8")).get("repository")
+    if not isinstance(repository, dict):
+        return ["wasm/js/package.json: repository field is missing"]
+    return [
+        f"wasm/js/package.json: repository.{field} must be {expected}"
+        for field, expected in (
+            ("url", "git+https://github.com/ricemath/ricemath-czt.git"),
+            ("directory", "wasm/js"),
+        )
+        if repository.get(field) != expected
+    ]
+
+
 def workflows(root: Path) -> list[str]:
     """Check the full commit id of each action, and that no job needs a retired computer."""
     out = []
@@ -166,7 +184,15 @@ def packed(root: Path) -> list[str]:
     ]
 
 
-CHECKS: tuple[Callable[[Path], list[str]], ...] = (files, versions, workflows, links, words, packed)
+CHECKS: tuple[Callable[[Path], list[str]], ...] = (
+    files,
+    versions,
+    wasm_repository,
+    workflows,
+    links,
+    words,
+    packed,
+)
 
 
 def self_test() -> list[str]:
@@ -178,6 +204,7 @@ def self_test() -> list[str]:
         "docs/commit-msg.txt": "x\n",
         ".github/workflows/a.yml": "runs-on: macos-13\n  - uses: actions/checkout@v4\n",
         ".zenodo.json": json.dumps({"version": "1.0.0"}),
+        "wasm/js/package.json": json.dumps({"name": "@ricemath/czt"}),
     }
     want = (
         "NOTICE: missing",
@@ -190,6 +217,7 @@ def self_test() -> list[str]:
         "retired runner",
         "broken link",
         "DEMO-ADD-ONE",
+        "repository field is missing",
     )
     with tempfile.TemporaryDirectory() as folder:
         root = Path(folder)
@@ -197,6 +225,13 @@ def self_test() -> list[str]:
             (root / name).parent.mkdir(parents=True, exist_ok=True)
             (root / name).write_text(text, encoding="utf-8")
         found = "\n".join(x for check in CHECKS for x in check(root))
+        manifest = root / "wasm/js/package.json"
+        manifest.write_text(
+            json.dumps({"repository": {"url": "wrong", "directory": "wrong"}}),
+            encoding="utf-8",
+        )
+        found += "\n" + "\n".join(wasm_repository(root))
+    want += ("repository.url must", "repository.directory must")
     return [f"self-test: not found: {x}" for x in want if x not in found]
 
 

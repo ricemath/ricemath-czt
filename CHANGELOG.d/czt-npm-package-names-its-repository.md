@@ -1,0 +1,1 @@
+- Add source repository metadata check for the wasm JavaScript package.
