@@ -33,6 +33,14 @@ fn rust_table_encoding() {
             if index == last && field.contains(':') {
                 continue;
             }
+            let width = if name.ends_with("_f32")
+                || (name == "rem_pio2f" && index == 1)
+                || (single_result && index == last)
+            {
+                8
+            } else {
+                16
+            };
             for bits in field.split(',').filter(|value| !value.is_empty()) {
                 assert_eq!(bits.len(), width, "{line}");
                 u64::from_str_radix(bits, 16).unwrap();
