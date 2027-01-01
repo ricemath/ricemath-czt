@@ -129,7 +129,7 @@ fn precision<T: Bits>(w: &mut impl Write) -> io::Result<()> {
         (1.0, 2.0, f64::INFINITY),
         (1.0, 5.0, 4.0),
     ] {
-        zoom::<T>(w, &[1.0], ((low, high, rate)), true, 3, 32)?;
+        zoom::<T>(w, &[1.0], (low, high, rate), true, 3, 32)?;
     }
     for (low, high) in [
         (-1.0, 2.0),
@@ -143,7 +143,7 @@ fn precision<T: Bits>(w: &mut impl Write) -> io::Result<()> {
     }
     for m in [0, 1, 2, 19, 37] {
         for include in [false, true] {
-            zoom::<T>(w, &[1.0, -1.0, 2.0], 0.7, 6.0, 8.0, include, m, 512)?;
+            zoom::<T>(w, &[1.0, -1.0, 2.0], (0.7, 6.0, 8.0), include, m, 512)?;
         }
     }
     zoom::<T>(w, &[], (1.0, 2.0, 4.0), true, 3, 32)?;

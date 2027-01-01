@@ -136,7 +136,7 @@ fn precision<T: Bits>(w: &mut impl Write) -> io::Result<()> {
                 czt_scratch_len(x.len(), 4096).unwrap_or(0),
             )?;
         } else {
-            for (start, step, m) in [(0.0, 0.015625, 70), (-0.3, 0.0123, 9), (0.4, -0.37, 33)] {
+            for (start, step, m) in [(0.0, 0.015_625, 70), (-0.3, 0.0123, 9), (0.4, -0.37, 33)] {
                 fast(
                     w,
                     &x,
