@@ -1,0 +1,115 @@
+namespace ricemath_czt
+
+// Private radix-2 transform. Invalid lengths leave data unchanged.
+priv fn fft(mut data: [Complex], forward: bool) {
+    let len = data.len()
+    if len < 2 || (len & (len - 1)) != 0 { return }
+    let j: u64 = 0
+    for i in 1..len {
+        let bit = len / 2
+        loop {
+            if (j & bit) == 0 { break }
+            j = j ^ bit
+            bit = bit / 2
+        }
+        j = j ^ bit
+        if i < j {
+            let temp = data[i]
+            data[i] = data[j]
+            data[j] = temp
+        }
+    }
+    let size: u64 = 2
+    loop {
+        if size > len { break }
+        let half = size / 2
+        let bounded = if size > 4294967295u64 { 4294967295u64 } else { size }
+        let unit: f64 = 1.0 / bounded.to_f64()
+        let twiddles = [ZERO; 64]
+        let turns: f64 = 0.0
+        let offset: u64 = 0
+        loop {
+            if offset >= half { break }
+            let count = if half - offset < 64 { half - offset } else { 64u64 }
+            for i in 0..count {
+                let angle: f64 = 6.283185307179586476925286766559 * turns
+                let pair = sincos(angle)
+                twiddles[i] = Complex.new(pair.1, if forward { -pair.0 } else { pair.0 })
+                turns = turns + unit
+            }
+            let base: u64 = 0
+            loop {
+                if base >= len { break }
+                for i in 0..count {
+                    let p = base + offset + i
+                    let q = p + half
+                    let value = data[q].mul(twiddles[i])
+                    let low = data[p]
+                    data[q] = low.sub(value)
+                    data[p] = low.add(value)
+                }
+                base = base + size
+            }
+            offset = offset + count
+        }
+        if size == len { break }
+        size = size * 2
+    }
+}
+
+// Private radix-2 transform. Invalid lengths leave data unchanged.
+priv fn fft_f32(mut data: [Complex_f32], forward: bool) {
+    let len = data.len()
+    if len < 2 || (len & (len - 1)) != 0 { return }
+    let j: u64 = 0
+    for i in 1..len {
+        let bit = len / 2
+        loop {
+            if (j & bit) == 0 { break }
+            j = j ^ bit
+            bit = bit / 2
+        }
+        j = j ^ bit
+        if i < j {
+            let temp = data[i]
+            data[i] = data[j]
+            data[j] = temp
+        }
+    }
+    let size: u64 = 2
+    loop {
+        if size > len { break }
+        let half = size / 2
+        let bounded = if size > 4294967295u64 { 4294967295u64 } else { size }
+        let unit: f64 = 1.0 / bounded.to_f64()
+        let twiddles = [ZERO_f32; 64]
+        let turns: f64 = 0.0
+        let offset: u64 = 0
+        loop {
+            if offset >= half { break }
+            let count = if half - offset < 64 { half - offset } else { 64u64 }
+            for i in 0..count {
+                let angle: f64 = 6.283185307179586476925286766559 * turns
+                let pair = sincosf(angle.to_f32())
+                twiddles[i] = Complex_f32.new_f32(pair.1, if forward { -pair.0 } else { pair.0 })
+                turns = turns + unit
+            }
+            let base: u64 = 0
+            loop {
+                if base >= len { break }
+                for i in 0..count {
+                    let p = base + offset + i
+                    let q = p + half
+                    let value = data[q].mul_f32(twiddles[i])
+                    let low = data[p]
+                    data[q] = low.sub_f32(value)
+                    data[p] = low.add_f32(value)
+                }
+                base = base + size
+            }
+            offset = offset + count
+        }
+        if size == len { break }
+        size = size * 2
+    }
+}

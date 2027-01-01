@@ -1,0 +1,99 @@
+namespace ricemath_czt
+
+priv fn direct_unit(turns: f64) -> Complex {
+    let angle: f64 = 6.283185307179586476925286766559 * (turns - turns.round())
+    let pair = sincos(angle)
+    Complex.new(pair.1, -pair.0)
+}
+
+priv fn direct_sum(x: [Complex], start: f64, step: f64, k: f64) -> Complex {
+    let frequency = start + k * step
+    let sum = ZERO
+    let n: f64 = 0.0
+    for value in x {
+        sum = sum.add(value.mul(direct_unit(n * frequency)))
+        n = n + 1.0
+    }
+    sum
+}
+
+/// Sum x[n] exp(-2 pi i n (start + k step)) in native f64 arithmetic.
+/// Errors: empty x, nonfinite x, start or step outside [-1, 1], nonfinite sum.
+/// Checks occur in that order. Output stays unchanged on error.
+/// Example: two unit samples at start=0, step=0.5 give DC=2.
+/// See direct_tests.blood for the example, edges and every error.
+pub fn czt_direct(x: [Complex], start: f64, step: f64, mut out: [Complex]) fails { Error } {
+    if x.len() == 0 { fail Error.Length { name: "x", expected: 1, found: 0 } }
+    for value in x {
+        if !is_finite(value.re) || !is_finite(value.im) {
+            fail Error.InvalidInput { name: "x", reason: "must be finite" }
+        }
+    }
+    for pair in [("start", start), ("step", step)] {
+        if !(pair.1 >= -1.0 && pair.1 <= 1.0) {
+            fail Error.InvalidInput { name: pair.0.clone(), reason: "must be from -1 to 1 cycles for each sample" }
+        }
+    }
+    let k: f64 = 0.0
+    for i in 0..out.len() {
+        let sum = direct_sum(x, start, step, k)
+        if !is_finite(sum.re) || !is_finite(sum.im) {
+            fail Error.Overflow { function: "czt_direct" }
+        }
+        k = k + 1.0
+    }
+    k = 0.0
+    for i in 0..out.len() {
+        out[i] = direct_sum(x, start, step, k)
+        k = k + 1.0
+    }
+}
+
+priv fn direct_unit_f32(turns: f32) -> Complex_f32 {
+    let angle: f32 = 6.283185307179586476925286766559 * (turns - turns.round())
+    let pair = sincosf(angle)
+    Complex_f32.new_f32(pair.1, -pair.0)
+}
+
+priv fn direct_sum_f32(x: [Complex_f32], start: f32, step: f32, k: f32) -> Complex_f32 {
+    let frequency = start + k * step
+    let sum = ZERO_f32
+    let n: f32 = 0.0
+    for value in x {
+        sum = sum.add_f32(value.mul_f32(direct_unit_f32(n * frequency)))
+        n = n + 1.0
+    }
+    sum
+}
+
+/// Sum x[n] exp(-2 pi i n (start + k step)) in native f32 arithmetic.
+/// Errors: empty x, nonfinite x, start or step outside [-1, 1], nonfinite sum.
+/// Checks occur in that order. Output stays unchanged on error.
+/// Example: two unit samples at start=0, step=0.5 give DC=2.
+/// See direct_tests.blood for the example, edges and every error.
+pub fn czt_direct_f32(x: [Complex_f32], start: f32, step: f32, mut out: [Complex_f32]) fails { Error } {
+    if x.len() == 0 { fail Error.Length { name: "x", expected: 1, found: 0 } }
+    for value in x {
+        if !is_finite_f32(value.re) || !is_finite_f32(value.im) {
+            fail Error.InvalidInput { name: "x", reason: "must be finite" }
+        }
+    }
+    for pair in [("start", start), ("step", step)] {
+        if !(pair.1 >= -1.0 && pair.1 <= 1.0) {
+            fail Error.InvalidInput { name: pair.0.clone(), reason: "must be from -1 to 1 cycles for each sample" }
+        }
+    }
+    let k: f32 = 0.0
+    for i in 0..out.len() {
+        let sum = direct_sum_f32(x, start, step, k)
+        if !is_finite_f32(sum.re) || !is_finite_f32(sum.im) {
+            fail Error.Overflow { function: "czt_direct" }
+        }
+        k = k + 1.0
+    }
+    k = 0.0
+    for i in 0..out.len() {
+        out[i] = direct_sum_f32(x, start, step, k)
+        k = k + 1.0
+    }
+}
