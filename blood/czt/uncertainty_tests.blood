@@ -1,0 +1,10 @@
+namespace ricemath_czt
+
+test "uncertainty single sample f64" {
+    let out = [ZERO]
+    let variance = [Variance {}]
+    let scratch = [ZERO; 4]
+    czt_u([Complex.new(2.0, 0.0)], [Complex.new(0.1, 0.2)], 0.0, 0.1, mut out, mut variance, mut scratch)?
+    assert (variance[0].re - 0.01).abs() < 0.00000000000001
+    assert (variance[0].im - 0.04).abs() < 0.00000000000001
+}
