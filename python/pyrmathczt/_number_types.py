@@ -27,7 +27,8 @@ class Ratio(ctypes.Structure):
         super().__init__(pair.numerator, pair.denominator)
 
 
-def _float32(value: Any) -> bool:
+def is_float32(value: Any) -> bool:
+    """Recognize an already loaded NumPy scalar without importing NumPy."""
     numpy = sys.modules.get("numpy")
     return numpy is not None and isinstance(value, numpy.float32)
 
@@ -58,14 +59,14 @@ def _dispatch(function: Any, forms: tuple[str, str, str],
         if precision not in (32, 64):
             namespace["_bad"]("precision", "must be 32 or 64")
         namespace["_precision"](precision)
-        if values and all(_float32(value) for value in values):
+        if values and all(is_float32(value) for value in values):
             precision = 32
         ratio = (forms[1] != "-" and bool(values)
                  and all(isinstance(value, (int, Fraction)) for value in values)
                  and not function.__name__.endswith("_u")
                  and bound.arguments.get("std_dev") is None)
         for name, value in zip(scalars, values, strict=True):
-            if not isinstance(value, (int, float, Fraction)) and not _float32(value):
+            if not isinstance(value, (int, float, Fraction)) and not is_float32(value):
                 namespace["_bad"](name, "must be a real number")
             converted = _checked(value, name, namespace)
             if precision == 32 and math.isfinite(converted) and not math.isfinite(

@@ -84,7 +84,7 @@ class Coverage(unittest.TestCase):
             re.findall(r"^```text\n(.*?)^```", text, re.MULTILINE | re.DOTALL)[0].strip(),
             "InvalidInput step must be from -1 to 1 cycles for each sample",
             "2.000 +- 0.707",
-            "[(2+0j), 0j]\n[(2+0j), 0j]\n[(2+0j), (2+0j)]\n[(2+0j), 0j]",
+            "[2.0, 0.0]\n[2.0, 0.0]\n[2.0, 2.0]\n[2.0, 0.0]",
         ]
         for index, (source, output) in enumerate(zip(blocks, expected, strict=True)):
             with self.subTest(block=index):

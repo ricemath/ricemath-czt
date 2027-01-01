@@ -5,13 +5,13 @@ czt_batch_f32: java matlab wasm
 czt_direct_f32: java matlab wasm
 czt_f32: java matlab wasm
 czt_spiral_f32: java matlab wasm
-czt_u_f32: java matlab python wasm
+czt_u_f32: java matlab wasm
 dtft_band_f32: java matlab wasm
-dtft_band_real_f32: java matlab python
-dtft_band_real_u_f32: java matlab python
-dtft_band_u_f32: java matlab python wasm
+dtft_band_real_f32: java matlab
+dtft_band_real_u_f32: java matlab
+dtft_band_u_f32: java matlab wasm
 frft_f32: java matlab wasm
 frft_inverse_f32: java matlab wasm
-frft_u_f32: java matlab python wasm
+frft_u_f32: java matlab wasm
 zoom_fft_f32: java matlab wasm
-zoom_fft_u_f32: java matlab python wasm
+zoom_fft_u_f32: java matlab wasm

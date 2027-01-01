@@ -28,6 +28,10 @@ def render() -> str:
         for key, suffix in (("f32", "f32"), ("ratio", "ratio"), ("integer", "i64")):
             if row[key] != "-":
                 lines.append(f'# {row["function"]}_{suffix}')
+        if row["uncertain"] == "yes":
+            lines.append(f'# {row["function"]}_u_f32')
+        if row["function"] == "dtft_band":
+            lines += ["# dtft_band_real_f32", "# dtft_band_real_u_f32"]
     lines += ["", "", "def register(namespace: dict[str, object]) -> None:",
               '    """Attach type dispatch without changing public call signatures."""',
               "    install(namespace, FORMS)", ""]

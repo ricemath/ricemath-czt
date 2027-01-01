@@ -21,14 +21,19 @@ FORMS = {
 # frft_f32
 # frft_ratio
 # frft_i64
+# frft_u_f32
 # frft_inverse_f32
 # dtft_band_f32
+# dtft_band_u_f32
+# dtft_band_real_f32
+# dtft_band_real_u_f32
 # czt_direct_f32
 # czt_direct_ratio
 # czt_direct_i64
 # czt_f32
 # czt_ratio
 # czt_i64
+# czt_u_f32
 # czt_batch_f32
 # czt_batch_ratio
 # czt_batch_i64
@@ -38,6 +43,7 @@ FORMS = {
 # zoom_fft_f32
 # zoom_fft_ratio
 # zoom_fft_i64
+# zoom_fft_u_f32
 
 
 def register(namespace: dict[str, object]) -> None:

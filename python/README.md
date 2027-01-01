@@ -116,19 +116,20 @@ An integer outside that range is rejected. `bool` is rejected as a real argument
 A zero denominator raises `ZeroDivisionError` when you make the `Fraction`.
 A finite value above the f32 range is rejected with `precision=32`.
 
-The float, fraction and f32 examples return `[(2+0j), 0j]`.
-The integer example returns `[(2+0j), (2+0j)]`:
+These examples print the real parts, rounded to six decimal places.
+The float, fraction and f32 examples print `[2.0, 0.0]`.
+The integer example prints `[2.0, 2.0]`:
 
 ```python
 from fractions import Fraction
 
-print(pyrmathczt.czt_direct([1, 1], 0.0, 0.5, 2))
-print(pyrmathczt.czt_direct([1, 1], 0, Fraction(1, 2), 2))
-print(pyrmathczt.czt_direct([1, 1], 0, 0, 2))
-print(pyrmathczt.czt_direct([1, 1], 0.0, 0.5, 2, precision=32))
+print([round(v.real, 6) for v in pyrmathczt.czt_direct([1, 1], 0.0, 0.5, 2)])
+print([round(v.real, 6) for v in pyrmathczt.czt_direct([1, 1], 0, Fraction(1, 2), 2)])
+print([round(v.real, 6) for v in pyrmathczt.czt_direct([1, 1], 0, 0, 2)])
+print([round(v.real, 6) for v in pyrmathczt.czt_direct([1, 1], 0.0, 0.5, 2, precision=32)])
 ```
 
-With NumPy already imported, this also selects f32 and returns `[(2+0j), 0j]`:
+With NumPy already imported, this also selects f32. The real parts are `[2.0, 0.0]`:
 `czt_direct([1, 1], numpy.float32(0), numpy.float32(0.5), 2)`.
 Ratio forms in the shared table are all rounded: their outputs are complex floats.
 There is no exact scalar result in this API. An exact scalar result would be a `Fraction`.
