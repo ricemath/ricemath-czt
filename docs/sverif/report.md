@@ -1097,4 +1097,43 @@ Bibliography consistency passes. It verifies no source locator or read status.
 D1.9, D6.4 and D6.5 retain F4, grade B. No excluded source was read.
 D5.12 and D5.14 retain their literal bit-equality claims for an owner decision.
 
+### Executed checks
+
+| Command | Observed result | Scope |
+|---|---|---|
+| `mw-test tools/sverif/recheck.mjs` | 3 checks pass, 18 s; 65 SVERIF, 21 C contract and 9 C extension tests; zero ignored | F1, F2, F3, F5; report grade; fresh binding and shared-error regressions |
+| `mw-test tools/sverif/budget_order.mjs` | 2 checks pass, 19 s; widening control rejected | D7.3 transform budgets only |
+| `mw-test tools/sverif/errors.mjs` | Both precisions give InvalidInput, Length and Overflow | D5.20 wasm error column |
+| `python3 -I tools/check_c_page.py target/release` | c page: good, 3 programs | D6.12 C source blocks |
+| `python3 -I python/tests/test_czt.py` | 17 tests, OK | F5; D6.12 Python source blocks |
+| `GOTOOLCHAIN=local GOPROXY=off GOWORK=off go -C go test -count=1 -run '^Example' ./...` | Go examples pass | D6.12 Go examples |
+| `mw-test wasm/tests/number_forms.mjs` | 20 catalogue forms, limits, rounding and 3 page examples pass | D6.12 generated JavaScript blocks |
+| `python3 -I tools/check_document_names.py --self-test` | 87 documents; 13 explained exclusions; exit 0 | D6.10 names and machine forms, with mutation controls |
+| `python3 -I tools/bibliography.py --check` | bibliography register ok | F4 consistency only |
+| `python3 -I tools/check_language_functions.py` | 43 functions, 13 languages; exit 0 | binding declaration coverage |
+| `python3 -I tools/check_fixtures.py` | fixtures: OK | protected fixture integrity |
+| `python3 -I -c 'import mpmath; print(mpmath.__version__)'` | 1.3.0; exit 0 | no fallback needed |
+
+Offline C release and wasm builds completed before the replays.
+The first budget attempt exceeded its child timeout during concurrent builds.
+The serial retry above passed. Both original extension drivers reached the
+runner's two-minute total limit after partial results. Neither is counted as a
+complete passing run. Split replays enforce a 55-second limit per child check.
+An initial split wrapper inherited Node's test context and produced no TAP
+results. Its nonempty-result assertion failed. The wrapper now removes that
+context and requires exactly one passing selected check, with zero failures.
+
+### Budget finding still open
+
+The transform rule checks cover both precisions, rectangular shapes and scales
+below one. Their negative controls reject the next wider budget and a doubled
+fast multiplier. This establishes ordering against existing fixture rules.
+It does not derive an algorithm error bound.
+`spec/uncertainty.yaml` still says `fixture: none`. Component variance,
+amplitude/phase and statistical spread budgets need separate derivations.
+`tests/sverif.rs::binding_row` still uses `32 (n + 3) eps S`; its grid scale
+has a unit floor. Other retained extension budgets use separate scale floors
+and multipliers. Passing references do not prove these limits satisfy D7.3.
+F6 therefore keeps grade B.
+
 SVERIF: B 2027-01-01 589631be6912f3c8f23dea78da1d7a4bcc8632d5
