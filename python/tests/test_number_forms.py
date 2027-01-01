@@ -67,7 +67,8 @@ class NumberForms(unittest.TestCase):
         import numpy as np
         for name, args in _examples().items():
             signature = inspect.signature(getattr(czt, name))
-            if not any(p.annotation == "Real" for p in signature.parameters.values()):
+            from pyrmathczt._number_types import Real
+            if not any(p.annotation == Real for p in signature.parameters.values()):
                 continue
             converted = [np.float32(value) if isinstance(value, float) else value for value in args]
             capture = "_precision" if name == "band_frequencies" else "_call"
