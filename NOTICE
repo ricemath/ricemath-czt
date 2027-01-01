@@ -5,6 +5,9 @@ Licensed under MIT OR Apache-2.0 (see LICENSE-MIT and LICENSE-APACHE).
 The compiled-in crates and their licence texts are listed below. PROVENANCE.md names the sources of
 the methods and the packages that make the test values.
 
+Native Blood sine/cosine ports: blood/czt/math_sincos.blood and math_sincosf.blood.
+The Sun permission notices are retained at each file head and in blood/NOTICE.
+
 ==== Licence texts of the code that compiled packages contain ====
 
 Rust standard library (https://github.com/rust-lang/rust), MIT OR Apache-2.0
@@ -271,6 +274,3 @@ have been licensed under extremely permissive terms.
 ------------------------------------------------------------------------------
 
 Copyright notices are retained in src/* files where relevant.
-
-Native Blood sine/cosine ports: blood/czt/math_sincos.blood and math_sincosf.blood.
-The Sun permission notices are retained at each file head and in blood/NOTICE.
