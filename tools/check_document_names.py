@@ -61,7 +61,7 @@ FOLDERS = {
 DECLARATIONS = {
     "rust": ("src/**/*.rs", r"\bpub (?:const )?(?:fn|struct|enum|trait) (\w+)"),
     "c": ("capi/include/*.h", r"\b(rm_\w+)\b"),
-    "js": ("wasm/js/index.d.ts", r"\b(\w+)\s*\(|\bexport (?:class|interface|type) (\w+)"),
+    "js": ("wasm/js/*.d.ts", r"\b(\w+)\s*\(|\bexport (?:class|interface|type) (\w+)"),
     "python": ("python/pyrmathczt/*.py", r"^(?:def|class) (\w+)"),
     "go": ("go/*.go", r"^(?:func|type) (\w+)"),
     "ada": ("ada/src/*.ads", r"\b(?:function|procedure|type)\s+(\w+)"),
@@ -317,6 +317,11 @@ def main() -> None:
         assert faults("wasm/js/README.md", "```js\napi.no_such_function()\n```", have)
         assert {"CztError", "CztApi", "Count", "createCzt", "czt"} <= have["js"]
         assert not faults("wasm/js/README.md", "`CztError`", have)
+        assert not faults("wasm/js/README.md", "```js\napi.cztDirectF32()\n```", have)
+        assert faults(
+            "wasm/js/README.md", "```js\napi.cztDirectF32()\n```",
+            have | {"js": have["js"] - {"cztDirectF32"}},
+        )
         assert faults("wasm/js/README.md", "`CztError_not_an_export`", have)
         assert faults(
             "wasm/js/README.md", "`CztError`", have | {"js": have["js"] - {"CztError"}}

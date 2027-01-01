@@ -77,6 +77,63 @@ It returns Rust buffers to the allocator after each call, including a failed cal
 The WebAssembly memory can keep its high-water size, as WebAssembly memory cannot shrink.
 The returned JavaScript array remains valid after later calls.
 
+## Number types
+
+The plain methods use the precision selected at load time. The `F32` ending
+always selects single precision. It rounds each sample, real parameter and
+uncertainty with `Math.fround`. Results use `Float32Array`. A value outside
+the finite f32 range is an error.
+
+<!-- number-example -->
+```js
+console.log(Array.from(czt.cztDirectF32([1, 0], 0, 0.5, 1)).join(', '));
+```
+
+```text
+1, 0
+```
+
+The `Ratio` ending accepts a `bigint` or `{ num, den }` for each scalar real
+parameter. One call can mix them. Each part must fit a signed 64-bit integer.
+A zero denominator is an error. A bigint that f64 cannot hold exactly is an
+error. Thus `9007199254740993n` is refused. A ratio is rounded once to nearest
+f64, with ties to even. Ratio methods always use f64, even on an f32 instance.
+
+<!-- number-example -->
+```js
+console.log(Array.from(czt.cztDirectRatio([1, 0], 0n, { num: 1n, den: 2n }, 1)).join(', '));
+```
+
+```text
+1, 0
+```
+
+The `I64` ending accepts bigint scalar real parameters only. It has the same
+range and exact conversion checks. Counts keep their existing types.
+
+<!-- number-example -->
+```js
+console.log(Array.from(czt.cztDirectI64([1, 0], 0n, 0n, 1)).join(', '));
+```
+
+```text
+1, 0
+```
+
+Samples and buffers keep the numeric array types of the plain methods.
+These transforms return numeric arrays. No current catalogue entry has an
+exact ratio result. The types export `Ratio` and `ExactInput` for inputs.
+
+`frftInverse`, `cztSpiral` and `amplitudePhaseU` have no Ratio or I64 form.
+Their real values are in complex buffers or structures; the Rust and C exact
+forms do not accept those buffers. `dtftBand` has no Ratio or I64 form because
+the Rust generic sample type has no exact binding. `bandFrequencies` has
+neither form because the catalogue has no exact form for its output slice.
+`cztScratchLen` has no extra form: it already accepts integer counts and
+returns an integer. Uncertainty methods have F32 forms; they have no exact
+input form in the catalogue. Exact sample arrays would need new buffer and
+work memory contracts. The present binding cannot carry them.
+
 ## Errors
 
 A rejected function call throws `CztError`.

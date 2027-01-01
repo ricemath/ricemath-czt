@@ -1,3 +1,6 @@
+import type { CztForms } from './number-forms.js';
+export type { ExactInput, Ratio } from './number-forms.js';
+
 /** Flat components: real, imaginary, real, imaginary. */
 export type Values = readonly number[] | Float32Array | Float64Array;
 /** A typed spectrum in the selected precision. */
@@ -16,7 +19,7 @@ export class CztError extends Error {
   constructor(kind: string, argument: string, reason: string);
 }
 /** Functions use f64 by default, or f32 when selected at load time. */
-export interface CztApi {
+export interface CztApi extends CztForms {
   /** Make the complex number re + i im. */
   complex(re: number, im: number): Float64Array | Float32Array;
   /** Defining sum at start + k * step cycles per sample. */

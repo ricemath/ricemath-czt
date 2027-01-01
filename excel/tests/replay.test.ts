@@ -16,7 +16,35 @@ setEngine({ f64: api });
 const EPS = Number.EPSILON;
 
 /** Wrapper members that have no custom function. The list is exact. */
-const UNBOUND = ["complex"];
+// F32 forms use the single precision engine. Sheet cells use f64.
+// Ratio and I64 scalar inputs need bigint values, which sheet cells cannot hold.
+const UNBOUND = [
+  "complex",
+  "frftF32",
+  "frftUF32",
+  "frftRatio",
+  "frftI64",
+  "frftInverseF32",
+  "dtftBandF32",
+  "dtftBandUF32",
+  "cztDirectF32",
+  "cztDirectRatio",
+  "cztDirectI64",
+  "cztF32",
+  "cztUF32",
+  "cztRatio",
+  "cztI64",
+  "cztBatchF32",
+  "cztBatchRatio",
+  "cztBatchI64",
+  "cztSpiralF32",
+  "amplitudePhaseUF32",
+  "bandFrequenciesF32",
+  "zoomFftF32",
+  "zoomFftUF32",
+  "zoomFftRatio",
+  "zoomFftI64",
+];
 
 /** Wrapper member to custom function. */
 const BOUND: Record<string, string> = {

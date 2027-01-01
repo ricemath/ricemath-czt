@@ -1,3 +1,5 @@
+import { numberForms } from './number-forms.js';
+
 /** @typedef {import('./index.js').Values} Values */
 /** @typedef {import('./index.js').Count} Count */
 /** @typedef {import('./index.js').CztApi} CztApi */
@@ -67,8 +69,9 @@ function failed(wasm) {
   throw new CztError(text(wasm, 0), text(wasm, 1), text(wasm, 2));
 }
 
-/** @param {Protocol} wasm @param {32 | 64} precision @returns {CztApi} */
-function functions(wasm, precision) {
+/** @param {Protocol} wasm @param {32 | 64} precision
+ * @param {boolean} [round] @returns {CztApi} */
+function functions(wasm, precision, round = false) {
   const ArrayType = precision === 32 ? Float32Array : Float64Array;
   /** @param {number} mode @param {Values} x @param {number[]} params @param {Count} m
    * @param {import('./index.js').StdDev} [stdDev]
@@ -91,11 +94,11 @@ function functions(wasm, precision) {
         }
         for (const v of sigma) {
           if (!Number.isFinite(v) || v < 0) throw new CztError('InvalidInput', 'std_dev', 'must be finite and nonnegative');
-          if (wasm.push_std_dev(v) === 0) failed(wasm);
+          if (wasm.push_std_dev(round ? Math.fround(v) : v) === 0) failed(wasm);
         }
       }
-      for (const v of x) if (wasm.push(v) === 0) failed(wasm);
-      params.forEach((v, i) => wasm.parameter(i, v));
+      for (const v of x) if (wasm.push(round ? Math.fround(v) : v) === 0) failed(wasm);
+      params.forEach((v, i) => wasm.parameter(i, round && !(mode === 9 && i === 2) ? Math.fround(v) : v));
       if (wasm.run(mode, precision, size) !== 0) failed(wasm);
       const result = new ArrayType(size * (mode === 4 ? 1 : 2));
       for (let i = 0; i < result.length; i++) result[i] = wasm.output(i);
@@ -168,5 +171,6 @@ export async function createCzt(source = new URL('./ricemath_czt.wasm', import.m
     ? await WebAssembly.instantiate(source, {})
     : (await WebAssembly.instantiate(source, {})).instance;
   const wasm = /** @type {Protocol} */ (/** @type {unknown} */ (instance.exports));
-  return functions(wasm, precision);
+  const api = functions(wasm, precision);
+  return Object.assign(api, numberForms(functions(wasm, 32, true), functions(wasm, 64)));
 }

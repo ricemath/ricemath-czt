@@ -7,7 +7,7 @@
   "main": "./index.js",
   "types": "./index.d.ts",
   "exports": { ".": { "types": "./index.d.ts", "import": "./index.js" } },
-  "files": ["index.js", "index.d.ts", "ricemath_czt.wasm", "README.md", "LICENSE-MIT", "LICENSE-APACHE", "NOTICE"],
+  "files": ["index.js", "index.d.ts", "number-forms.js", "number-forms.d.ts", "number-inputs.js", "ricemath_czt.wasm", "README.md", "LICENSE-MIT", "LICENSE-APACHE", "NOTICE"],
   "sideEffects": false,
   "repository": {
     "type": "git",
