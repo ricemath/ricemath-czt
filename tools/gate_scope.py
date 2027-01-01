@@ -70,28 +70,30 @@ SETUP = re.compile(r"\s*(#.*|(export\s+)?[A-Za-z_]\w*=.*|export( \w+)+)?$")
 END = re.compile(r"^(# A step of a task|for \w+ in tools/gate\.d/|printf '\\nGATE GREEN)")
 
 
+def part_owner(name: str) -> str | None:
+    """Return the language of a gate part or a list by its file name, or None."""
+    base = re.sub(r"^\d+-", "", name.rsplit("/", 1)[-1])
+    for lang, (_, _, stems) in LANGUAGES.items():
+        if any(re.match(rf"{re.escape(stem)}(?=[-_.]|$)", base) for stem in stems):
+            return lang
+    return None
+
+
 def owner(name: str) -> str | None:
     """Return the language of a changed file, "" for a neutral file and None for each other file."""
     if name.startswith(NEUTRAL):
         return ""
     for lang, (_, folders, stems) in LANGUAGES.items():
-        if name.startswith(folders):
+        own = "|".join(
+            rf"docs/{s}\.md|docs/{s}/.+|tools/{s}/.+|tools/gen_{s}\.\w+" for s in stems
+        )
+        if name.startswith(folders) or (stems and re.fullmatch(own, name)):
             return lang
-        for stem in stems:
-            own = rf"(docs/{stem}\.md|docs/{stem}/.+|tools/{stem}/.+|tools/gen_{stem}\.\w+)"
-            if re.fullmatch(own, name):
-                return lang
     if name.startswith("tests/"):
         return RUST
     if name.startswith(PARTS):
-        base = re.sub(r"^\d+-", "", name.rsplit("/", 1)[-1])
-        for lang, (_, _, stems) in LANGUAGES.items():
-            if any(re.match(rf"{re.escape(stem)}(?=[-_.]|$)", base) for stem in stems):
-                return lang
-        return None
-    if name.startswith(TEXT):
-        return ""
-    return None
+        return part_owner(name)
+    return "" if name.startswith(TEXT) else None
 
 
 def kept(changed: list[str]) -> set[str] | None:
@@ -266,7 +268,7 @@ def self_test() -> int:
     _, core_out = shorten(text, {RUST})
     if any(CORE.match(t) for t in core_out) or not core_out:
         errors.append("rust: a core step is left out, or no binding step is")
-    if any(language(t) in {RUST} for t in core_out):
+    if any(language(t) == RUST for t in core_out):
         errors.append("rust: wrong steps")
     _, lone_out = shorten(text, {"perl"})
     if not any(CORE.match(t) for t in lone_out):
