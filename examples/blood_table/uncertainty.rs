@@ -88,144 +88,122 @@ fn amplitude<T: Bits>(
     )
 }
 
-fn precision<T: Bits>(w: &mut impl Write) -> io::Result<()> {
+fn transform_cases_0<T: Bits>(w: &mut impl Write, name: &str) -> io::Result<()> {
     let t = T::from_f64;
     let z = Complex::ZERO;
     let one = Complex::new(t(1.0), t(0.0));
     let sd = Complex::new(t(0.25), t(0.125));
-    for name in ["czt_u", "frft_u", "dtft_band_u", "dtft_band_u_real"] {
-        // Normal, broadcast, repeated, signed zero, singleton and empty output.
-        for (n, m, repeat, include) in [
-            (3, 4, false, false),
-            (6, 5, true, true),
-            (1, 1, false, true),
-            (3, 0, false, false),
-        ] {
-            let c = Case {
+    // Normal, broadcast, repeated, signed zero, singleton and empty output.
+    for (n, m, repeat, include) in [
+        (3, 4, false, false),
+        (6, 5, true, true),
+        (1, 1, false, true),
+        (3, 0, false, false),
+    ] {
+        let c = Case {
+            x: vec![one; n],
+            sd: vec![sd; if repeat { n } else { 1 }],
+            p: [t(0.125), t(0.25), t(2.0)],
+            include,
+            m,
+            vlen: m,
+            capacity: 256,
+        };
+        transform(w, name, &c)?;
+    }
+    for sigma in [
+        z,
+        Complex::new(t(-0.0), t(-0.0)),
+        Complex::new(t(0.25), t(0.25)),
+    ] {
+        transform(
+            w,
+            name,
+            &Case {
+                x: vec![one; 3],
+                sd: vec![sigma],
+                p: [t(0.0), t(0.1), t(2.0)],
+                include: false,
+                m: 4,
+                vlen: 4,
+                capacity: 64,
+            },
+        )?;
+    }
+    Ok(())
+}
+
+fn transform_cases_1<T: Bits>(w: &mut impl Write, name: &str) -> io::Result<()> {
+    let t = T::from_f64;
+    let z = Complex::ZERO;
+    let one = Complex::new(t(1.0), t(0.0));
+    let sd = Complex::new(t(0.25), t(0.125));
+    // Each uncertainty error and competing errors in the documented order.
+    for bad in [
+        vec![],
+        vec![z; 2],
+        vec![Complex::new(t(-1.0), t(0.0))],
+        vec![Complex::new(T::NAN, t(0.0))],
+        vec![Complex::new(t(f64::INFINITY), t(0.0))],
+        vec![Complex::new(t(0.0), t(-1.0))],
+        vec![Complex::new(t(0.0), T::NAN)],
+        vec![Complex::new(t(0.0), t(f64::INFINITY))],
+    ] {
+        transform(
+            w,
+            name,
+            &Case {
+                x: vec![one; 3],
+                sd: bad,
+                p: [t(0.0), t(0.1), t(2.0)],
+                include: false,
+                m: 4,
+                vlen: 4,
+                capacity: 64,
+            },
+        )?;
+    }
+    for (n, m, vlen, capacity) in [
+        (3, 4, 3, 64),
+        (3, 4, 4, 0),
+        (3, 4, 4, 22),
+        (0, 4, 4, 0),
+        (0, 0, 0, 0),
+        (1, 1, 1, 4),
+        (3, 0, 1, 0),
+        (3, 0, 0, 0),
+    ] {
+        transform(
+            w,
+            name,
+            &Case {
                 x: vec![one; n],
-                sd: vec![sd; if repeat { n } else { 1 }],
-                p: [t(0.125), t(0.25), t(2.0)],
-                include,
+                sd: vec![sd],
+                p: [t(0.0), t(0.1), t(2.0)],
+                include: false,
                 m,
-                vlen: m,
-                capacity: 256,
-            };
-            transform(w, name, &c)?;
-        }
-        for sigma in [
-            z,
-            Complex::new(t(-0.0), t(-0.0)),
-            Complex::new(t(0.25), t(0.25)),
-        ] {
-            transform(
-                w,
-                name,
-                &Case {
-                    x: vec![one; 3],
-                    sd: vec![sigma],
-                    p: [t(0.0), t(0.1), t(2.0)],
-                    include: false,
-                    m: 4,
-                    vlen: 4,
-                    capacity: 64,
-                },
-            )?;
-        }
-        // Each uncertainty error and competing errors in the documented order.
-        for bad in [
-            vec![],
-            vec![z; 2],
-            vec![Complex::new(t(-1.0), t(0.0))],
-            vec![Complex::new(T::NAN, t(0.0))],
-            vec![Complex::new(t(f64::INFINITY), t(0.0))],
-            vec![Complex::new(t(0.0), t(-1.0))],
-            vec![Complex::new(t(0.0), T::NAN)],
-            vec![Complex::new(t(0.0), t(f64::INFINITY))],
-        ] {
-            transform(
-                w,
-                name,
-                &Case {
-                    x: vec![one; 3],
-                    sd: bad,
-                    p: [t(0.0), t(0.1), t(2.0)],
-                    include: false,
-                    m: 4,
-                    vlen: 4,
-                    capacity: 64,
-                },
-            )?;
-        }
-        for (n, m, vlen, capacity) in [
-            (3, 4, 3, 64),
-            (3, 4, 4, 0),
-            (3, 4, 4, 22),
-            (0, 4, 4, 0),
-            (0, 0, 0, 0),
-            (1, 1, 1, 4),
-            (3, 0, 1, 0),
-            (3, 0, 0, 0),
-        ] {
-            transform(
-                w,
-                name,
-                &Case {
-                    x: vec![one; n],
-                    sd: vec![sd],
-                    p: [t(0.0), t(0.1), t(2.0)],
-                    include: false,
-                    m,
-                    vlen,
-                    capacity,
-                },
-            )?;
-        }
-        for bad in [
-            T::NAN,
-            t(f64::INFINITY),
-            t(f64::NEG_INFINITY),
-            t(-1.5),
-            t(1.5),
-        ] {
-            for slot in 0..if name == "zoom_fft_u" { 3 } else { 2 } {
-                let mut p = [t(0.0), t(0.1), t(2.0)];
-                p[slot] = bad;
-                transform(
-                    w,
-                    name,
-                    &Case {
-                        x: vec![one; 3],
-                        sd: vec![sd],
-                        p,
-                        include: false,
-                        m: 4,
-                        vlen: 4,
-                        capacity: 64,
-                    },
-                )?;
-            }
-        }
-        for bad in [T::NAN, t(f64::INFINITY)] {
-            transform(
-                w,
-                name,
-                &Case {
-                    x: vec![Complex::new(bad, t(0.0))],
-                    sd: vec![sd],
-                    p: [t(0.0), t(0.1), t(2.0)],
-                    include: false,
-                    m: 4,
-                    vlen: 4,
-                    capacity: 64,
-                },
-            )?;
-        }
-        for p in [
-            [t(0.0), t(1.0), t(0.0)],
-            [t(1.0), t(1.0), t(2.0)],
-            [t(0.0), t(3.0), t(2.0)],
-            [t(-1.0), t(-1.0), t(2.0)],
-        ] {
+                vlen,
+                capacity,
+            },
+        )?;
+    }
+    Ok(())
+}
+
+fn transform_cases_2<T: Bits>(w: &mut impl Write, name: &str) -> io::Result<()> {
+    let t = T::from_f64;
+    let one = Complex::new(t(1.0), t(0.0));
+    let sd = Complex::new(t(0.25), t(0.125));
+    for bad in [
+        T::NAN,
+        t(f64::INFINITY),
+        t(f64::NEG_INFINITY),
+        t(-1.5),
+        t(1.5),
+    ] {
+        for slot in 0..2 {
+            let mut p = [t(0.0), t(0.1), t(2.0)];
+            p[slot] = bad;
             transform(
                 w,
                 name,
@@ -233,25 +211,6 @@ fn precision<T: Bits>(w: &mut impl Write) -> io::Result<()> {
                     x: vec![one; 3],
                     sd: vec![sd],
                     p,
-                    include: true,
-                    m: 4,
-                    vlen: 4,
-                    capacity: 64,
-                },
-            )?;
-        }
-        // Finite input overflow in the value transform or squared uncertainties.
-        for (x, sigma) in [
-            (vec![Complex::new(T::MAX, T::MAX); 3], sd),
-            (vec![one; 3], Complex::new(T::MAX, T::MAX)),
-        ] {
-            transform(
-                w,
-                name,
-                &Case {
-                    x,
-                    sd: vec![sigma],
-                    p: [t(0.0), t(0.1), t(2.0)],
                     include: false,
                     m: 4,
                     vlen: 4,
@@ -260,6 +219,73 @@ fn precision<T: Bits>(w: &mut impl Write) -> io::Result<()> {
             )?;
         }
     }
+    for bad in [T::NAN, t(f64::INFINITY)] {
+        transform(
+            w,
+            name,
+            &Case {
+                x: vec![Complex::new(bad, t(0.0))],
+                sd: vec![sd],
+                p: [t(0.0), t(0.1), t(2.0)],
+                include: false,
+                m: 4,
+                vlen: 4,
+                capacity: 64,
+            },
+        )?;
+    }
+    for p in [
+        [t(0.0), t(1.0), t(0.0)],
+        [t(1.0), t(1.0), t(2.0)],
+        [t(0.0), t(3.0), t(2.0)],
+        [t(-1.0), t(-1.0), t(2.0)],
+    ] {
+        transform(
+            w,
+            name,
+            &Case {
+                x: vec![one; 3],
+                sd: vec![sd],
+                p,
+                include: true,
+                m: 4,
+                vlen: 4,
+                capacity: 64,
+            },
+        )?;
+    }
+    Ok(())
+}
+
+fn transform_cases_3<T: Bits>(w: &mut impl Write, name: &str) -> io::Result<()> {
+    let t = T::from_f64;
+    let one = Complex::new(t(1.0), t(0.0));
+    let sd = Complex::new(t(0.25), t(0.125));
+    // Finite input overflow in the value transform or squared uncertainties.
+    for (x, sigma) in [
+        (vec![Complex::new(T::MAX, T::MAX); 3], sd),
+        (vec![one; 3], Complex::new(T::MAX, T::MAX)),
+    ] {
+        transform(
+            w,
+            name,
+            &Case {
+                x,
+                sd: vec![sigma],
+                p: [t(0.0), t(0.1), t(2.0)],
+                include: false,
+                m: 4,
+                vlen: 4,
+                capacity: 64,
+            },
+        )?;
+    }
+    Ok(())
+}
+
+fn amplitude_cases<T: Bits>(w: &mut impl Write) -> io::Result<()> {
+    let t = T::from_f64;
+    let z = Complex::ZERO;
     for v in [1.0, 12.5, 30.0, 1e-12, 0.0] {
         amplitude(
             w,
@@ -315,6 +341,16 @@ fn precision<T: Bits>(w: &mut impl Write) -> io::Result<()> {
         )?;
     }
     Ok(())
+}
+
+fn precision<T: Bits>(w: &mut impl Write) -> io::Result<()> {
+    for name in ["czt_u", "frft_u", "dtft_band_u", "dtft_band_u_real"] {
+        transform_cases_0::<T>(w, name)?;
+        transform_cases_1::<T>(w, name)?;
+        transform_cases_2::<T>(w, name)?;
+        transform_cases_3::<T>(w, name)?;
+    }
+    amplitude_cases::<T>(w)
 }
 
 pub(super) fn cases(w: &mut impl Write) -> io::Result<()> {
