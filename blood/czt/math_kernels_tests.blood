@@ -7,3 +7,133 @@ test "kernel zero contracts and hypot exact triangle" {
     assert k_sinf(0.0) == 0.0f32
     assert hypot(3.0, 4.0) == 5.0
 }
+
+// These reduced kernels have no magnitude branch. Nonfinite values and MAX are
+// outside their contract, as is -0 for k_sin. Test those classes on hypot instead.
+test "cosine signed zero and sine subnormal contracts" {
+    let minus_zero = f64.from_bits(0x8000000000000000u64)
+    let tiny = f64.from_bits(1u64)
+    assert k_cos(minus_zero, 0.0).to_bits() == 1.0f64.to_bits()
+    assert k_cosf(minus_zero).to_bits() == 1.0f32.to_bits()
+    assert k_sin(tiny, 0.0, 0).to_bits() == tiny.to_bits()
+    assert k_sin(-tiny, 0.0, 0).to_bits() == (-tiny).to_bits()
+    assert k_sin(tiny, 0.0, 1).to_bits() == tiny.to_bits()
+    assert k_sinf(tiny).to_bits() == 0u32
+}
+
+test "hypot special values and signs" {
+    let inf = f64.from_bits(0x7ff0000000000000u64)
+    let nan = f64.from_bits(0x7ff8000000000001u64)
+    let max = f64.from_bits(0x7fefffffffffffffu64)
+    let tiny = f64.from_bits(1u64)
+    let minus_zero = f64.from_bits(0x8000000000000000u64)
+    assert hypot(minus_zero, minus_zero).to_bits() == 0u64
+    assert hypot(tiny, 0.0).to_bits() == tiny.to_bits()
+    assert hypot(-tiny, 0.0).to_bits() == tiny.to_bits()
+    assert hypot(max, 0.0).to_bits() == max.to_bits()
+    assert hypot(max, max).to_bits() == inf.to_bits()
+    assert hypot(inf, nan).to_bits() == inf.to_bits()
+    assert hypot(nan, -inf).to_bits() == inf.to_bits()
+    assert hypot(nan, 0.0).is_nan()
+    assert hypot(1.0, nan).is_nan()
+}
+
+// Expected bits below come from examples/blood_table.rs, using locked libm.
+test "k_cos locked-source boundary bits" {
+    assert k_cos(f64.from_bits(0x0000000000000000u64), f64.from_bits(0x0000000000000000u64)).to_bits() == 0x3ff0000000000000u64
+    assert k_cos(f64.from_bits(0x0000000000000001u64), f64.from_bits(0x0000000000000000u64)).to_bits() == 0x3ff0000000000000u64
+    assert k_cos(f64.from_bits(0x3e3fffffffffffffu64), f64.from_bits(0x3adfffffffffffffu64)).to_bits() == 0x3ff0000000000000u64
+    assert k_cos(f64.from_bits(0x3e40000000000000u64), f64.from_bits(0x3ae0000000000000u64)).to_bits() == 0x3ff0000000000000u64
+    assert k_cos(f64.from_bits(0x3e40000000000001u64), f64.from_bits(0x3ae0000000000001u64)).to_bits() == 0x3ff0000000000000u64
+    assert k_cos(f64.from_bits(0x3fe921fb54442d17u64), f64.from_bits(0x3c8921fb54442d17u64)).to_bits() == 0x3fe6a09e667f3bcdu64
+    assert k_cos(f64.from_bits(0x3fe921fb54442d18u64), f64.from_bits(0x3c8921fb54442d18u64)).to_bits() == 0x3fe6a09e667f3bccu64
+    assert k_cos(f64.from_bits(0x8000000000000001u64), f64.from_bits(0x8000000000000000u64)).to_bits() == 0x3ff0000000000000u64
+    assert k_cos(f64.from_bits(0xbe3fffffffffffffu64), f64.from_bits(0xbadfffffffffffffu64)).to_bits() == 0x3ff0000000000000u64
+    assert k_cos(f64.from_bits(0xbe40000000000000u64), f64.from_bits(0xbae0000000000000u64)).to_bits() == 0x3ff0000000000000u64
+    assert k_cos(f64.from_bits(0xbe40000000000001u64), f64.from_bits(0xbae0000000000001u64)).to_bits() == 0x3ff0000000000000u64
+    assert k_cos(f64.from_bits(0xbfe921fb54442d17u64), f64.from_bits(0xbc8921fb54442d17u64)).to_bits() == 0x3fe6a09e667f3bcdu64
+    assert k_cos(f64.from_bits(0xbfe921fb54442d18u64), f64.from_bits(0xbc8921fb54442d18u64)).to_bits() == 0x3fe6a09e667f3bccu64
+}
+
+test "k_cosf locked-source boundary bits" {
+    assert k_cosf(f64.from_bits(0x0000000000000000u64)).to_bits() == 0x3f800000u32
+    assert k_cosf(f64.from_bits(0x0000000000000001u64)).to_bits() == 0x3f800000u32
+    assert k_cosf(f64.from_bits(0x3e3fffffffffffffu64)).to_bits() == 0x3f800000u32
+    assert k_cosf(f64.from_bits(0x3e40000000000000u64)).to_bits() == 0x3f800000u32
+    assert k_cosf(f64.from_bits(0x3e40000000000001u64)).to_bits() == 0x3f800000u32
+    assert k_cosf(f64.from_bits(0x3fe921fb54442d17u64)).to_bits() == 0x3f3504f3u32
+    assert k_cosf(f64.from_bits(0x3fe921fb54442d18u64)).to_bits() == 0x3f3504f3u32
+    assert k_cosf(f64.from_bits(0x8000000000000001u64)).to_bits() == 0x3f800000u32
+    assert k_cosf(f64.from_bits(0xbe3fffffffffffffu64)).to_bits() == 0x3f800000u32
+    assert k_cosf(f64.from_bits(0xbe40000000000000u64)).to_bits() == 0x3f800000u32
+    assert k_cosf(f64.from_bits(0xbe40000000000001u64)).to_bits() == 0x3f800000u32
+    assert k_cosf(f64.from_bits(0xbfe921fb54442d17u64)).to_bits() == 0x3f3504f3u32
+    assert k_cosf(f64.from_bits(0xbfe921fb54442d18u64)).to_bits() == 0x3f3504f3u32
+}
+
+test "k_sin locked-source boundary bits" {
+    assert k_sin(f64.from_bits(0x0000000000000000u64), f64.from_bits(0x0000000000000000u64), 0).to_bits() == 0x0000000000000000u64
+    assert k_sin(f64.from_bits(0x0000000000000000u64), f64.from_bits(0x0000000000000000u64), 1).to_bits() == 0x0000000000000000u64
+    assert k_sin(f64.from_bits(0x0000000000000001u64), f64.from_bits(0x0000000000000000u64), 0).to_bits() == 0x0000000000000001u64
+    assert k_sin(f64.from_bits(0x0000000000000001u64), f64.from_bits(0x0000000000000000u64), 1).to_bits() == 0x0000000000000001u64
+    assert k_sin(f64.from_bits(0x3e3fffffffffffffu64), f64.from_bits(0x0000000000000000u64), 0).to_bits() == 0x3e3fffffffffffffu64
+    assert k_sin(f64.from_bits(0x3e3fffffffffffffu64), f64.from_bits(0x3adfffffffffffffu64), 1).to_bits() == 0x3e3fffffffffffffu64
+    assert k_sin(f64.from_bits(0x3e40000000000000u64), f64.from_bits(0x0000000000000000u64), 0).to_bits() == 0x3e40000000000000u64
+    assert k_sin(f64.from_bits(0x3e40000000000000u64), f64.from_bits(0x3ae0000000000000u64), 1).to_bits() == 0x3e40000000000000u64
+    assert k_sin(f64.from_bits(0x3e40000000000001u64), f64.from_bits(0x0000000000000000u64), 0).to_bits() == 0x3e40000000000001u64
+    assert k_sin(f64.from_bits(0x3e40000000000001u64), f64.from_bits(0x3ae0000000000001u64), 1).to_bits() == 0x3e40000000000001u64
+    assert k_sin(f64.from_bits(0x3fe921fb54442d17u64), f64.from_bits(0x0000000000000000u64), 0).to_bits() == 0x3fe6a09e667f3bccu64
+    assert k_sin(f64.from_bits(0x3fe921fb54442d17u64), f64.from_bits(0x3c8921fb54442d17u64), 1).to_bits() == 0x3fe6a09e667f3bccu64
+    assert k_sin(f64.from_bits(0x3fe921fb54442d18u64), f64.from_bits(0x0000000000000000u64), 0).to_bits() == 0x3fe6a09e667f3bccu64
+    assert k_sin(f64.from_bits(0x3fe921fb54442d18u64), f64.from_bits(0x3c8921fb54442d18u64), 1).to_bits() == 0x3fe6a09e667f3bcdu64
+    assert k_sin(f64.from_bits(0x8000000000000001u64), f64.from_bits(0x0000000000000000u64), 0).to_bits() == 0x8000000000000001u64
+    assert k_sin(f64.from_bits(0x8000000000000001u64), f64.from_bits(0x8000000000000000u64), 1).to_bits() == 0x8000000000000001u64
+    assert k_sin(f64.from_bits(0xbe3fffffffffffffu64), f64.from_bits(0x0000000000000000u64), 0).to_bits() == 0xbe3fffffffffffffu64
+    assert k_sin(f64.from_bits(0xbe3fffffffffffffu64), f64.from_bits(0xbadfffffffffffffu64), 1).to_bits() == 0xbe3fffffffffffffu64
+    assert k_sin(f64.from_bits(0xbe40000000000000u64), f64.from_bits(0x0000000000000000u64), 0).to_bits() == 0xbe40000000000000u64
+    assert k_sin(f64.from_bits(0xbe40000000000000u64), f64.from_bits(0xbae0000000000000u64), 1).to_bits() == 0xbe40000000000000u64
+    assert k_sin(f64.from_bits(0xbe40000000000001u64), f64.from_bits(0x0000000000000000u64), 0).to_bits() == 0xbe40000000000001u64
+    assert k_sin(f64.from_bits(0xbe40000000000001u64), f64.from_bits(0xbae0000000000001u64), 1).to_bits() == 0xbe40000000000001u64
+    assert k_sin(f64.from_bits(0xbfe921fb54442d17u64), f64.from_bits(0x0000000000000000u64), 0).to_bits() == 0xbfe6a09e667f3bccu64
+    assert k_sin(f64.from_bits(0xbfe921fb54442d17u64), f64.from_bits(0xbc8921fb54442d17u64), 1).to_bits() == 0xbfe6a09e667f3bccu64
+    assert k_sin(f64.from_bits(0xbfe921fb54442d18u64), f64.from_bits(0x0000000000000000u64), 0).to_bits() == 0xbfe6a09e667f3bccu64
+    assert k_sin(f64.from_bits(0xbfe921fb54442d18u64), f64.from_bits(0xbc8921fb54442d18u64), 1).to_bits() == 0xbfe6a09e667f3bcdu64
+}
+
+test "k_sinf locked-source boundary bits" {
+    assert k_sinf(f64.from_bits(0x0000000000000000u64)).to_bits() == 0x00000000u32
+    assert k_sinf(f64.from_bits(0x0000000000000001u64)).to_bits() == 0x00000000u32
+    assert k_sinf(f64.from_bits(0x3e3fffffffffffffu64)).to_bits() == 0x32000000u32
+    assert k_sinf(f64.from_bits(0x3e40000000000000u64)).to_bits() == 0x32000000u32
+    assert k_sinf(f64.from_bits(0x3e40000000000001u64)).to_bits() == 0x32000000u32
+    assert k_sinf(f64.from_bits(0x3fe921fb54442d17u64)).to_bits() == 0x3f3504f3u32
+    assert k_sinf(f64.from_bits(0x3fe921fb54442d18u64)).to_bits() == 0x3f3504f3u32
+    assert k_sinf(f64.from_bits(0x8000000000000001u64)).to_bits() == 0x80000000u32
+    assert k_sinf(f64.from_bits(0xbe3fffffffffffffu64)).to_bits() == 0xb2000000u32
+    assert k_sinf(f64.from_bits(0xbe40000000000000u64)).to_bits() == 0xb2000000u32
+    assert k_sinf(f64.from_bits(0xbe40000000000001u64)).to_bits() == 0xb2000000u32
+    assert k_sinf(f64.from_bits(0xbfe921fb54442d17u64)).to_bits() == 0xbf3504f3u32
+    assert k_sinf(f64.from_bits(0xbfe921fb54442d18u64)).to_bits() == 0xbf3504f3u32
+}
+
+test "hypot locked-source boundary bits" {
+    assert hypot(f64.from_bits(0x23cfffffffffffffu64), f64.from_bits(0x1fbfffffffffffffu64)).to_bits() == 0x23cfffffffffffffu64
+    assert hypot(f64.from_bits(0x23cfffffffffffffu64), f64.from_bits(0x1fcfffffffffffffu64)).to_bits() == 0x23cfffffffffffffu64
+    assert hypot(f64.from_bits(0x23cfffffffffffffu64), f64.from_bits(0x23cfffffffffffffu64)).to_bits() == 0x23d6a09e667f3bccu64
+    assert hypot(f64.from_bits(0x23d0000000000000u64), f64.from_bits(0x1fc0000000000000u64)).to_bits() == 0x23d0000000000000u64
+    assert hypot(f64.from_bits(0x23d0000000000000u64), f64.from_bits(0x1fd0000000000000u64)).to_bits() == 0x23d0000000000000u64
+    assert hypot(f64.from_bits(0x23d0000000000000u64), f64.from_bits(0x23d0000000000000u64)).to_bits() == 0x23d6a09e667f3bcdu64
+    assert hypot(f64.from_bits(0x23d0000000000001u64), f64.from_bits(0x1fc0000000000001u64)).to_bits() == 0x23d0000000000001u64
+    assert hypot(f64.from_bits(0x23d0000000000001u64), f64.from_bits(0x1fd0000000000001u64)).to_bits() == 0x23d0000000000001u64
+    assert hypot(f64.from_bits(0x23d0000000000001u64), f64.from_bits(0x23d0000000000001u64)).to_bits() == 0x23d6a09e667f3bceu64
+    assert hypot(f64.from_bits(0x5fcfffffffffffffu64), f64.from_bits(0x5bbfffffffffffffu64)).to_bits() == 0x5fcfffffffffffffu64
+    assert hypot(f64.from_bits(0x5fcfffffffffffffu64), f64.from_bits(0x5bcfffffffffffffu64)).to_bits() == 0x5fcfffffffffffffu64
+    assert hypot(f64.from_bits(0x5fcfffffffffffffu64), f64.from_bits(0x5fcfffffffffffffu64)).to_bits() == 0x5fd6a09e667f3bccu64
+    assert hypot(f64.from_bits(0x5fd0000000000000u64), f64.from_bits(0x5bc0000000000000u64)).to_bits() == 0x5fd0000000000000u64
+    assert hypot(f64.from_bits(0x5fd0000000000000u64), f64.from_bits(0x5bd0000000000000u64)).to_bits() == 0x5fd0000000000000u64
+    assert hypot(f64.from_bits(0x5fd0000000000000u64), f64.from_bits(0x5fd0000000000000u64)).to_bits() == 0x5fd6a09e667f3bcdu64
+    assert hypot(f64.from_bits(0x5fd0000000000001u64), f64.from_bits(0x5bc0000000000001u64)).to_bits() == 0x5fd0000000000001u64
+    assert hypot(f64.from_bits(0x5fd0000000000001u64), f64.from_bits(0x5bd0000000000001u64)).to_bits() == 0x5fd0000000000001u64
+    assert hypot(f64.from_bits(0x5fd0000000000001u64), f64.from_bits(0x5fd0000000000001u64)).to_bits() == 0x5fd6a09e667f3bceu64
+}
+

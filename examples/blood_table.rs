@@ -474,19 +474,53 @@ fn kernel_cases(writer: &mut impl Write) -> io::Result<()> {
     inputs.dedup_by_key(|x| x.to_bits());
     for x in inputs {
         let y = x * f64::from_bits(0x3c90_0000_0000_0000);
-        writeln!(writer, "k_cos\t{:016x}\t{:016x}\t{:016x}", x.to_bits(), y.to_bits(), k_cos::k_cos(x, y).to_bits())?;
-        writeln!(writer, "k_cosf\t{:016x}\t{:08x}", x.to_bits(), k_cosf::k_cosf(x).to_bits())?;
-        writeln!(writer, "k_sinf\t{:016x}\t{:08x}", x.to_bits(), k_sinf::k_sinf(x).to_bits())?;
+        writeln!(
+            writer,
+            "k_cos\t{:016x}\t{:016x}\t{:016x}",
+            x.to_bits(),
+            y.to_bits(),
+            k_cos::k_cos(x, y).to_bits()
+        )?;
+        writeln!(
+            writer,
+            "k_cosf\t{:016x}\t{:08x}",
+            x.to_bits(),
+            k_cosf::k_cosf(x).to_bits()
+        )?;
+        writeln!(
+            writer,
+            "k_sinf\t{:016x}\t{:08x}",
+            x.to_bits(),
+            k_sinf::k_sinf(x).to_bits()
+        )?;
         for iy in [0, 1] {
             let tail = if iy == 0 { 0.0 } else { y };
-            writeln!(writer, "k_sin\t{:016x}\t{:016x}\t{iy}\t{:016x}", x.to_bits(), tail.to_bits(), k_sin::k_sin(x, tail, iy).to_bits())?;
+            writeln!(
+                writer,
+                "k_sin\t{:016x}\t{:016x}\t{iy}\t{:016x}",
+                x.to_bits(),
+                tail.to_bits(),
+                k_sin::k_sin(x, tail, iy).to_bits()
+            )?;
         }
     }
     let mut pairs = Vec::new();
-    let specials = [0, 1_u64 << 63, 1, 0x000f_ffff_ffff_ffff, 0x0010_0000_0000_0000,
-        0x7fef_ffff_ffff_ffff, 0x7ff0_0000_0000_0000, 0xfff0_0000_0000_0000,
-        0x7ff8_0000_0000_0001];
-    for a in specials { for b in specials { pairs.push((a,b)); } }
+    let specials = [
+        0,
+        1_u64 << 63,
+        1,
+        0x000f_ffff_ffff_ffff,
+        0x0010_0000_0000_0000,
+        0x7fef_ffff_ffff_ffff,
+        0x7ff0_0000_0000_0000,
+        0xfff0_0000_0000_0000,
+        0x7ff8_0000_0000_0001,
+    ];
+    for a in specials {
+        for b in specials {
+            pairs.push((a, b));
+        }
+    }
     for exponent in [573_u64, 1533] {
         let threshold = exponent << 52;
         for a in [threshold - 1, threshold, threshold + 1] {
@@ -496,15 +530,23 @@ fn kernel_cases(writer: &mut impl Write) -> io::Result<()> {
         }
     }
     for _ in 0..2048 {
-        state ^= state << 13; state ^= state >> 7; state ^= state << 17;
+        state ^= state << 13;
+        state ^= state >> 7;
+        state ^= state << 17;
         let a = state;
-        state ^= state << 13; state ^= state >> 7; state ^= state << 17;
+        state ^= state << 13;
+        state ^= state >> 7;
+        state ^= state << 17;
         pairs.push((a, state));
     }
     pairs.sort_unstable();
     pairs.dedup();
-    for (a,b) in pairs {
-        writeln!(writer, "hypot\t{a:016x}\t{b:016x}\t{:016x}", libm::hypot(f64::from_bits(a), f64::from_bits(b)).to_bits())?;
+    for (a, b) in pairs {
+        writeln!(
+            writer,
+            "hypot\t{a:016x}\t{b:016x}\t{:016x}",
+            libm::hypot(f64::from_bits(a), f64::from_bits(b)).to_bits()
+        )?;
     }
     Ok(())
 }
