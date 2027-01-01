@@ -5,3 +5,4 @@ I will report omissions and checks that cannot run without changing the plan.
 The eight prerequisite ports and strict gate checks exist. Added the missing ten-function coverage test; it must fail until sine/cosine rows are written.
 The new Rust coverage test fails as expected with sincos: 0 rows. Added the two private ports from locked libm, with source notices and provenance.
 Added full-range fixed sine/cosine table rows and both-output replay paths. Next I will generate native boundary assertions from fresh Rust outputs and run the Blood gate step.
+Blood 0.0.25 passed all 38 native tests, lint, build and 24,957 replay lines with no bit differences. The five gate rejection tests passed. Workspace regression and required list checks are next.

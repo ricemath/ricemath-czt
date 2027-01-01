@@ -18,14 +18,14 @@ mod k_sin;
 mod k_sinf;
 #[path = "blood_table/reduction.rs"]
 mod reduction;
-#[path = "blood_table/sincos.rs"]
-mod sincos;
 #[path = "blood_kernels/rem_pio2.rs"]
 mod rem_pio2;
 #[path = "blood_kernels/rem_pio2_large.rs"]
 mod rem_pio2_large;
 #[path = "blood_kernels/rem_pio2f.rs"]
 mod rem_pio2f;
+#[path = "blood_table/sincos.rs"]
+mod sincos;
 
 use ricemath_czt::{Complex, Error, Float, czt_spiral};
 use std::io::{self, Write};

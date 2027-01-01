@@ -33,7 +33,8 @@ fn rust_table_encoding() {
             if index == last && field.contains(':') {
                 continue;
             }
-            let width = if name.ends_with("_f32") || name == "sincosf"
+            let width = if name.ends_with("_f32")
+                || name == "sincosf"
                 || (name == "rem_pio2f" && index == 1)
                 || (single_result && index == last)
             {
@@ -193,9 +194,22 @@ fn all_ten_math_functions_have_fixed_sequence_coverage() {
     let mut output = Vec::new();
     table(&mut output).unwrap();
     let text = String::from_utf8(output).unwrap();
-    for name in ["k_cos", "k_cosf", "k_sin", "k_sinf", "rem_pio2_large",
-        "rem_pio2", "rem_pio2f", "hypot", "sincos", "sincosf"] {
-        let rows: Vec<_> = text.lines().filter(|line| line.starts_with(&format!("{name}\t"))).collect();
+    for name in [
+        "k_cos",
+        "k_cosf",
+        "k_sin",
+        "k_sinf",
+        "rem_pio2_large",
+        "rem_pio2",
+        "rem_pio2f",
+        "hypot",
+        "sincos",
+        "sincosf",
+    ] {
+        let rows: Vec<_> = text
+            .lines()
+            .filter(|line| line.starts_with(&format!("{name}\t")))
+            .collect();
         assert!(rows.len() >= 2000, "{name}: {} rows", rows.len());
         if name == "sincos" || name == "sincosf" {
             for row in rows {
