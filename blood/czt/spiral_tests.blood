@@ -10,7 +10,7 @@ test "spiral defining example and empty output f64" {
     assert out[1] == Complex.new(1.5, 0.0)
     assert out[2] == Complex.new(1.25, 0.0)
     let empty: [Complex; 0] = []
-    czt_spiral(x, one, one, mut empty, mut empty)?
+    czt_spiral(x, one, one, mut empty, mut scratch)?
 }
 
 priv fn rejected(x: [Complex], a: Complex, w: Complex, capacity: u64) -> Error {
@@ -58,7 +58,7 @@ test "spiral defining example and empty output f32" {
     assert out[1] == Complex_f32.new_f32(1.5, 0.0)
     assert out[2] == Complex_f32.new_f32(1.25, 0.0)
     let empty: [Complex_f32; 0] = []
-    czt_spiral_f32(x, one, one, mut empty, mut empty)?
+    czt_spiral_f32(x, one, one, mut empty, mut scratch)?
 }
 
 priv fn rejected_f32(x: [Complex_f32], a: Complex_f32, w: Complex_f32, capacity: u64) -> Error {
