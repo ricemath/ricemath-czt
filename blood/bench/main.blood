@@ -11,6 +11,15 @@ priv fn fault(e: ricemath_czt.Error) -> u64 {
         ricemath_czt.Error.Write => 4u64
     }
 }
+// Small entry for blood profile: one fast transform, one direct transform, one spiral.
+pub fn main() -> u8 {
+    let x = input(); let out = [ricemath_czt.ZERO; 8]; let scratch = [ricemath_czt.ZERO; 64]
+    let code: u64 = 0u64
+    ricemath_czt.czt(x, 0.0, 0.125, mut out, mut scratch) catch { e => code = code.wrapping_add(fault(e)) }
+    ricemath_czt.czt_direct(x, 0.0, 0.125, mut out) catch { e => code = code.wrapping_add(fault(e)) }
+    ricemath_czt.czt_spiral(x, ricemath_czt.Complex.new(1.0, 0.0), ricemath_czt.Complex.new(0.75, 0.5), mut out, mut scratch) catch { e => code = code.wrapping_add(fault(e)) }
+    if code == 0u64 && sum(out) != 0u64 { 0 } else { 1 }
+}
 pub fn bench_czt_scratch_len(mut b: std.perf.Bencher) -> u64 {
     let acc: u64 = 0u64
     while b.step() {
