@@ -11,7 +11,6 @@ else a dash.
 """
 
 import argparse
-import datetime as dt
 import importlib
 import importlib.util
 import struct
@@ -333,9 +332,8 @@ def main() -> None:
             print(f"SKIPPED row: {r[0]} equals a fixture row", file=sys.stderr)
         else:
             kept.append(r)
-    today = dt.datetime.now(tz=dt.UTC).date().isoformat()
     head = (
-        f"# generator: tools/sverif/fresh_points.py {today} "
+        f"# generator: tools/sverif/fresh_points.py "
         f"mpmath {mp.__version__} upstream {up_version}"
     )
     names = "function\targs\toracle\tupstream\tscale"
