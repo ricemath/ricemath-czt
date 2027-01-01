@@ -1,7 +1,6 @@
 namespace ricemath_czt
 priv fn zoom_rejected(x: [f64], low: f64, high: f64, rate: f64, capacity: u64) -> Error {
-    let sentinel = Complex.new(7.0, -2.0); let out = [sentinel; 3]
-    let scratch = [ZERO; 64]
+    let sentinel = Complex.new(7.0, -2.0); let out = [sentinel; 3]; let scratch = [ZERO; 64]
     let error = loop {
         zoom_fft(x, low, high, rate, true, mut out, mut scratch[0..capacity]) catch {
             Error.InvalidInput { name, reason } => break Error.InvalidInput { name, reason },
@@ -55,8 +54,7 @@ test "zoom grid endpoints one empty and impulse f64" {
 }
 priv fn nan_value() -> f64 { 0.0 / 0.0 }
 priv fn zoom_rejected_f32(x: [f32], low: f32, high: f32, rate: f32, capacity: u64) -> Error {
-    let sentinel = Complex_f32.new_f32(7.0, -2.0); let out = [sentinel; 3]
-    let scratch = [ZERO_f32; 64]
+    let sentinel = Complex_f32.new_f32(7.0, -2.0); let out = [sentinel; 3]; let scratch = [ZERO_f32; 64]
     let error = loop {
         zoom_fft_f32(x, low, high, rate, true, mut out, mut scratch[0..capacity]) catch {
             Error.InvalidInput { name, reason } => break Error.InvalidInput { name, reason },

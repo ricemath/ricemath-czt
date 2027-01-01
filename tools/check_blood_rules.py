@@ -119,7 +119,10 @@ def _replay_coverage(root: pathlib.Path, blood: pathlib.Path) -> list[str]:
             if name in omitted and name not in public:
                 continue
             if name not in public or name not in registered:
-                problems.append(f"blood/czt/{module}.blood: {name} needs a function and replay name or a module-head Not ported reason")
+                problems.append(
+                    f"blood/czt/{module}.blood: {name} needs a function and replay name "
+                    "or a module-head Not ported reason"
+                )
     return problems
 
 

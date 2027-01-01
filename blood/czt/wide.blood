@@ -4,8 +4,7 @@ namespace ricemath_czt
 priv struct Wide { hi: u64 = 0, lo: u64 = 0 }
 @overflow(wrap)
 priv fn wide_add(a: Wide, b: Wide) -> Wide {
-    let lo = a.lo + b.lo
-    let carry: u64 = if lo < a.lo { 1 } else { 0 }
+    let lo = a.lo + b.lo; let carry: u64 = if lo < a.lo { 1 } else { 0 }
     Wide { hi: a.hi + b.hi + carry, lo }
 }
 @overflow(wrap)
@@ -29,8 +28,7 @@ priv fn wide_shr(a: Wide, n: u64) -> Wide {
 // Four base-2^32 limbs retain the low 128 bits of the product.
 @overflow(wrap)
 priv fn wide_mul(a: Wide, b: Wide) -> Wide {
-    let aa = [a.lo & 4294967295u64, a.lo >> 32, a.hi & 4294967295u64, a.hi >> 32]; let bb = [b.lo & 4294967295u64, b.lo >> 32, b.hi & 4294967295u64, b.hi >> 32]
-    let out = [0u64; 4]
+    let aa = [a.lo & 4294967295u64, a.lo >> 32, a.hi & 4294967295u64, a.hi >> 32]; let bb = [b.lo & 4294967295u64, b.lo >> 32, b.hi & 4294967295u64, b.hi >> 32]; let out = [0u64; 4]
     for i in 0..4u64 {
         let carry: u64 = 0
         for j in 0..(4u64 - i) {

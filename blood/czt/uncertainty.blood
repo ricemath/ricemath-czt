@@ -22,16 +22,14 @@ priv fn uncertainty_propagate(n: u64, std_dev: [Complex], start: f64, step: f64,
     let sum: f64 = 0.0
     for j in 0..n {
         if std_dev.len() == 0 { fail Error.Length { name: "std_dev", expected: n, found: 0 } }
-        let s = std_dev[if j < std_dev.len() { j } else { 0u64 }]
-        let re = s.re * s.re; let im: f64 = s.im * s.im
+        let s = std_dev[if j < std_dev.len() { j } else { 0u64 }]; let re = s.re * s.re; let im: f64 = s.im * s.im
         sum = sum + re + im
         scratch[j] = Complex.new(re - im, 0.0)
     }
     let twice_start: f64 = (2.0 * start) % 1.0; let twice_step: f64 = (2.0 * step) % 1.0
     uncertainty_transform(n, m, twice_start, twice_step, mut scratch)?
     for k in 0..m {
-        let c = scratch[k]; let re = (sum + c.re) * 0.5
-        let im = (sum - c.re) * 0.5
+        let c = scratch[k]; let re = (sum + c.re) * 0.5; let im = (sum - c.re) * 0.5
         variance[k] = Variance { re: if re < 0.0 { 0.0 } else { re }, im: if im < 0.0 { 0.0 } else { im }, cov: c.im * 0.5 }
     }
 }
@@ -53,16 +51,14 @@ priv fn uncertainty_propagate_real(n: u64, std_dev: [f64], start: f64, step: f64
     let sum: f64 = 0.0
     for j in 0..n {
         if std_dev.len() == 0 { fail Error.Length { name: "std_dev", expected: n, found: 0 } }
-        let s = std_dev[if j < std_dev.len() { j } else { 0u64 }]
-        let re = s * s; let im: f64 = 0.0 * 0.0
+        let s = std_dev[if j < std_dev.len() { j } else { 0u64 }]; let re = s * s; let im: f64 = 0.0 * 0.0
         sum = sum + re + im
         scratch[j] = Complex.new(re - im, 0.0)
     }
     let twice_start: f64 = (2.0 * start) % 1.0; let twice_step: f64 = (2.0 * step) % 1.0
     uncertainty_transform(n, m, twice_start, twice_step, mut scratch)?
     for k in 0..m {
-        let c = scratch[k]; let re = (sum + c.re) * 0.5
-        let im = (sum - c.re) * 0.5
+        let c = scratch[k]; let re = (sum + c.re) * 0.5; let im = (sum - c.re) * 0.5
         variance[k] = Variance { re: if re < 0.0 { 0.0 } else { re }, im: if im < 0.0 { 0.0 } else { im }, cov: c.im * 0.5 }
     }
 }
@@ -97,8 +93,7 @@ pub fn dtft_band_u_real(x: [f64], std_dev: [f64], start: f64, step: f64, mut out
 /// First derivative amplitude and phase uncertainties; computation uses f64.
 /// Errors: nonfinite value, invalid variance, unresolved value. See uncertainty_tests.blood.
 pub fn amplitude_phase_u(value: Complex, variance: Variance) -> (f64, f64) fails { Error } {
-    let re = value.re; let im = value.im
-    let vr = variance.re; let vi = variance.im
+    let re = value.re; let im = value.im; let vr = variance.re; let vi = variance.im
     let cov = variance.cov
     if !is_finite(re) || !is_finite(im) { fail Error.InvalidInput { name: "value", reason: "must be finite" } }
     if !is_finite(vr) || !is_finite(vi) || !is_finite(cov) || vr < 0.0 || vi < 0.0 || cov.abs() > vr.sqrt() * vi.sqrt() {
@@ -106,10 +101,8 @@ pub fn amplitude_phase_u(value: Complex, variance: Variance) -> (f64, f64) fails
     }
     let radius = hypot(re, im)
     if radius <= (vr + vi).sqrt() { fail Error.InvalidInput { name: "value", reason: "is zero within its uncertainty" } }
-    let a = re / radius; let b = im / radius
-    let amplitude = a * a * vr + b * b * vi + 2.0 * a * b * cov; let phase = b * b * vr + a * a * vi - 2.0 * a * b * cov
-    let amplitude = if amplitude > 0.0 { amplitude } else { 0.0f64 }
-    let phase = if phase > 0.0 { phase } else { 0.0f64 }
+    let a = re / radius; let b = im / radius; let amplitude = a * a * vr + b * b * vi + 2.0 * a * b * cov; let phase = b * b * vr + a * a * vi - 2.0 * a * b * cov
+    let amplitude = if amplitude > 0.0 { amplitude } else { 0.0f64 }; let phase = if phase > 0.0 { phase } else { 0.0f64 }
     (amplitude.sqrt(), phase.sqrt() / radius)
 }
 /// Component variances and covariance in squared sample units. See uncertainty_tests.blood.
@@ -133,16 +126,14 @@ priv fn uncertainty_propagate_f32(n: u64, std_dev: [Complex_f32], start: f32, st
     let sum: f32 = 0.0
     for j in 0..n {
         if std_dev.len() == 0 { fail Error.Length { name: "std_dev", expected: n, found: 0 } }
-        let s = std_dev[if j < std_dev.len() { j } else { 0u64 }]
-        let re = s.re * s.re; let im: f32 = s.im * s.im
+        let s = std_dev[if j < std_dev.len() { j } else { 0u64 }]; let re = s.re * s.re; let im: f32 = s.im * s.im
         sum = sum + re + im
         scratch[j] = Complex_f32.new_f32(re - im, 0.0)
     }
     let twice_start: f32 = ((2.0f64 * start.to_f64()) % 1.0).to_f32(); let twice_step: f32 = ((2.0f64 * step.to_f64()) % 1.0).to_f32()
     uncertainty_transform_f32(n, m, twice_start, twice_step, mut scratch)?
     for k in 0..m {
-        let c = scratch[k]; let re = (sum + c.re) * 0.5
-        let im = (sum - c.re) * 0.5
+        let c = scratch[k]; let re = (sum + c.re) * 0.5; let im = (sum - c.re) * 0.5
         variance[k] = Variance_f32 { re: if re < 0.0 { 0.0 } else { re }, im: if im < 0.0 { 0.0 } else { im }, cov: c.im * 0.5 }
     }
 }
@@ -164,16 +155,14 @@ priv fn uncertainty_propagate_real_f32(n: u64, std_dev: [f32], start: f32, step:
     let sum: f32 = 0.0
     for j in 0..n {
         if std_dev.len() == 0 { fail Error.Length { name: "std_dev", expected: n, found: 0 } }
-        let s = std_dev[if j < std_dev.len() { j } else { 0u64 }]
-        let re = s * s; let im: f32 = 0.0 * 0.0
+        let s = std_dev[if j < std_dev.len() { j } else { 0u64 }]; let re = s * s; let im: f32 = 0.0 * 0.0
         sum = sum + re + im
         scratch[j] = Complex_f32.new_f32(re - im, 0.0)
     }
     let twice_start: f32 = ((2.0f64 * start.to_f64()) % 1.0).to_f32(); let twice_step: f32 = ((2.0f64 * step.to_f64()) % 1.0).to_f32()
     uncertainty_transform_f32(n, m, twice_start, twice_step, mut scratch)?
     for k in 0..m {
-        let c = scratch[k]; let re = (sum + c.re) * 0.5
-        let im = (sum - c.re) * 0.5
+        let c = scratch[k]; let re = (sum + c.re) * 0.5; let im = (sum - c.re) * 0.5
         variance[k] = Variance_f32 { re: if re < 0.0 { 0.0 } else { re }, im: if im < 0.0 { 0.0 } else { im }, cov: c.im * 0.5 }
     }
 }
@@ -208,8 +197,7 @@ pub fn dtft_band_u_real_f32(x: [f32], std_dev: [f32], start: f32, step: f32, mut
 /// First derivative amplitude and phase uncertainties; computation uses f64.
 /// Errors: nonfinite value, invalid variance, unresolved value. See uncertainty_tests.blood.
 pub fn amplitude_phase_u_f32(value: Complex_f32, variance: Variance_f32) -> (f32, f32) fails { Error } {
-    let re = value.re.to_f64(); let im = value.im.to_f64()
-    let vr = variance.re.to_f64(); let vi = variance.im.to_f64()
+    let re = value.re.to_f64(); let im = value.im.to_f64(); let vr = variance.re.to_f64(); let vi = variance.im.to_f64()
     let cov = variance.cov.to_f64()
     if !is_finite(re) || !is_finite(im) { fail Error.InvalidInput { name: "value", reason: "must be finite" } }
     if !is_finite(vr) || !is_finite(vi) || !is_finite(cov) || vr < 0.0 || vi < 0.0 || cov.abs() > vr.sqrt() * vi.sqrt() {
@@ -217,10 +205,8 @@ pub fn amplitude_phase_u_f32(value: Complex_f32, variance: Variance_f32) -> (f32
     }
     let radius = hypot(re, im)
     if radius <= (vr + vi).sqrt() { fail Error.InvalidInput { name: "value", reason: "is zero within its uncertainty" } }
-    let a = re / radius; let b = im / radius
-    let amplitude = a * a * vr + b * b * vi + 2.0 * a * b * cov; let phase = b * b * vr + a * a * vi - 2.0 * a * b * cov
-    let amplitude = if amplitude > 0.0 { amplitude } else { 0.0f64 }
-    let phase = if phase > 0.0 { phase } else { 0.0f64 }
+    let a = re / radius; let b = im / radius; let amplitude = a * a * vr + b * b * vi + 2.0 * a * b * cov; let phase = b * b * vr + a * a * vi - 2.0 * a * b * cov
+    let amplitude = if amplitude > 0.0 { amplitude } else { 0.0f64 }; let phase = if phase > 0.0 { phase } else { 0.0f64 }
     (amplitude.sqrt().to_f32(), (phase.sqrt() / radius).to_f32())
 }
 // One mutable buffer avoids overlapping Blood views; the FFT operation order is unchanged.
@@ -231,10 +217,8 @@ priv fn uncertainty_transform(n: u64, m: u64, start: f64, step: f64, mut scratch
     for pair in [("start", start), ("step", step)] {
         if !(pair.1 >= -1.0 && pair.1 <= 1.0) { fail Error.InvalidInput { name: pair.0.clone(), reason: "must be from -1 to 1 cycles for each sample" } }
     }
-    let .Some(work) = czt_scratch_len(n, m) else { fail Error.Overflow { function: "czt" } }
-    let len = work / 2; let end = n + work
-    let kernel = n + len; let s = fixed(start)
-    let t = fixed(step)
+    let .Some(work) = czt_scratch_len(n, m) else { fail Error.Overflow { function: "czt" } }; let len = work / 2; let end = n + work
+    let kernel = n + len; let s = fixed(start); let t = fixed(step)
     for i in n..end { scratch[i] = ZERO }
     for i in 0..n {
         let phase = wide_add(product(i, wide_shl(s, 1)), square(i, t))
@@ -267,10 +251,8 @@ priv fn uncertainty_transform_f32(n: u64, m: u64, start: f32, step: f32, mut scr
     for pair in [("start", start), ("step", step)] {
         if !(pair.1 >= -1.0 && pair.1 <= 1.0) { fail Error.InvalidInput { name: pair.0.clone(), reason: "must be from -1 to 1 cycles for each sample" } }
     }
-    let .Some(work) = czt_scratch_len(n, m) else { fail Error.Overflow { function: "czt" } }
-    let len = work / 2; let end = n + work
-    let kernel = n + len; let s = fixed(start.to_f64())
-    let t = fixed(step.to_f64())
+    let .Some(work) = czt_scratch_len(n, m) else { fail Error.Overflow { function: "czt" } }; let len = work / 2; let end = n + work
+    let kernel = n + len; let s = fixed(start.to_f64()); let t = fixed(step.to_f64())
     for i in n..end { scratch[i] = ZERO_f32 }
     for i in 0..n {
         let phase = wide_add(product(i, wide_shl(s, 1)), square(i, t))
