@@ -1,6 +1,8 @@
 //! Spiral fixtures, unit-circle properties and input rules.
 
 #[cfg(test)]
+mod budget;
+#[cfg(test)]
 mod common;
 
 use ricemath_czt::{Complex, Error, Float, czt, czt_scratch_len, czt_spiral};
@@ -78,10 +80,8 @@ fn circle<T: Float>() {
                     &mut scratch,
                 )
                 .unwrap();
-                let limit = 32.0
-                    * f64::from(n * n)
-                    * f64::from(u32::try_from(m + 1).unwrap())
-                    * T::EPSILON.to_f64();
+                let scale = x.iter().map(|v| v.re.to_f64().hypot(v.im.to_f64())).sum();
+                let limit = budget::limit::<T>("czt_spiral", x.len(), m, scale);
                 for (g, e) in got.iter().zip(expected) {
                     assert!((g.re.to_f64() - e.re.to_f64()).abs() <= limit);
                     assert!((g.im.to_f64() - e.im.to_f64()).abs() <= limit);
@@ -223,6 +223,8 @@ fn impulse<T: Float>() {
                             * f64::from(u32::try_from(n * (m + 1)).unwrap())
                             * T::EPSILON.to_f64()
                             * radius.max(1.0);
+                        let limit =
+                            budget::checked::<T>("czt_spiral", n, m, radius.max(1.0), limit);
                         assert!((value.re.to_f64() - real).abs() <= limit);
                         assert!((value.im.to_f64() - imag).abs() <= limit);
                     }
