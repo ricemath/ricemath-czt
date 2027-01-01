@@ -1,8 +1,8 @@
 # SVERIF report: ricemath-czt release 0.1
 
-Grade: **B**. Base commit: 516832ecaa886dcfd3caae4bd88ed64690bdb552. Date: 2026-12-31.
+Grade: **B**. Base commit: 589631be6912f3c8f23dea78da1d7a4bcc8632d5. Date: 2027-01-01.
 
-Recheck 5 below is the current verdict. F4 and F6 remain open, both grade B.
+Recheck 6 below is the current verdict. F4 and F6 remain open, both grade B.
 The statement table records the current disposition of the reopened checks.
 Earlier command results and gate claims are historical evidence only.
 No numerical implementation or protected fixture changed in this task.
@@ -21,7 +21,7 @@ The full gate is reserved for merge tests and was not run here.
 
 ## Statements of docs/sverif/dod.md
 
-Words: yes = checked and holds; no = a documented unmet requirement; SKIPPED = the full claim remains unverified. Earlier yes rows retain their named historical evidence unless recheck 5 names a new run. A passing subset does not close a broader claim.
+Words: yes = checked and holds; no = a documented unmet requirement; SKIPPED = the full claim remains unverified. Earlier yes rows retain their named historical evidence unless recheck 6 names a new run. A passing subset does not close a broader claim.
 
 | id | result | evidence |
 |---|---|---|
@@ -1074,3 +1074,24 @@ F4 is a source limit, grade B. F6 is a coverage and policy finding, grade B.
 The lowest grade of these two open findings is B. No grade A claim is made.
 
 SVERIF: B 2026-12-31 516832ecaa886dcfd3caae4bd88ed64690bdb552
+
+
+## Recheck 6: after the R5 repairs
+
+Date: 2027-01-01. Evaluated base: `589631be6912f3c8f23dea78da1d7a4bcc8632d5`.
+The statement table and findings above give the current disposition.
+Earlier sections retain historical results. Repair notes are not proof.
+No implementation or generated reference changed in this recheck.
+The full gate is reserved for merge tests. No current-base gate result is claimed.
+
+### Source and owner-decision limits
+
+The dependency tree still includes libm 0.2.16 and ricemath-core 0.1.3.
+AGENTS.md permits the shared num_core crate. D1.8 stays a criterion limit.
+The document-name audit passes with its mutation controls: 87 documents and
+13 explained API-name exclusions. Machine checks still apply to those documents.
+Bibliography consistency passes. It verifies no source locator or read status.
+D1.9, D6.4 and D6.5 retain F4, grade B. No excluded source was read.
+D5.12 and D5.14 retain their literal bit-equality claims for an owner decision.
+
+SVERIF: B 2027-01-01 589631be6912f3c8f23dea78da1d7a4bcc8632d5
