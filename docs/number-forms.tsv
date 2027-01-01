@@ -1,12 +1,12 @@
 module	function	f64	f32	uncertain	ratio	integer	formula	example	reason
 band	frft	yes	native	yes	rounded	yes		&[Complex::new(1.0, 0.0); 2], 0.5, &mut [Complex::ZERO; 2], &mut [Complex::ZERO; 8]	
-band	frft_inverse	yes	native	-	-	-			uncertain: to do; ratio: the function takes complex or slice input with no real-number parameter; integer: the function takes complex or slice input with no real-number parameter
+band	frft_inverse	yes	native	-	-	-			uncertain: list input, use Monte Carlo of the caller; ratio: the function takes complex or slice input with no real-number parameter; integer: the function takes complex or slice input with no real-number parameter
 band	dtft_band	yes	native	yes	-	-		&[1.0, 1.0], 0.0, 0.5, &mut [Complex::ZERO; 2], &mut [Complex::ZERO; 10]	ratio: the generic sample type S has no generated form; integer: the generic sample type S has no generated form
-direct	czt_direct	yes	native	-	rounded	yes		&[Complex::new(1.0, 0.0); 2], 0.0, 0.5, &mut [Complex::ZERO; 2]	uncertain: to do
+direct	czt_direct	yes	native	-	rounded	yes		&[Complex::new(1.0, 0.0); 2], 0.0, 0.5, &mut [Complex::ZERO; 2]	uncertain: the form is czt_u
 fast	czt_scratch_len	-	-	-	-	-			no real number
 fast	czt	yes	native	yes	rounded	yes		&[Complex::new(1.0, 0.0); 2], 0.0, 0.5, &mut [Complex::ZERO; 2], &mut [Complex::ZERO; 8]	
-fast	czt_batch	yes	native	-	rounded	yes		&[Complex::new(1.0, 0.0); 4], 2, 0.0, 0.5, &mut [Complex::ZERO; 4], &mut [Complex::ZERO; 12]	uncertain: to do
-spiral	czt_spiral	yes	native	-	-	-			uncertain: to do; ratio: the function takes complex or slice input with no real-number parameter; integer: the function takes complex or slice input with no real-number parameter
-uncertainty	amplitude_phase_u	yes	native	-	-	-			uncertain: to do; ratio: the function takes complex or slice input with no real-number parameter; integer: the function takes complex or slice input with no real-number parameter
-zoom	band_frequencies	yes	native	-	-	-		1.0, 3.0, true, &mut [0.0; 3]	uncertain: to do; ratio: the generated test does not compile for an output slice of the generic type; integer: the generated test does not compile for an output slice of the generic type
+fast	czt_batch	yes	native	-	rounded	yes		&[Complex::new(1.0, 0.0); 4], 2, 0.0, 0.5, &mut [Complex::ZERO; 4], &mut [Complex::ZERO; 12]	uncertain: a bulk form of czt, which has the form czt_u
+spiral	czt_spiral	yes	native	-	-	-			uncertain: list input, use Monte Carlo of the caller; ratio: the function takes complex or slice input with no real-number parameter; integer: the function takes complex or slice input with no real-number parameter
+uncertainty	amplitude_phase_u	yes	native	-	-	-			uncertain: the inputs are variances and covariance for propagation, not measured values; ratio: the function takes complex or slice input with no real-number parameter; integer: the function takes complex or slice input with no real-number parameter
+zoom	band_frequencies	yes	native	-	-	-		1.0, 3.0, true, &mut [0.0; 3]	uncertain: the inputs are frequency grid limits, not measured values; ratio: the generated test does not compile for an output slice of the generic type; integer: the generated test does not compile for an output slice of the generic type
 zoom	zoom_fft	yes	native	yes	rounded	yes		&[1.0, 0.0], 1.0, 3.0, 8.0, true, &mut [Complex::ZERO; 3], &mut [Complex::ZERO; 16]	
