@@ -18,7 +18,8 @@ const EPS = Number.EPSILON;
 /** Wrapper members that have no custom function. The list is exact. */
 // F32 forms use the single precision engine. Sheet cells use f64.
 // Ratio and I64 scalar inputs need bigint values, which sheet cells cannot hold.
-const UNBOUND = ["complex",
+const UNBOUND = [
+  "complex",
   "frftF32",
   "frftUF32",
   "frftRatio",

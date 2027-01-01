@@ -9,6 +9,20 @@ ROOT = Path(__file__).resolve().parent.parent
 JS = ROOT / "wasm/js"
 
 
+def single_form(
+    name: str, uncertain: str, signatures: list[tuple[str, str, str]]
+) -> tuple[list[str], list[str]]:
+    """Return aliases of native single precision methods, including uncertainty."""
+    types, code = [], [f"    {name}F32: single.{name},"]
+    if uncertain != "-":
+        extra = [(params, result) for method, params, result in signatures if method == name + "U"]
+        if not extra:
+            sys.exit(f"Wasm forms: no uncertainty signature for {name}")
+        types.extend(f"  {name}UF32({params}): {result};" for params, result in extra)
+        code.append(f"    {name}UF32: single.{name}U,")
+    return types, code
+
+
 def build() -> dict[str, str]:
     """Return the generated methods and their TypeScript signatures."""
     with (ROOT / "docs/number-forms.tsv").open(encoding="utf-8") as stream:
@@ -49,13 +63,9 @@ def build() -> dict[str, str]:
                 )
                 types.append(f"  {name}{suffix}({params if suffix == 'F32' else typed}): {result};")
             if suffix == "F32":
-                code.append(f"    {name}{suffix}: single.{name},")
-                if row["uncertain"] != "-":
-                    for method, extra, result in signatures:
-                        types.extend(
-                            [f"  {name}UF32({extra}): {result};"] if method == name + "U" else []
-                        )
-                    code.append(f"    {name}UF32: single.{name}U,")
+                more_types, more_code = single_form(name, row["uncertain"], signatures)
+                types.extend(more_types)
+                code.extend(more_code)
                 continue
             params = [p.strip().split(": ") for p in matched[0][1].split(",")]
             args = [p.removesuffix("?") for p, _ in params]
