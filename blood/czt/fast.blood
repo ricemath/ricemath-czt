@@ -103,7 +103,7 @@ pub fn czt_batch(x: [Complex], n: u64, start: f64, step: f64, mut out: [Complex]
     let rows = x.len() / n
     if out.len() % rows != 0 { fail Error.Length { name: "out", expected: rows, found: out.len() } }
     let m = out.len() / rows
-    let empty: [Complex 0] = []
+    let empty: [Complex; 0] = []
     czt(x, start, step, mut empty, mut empty)?
     if out.len() == 0 { return }
     let .Some(work) = czt_scratch_len(n, m) else { fail Error.Overflow { function: "czt_batch" } }
@@ -213,7 +213,7 @@ pub fn czt_batch_f32(x: [Complex_f32], n: u64, start: f32, step: f32, mut out: [
     let rows = x.len() / n
     if out.len() % rows != 0 { fail Error.Length { name: "out", expected: rows, found: out.len() } }
     let m = out.len() / rows
-    let empty: [Complex_f32 0] = []
+    let empty: [Complex_f32; 0] = []
     czt_f32(x, start, step, mut empty, mut empty)?
     if out.len() == 0 { return }
     let .Some(work) = czt_scratch_len(n, m) else { fail Error.Overflow { function: "czt_batch" } }
