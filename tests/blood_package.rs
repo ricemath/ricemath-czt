@@ -23,7 +23,7 @@ fn workspace_and_package_declarations() {
         return;
     }
     let workspace = read("blood/workspace.blood");
-    assert!(workspace.contains("members: [\"czt\", \"check\"]"));
+    assert!(workspace.contains("members: [\"czt\", \"check\", \"example\"]"));
     assert!(workspace.contains("toolchain: \"0.0.25\""));
     let package = read("blood/czt/package.blood");
     for part in ["name: \"ricemath_czt\"", "version: \"0.1.0\"", "caps: []"] {
