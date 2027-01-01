@@ -5,13 +5,12 @@ use ricemath_czt::{band_frequencies, dtft_band, frft, frft_inverse, zoom_fft};
 fn zoom<T: Bits>(
     w: &mut impl Write,
     parts: &[f64],
-    low: f64,
-    high: f64,
-    rate: f64,
+    band: (f64, f64, f64),
     include: bool,
     m: usize,
     capacity: usize,
 ) -> io::Result<()> {
+    let (low, high, rate) = band;
     let x: Vec<T> = parts.iter().map(|&v| T::from_f64(v)).collect();
     let (low, high, rate) = (T::from_f64(low), T::from_f64(high), T::from_f64(rate));
     let mut out = vec![Complex::ZERO; m];
@@ -99,7 +98,7 @@ fn band<T: Bits>(
 }
 
 fn precision<T: Bits>(w: &mut impl Write) -> io::Result<()> {
-    for (low, high, rate, include, m) in [
+    for (low, high, _rate, include, m) in [
         (1.0, 3.0, 16.0, true, 9),
         (0.0, 8.0, 16.0, false, 16),
         (2.5, 2.75, 32.0, true, 5),
@@ -114,7 +113,7 @@ fn precision<T: Bits>(w: &mut impl Write) -> io::Result<()> {
             (0.0, 8.0, 16.0, false, 16),
             (2.5, 2.75, 32.0, true, 5),
         ] {
-            zoom::<T>(w, &real, low, high, rate, include, m, 512)?;
+            zoom::<T>(w, &real, (low, high, rate), include, m, 512)?;
         }
     }
     for (low, high, rate) in [
@@ -130,7 +129,7 @@ fn precision<T: Bits>(w: &mut impl Write) -> io::Result<()> {
         (1.0, 2.0, f64::INFINITY),
         (1.0, 5.0, 4.0),
     ] {
-        zoom::<T>(w, &[1.0], low, high, rate, true, 3, 32)?;
+        zoom::<T>(w, &[1.0], ((low, high, rate)), true, 3, 32)?;
     }
     for (low, high) in [
         (-1.0, 2.0),
@@ -147,9 +146,9 @@ fn precision<T: Bits>(w: &mut impl Write) -> io::Result<()> {
             zoom::<T>(w, &[1.0, -1.0, 2.0], 0.7, 6.0, 8.0, include, m, 512)?;
         }
     }
-    zoom::<T>(w, &[], 1.0, 2.0, 4.0, true, 3, 32)?;
-    zoom::<T>(w, &[f64::NAN], 1.0, 2.0, 4.0, true, 3, 32)?;
-    zoom::<T>(w, &[1.0], 1.0, 2.0, 4.0, true, 3, 0)?;
+    zoom::<T>(w, &[], (1.0, 2.0, 4.0), true, 3, 32)?;
+    zoom::<T>(w, &[f64::NAN], (1.0, 2.0, 4.0), true, 3, 32)?;
+    zoom::<T>(w, &[1.0], (1.0, 2.0, 4.0), true, 3, 0)?;
     for m in [0, 1, 2] {
         frequencies::<T>(w, 1.0, 3.0, true, m)?;
     }
