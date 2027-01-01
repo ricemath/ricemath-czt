@@ -60,7 +60,15 @@ class NumberForms(unittest.TestCase):
                     if not isinstance(value, float):
                         plain[index] = value
                 with self.subTest(name=name, kind=kind):
-                    self.assertEqual(getattr(czt, name)(*converted), getattr(czt, name)(*plain))
+                    with patch.object(czt, "_call", wraps=czt._call) as called:
+                        result = getattr(czt, name)(*converted)
+                        self.assertEqual(called.call_args.args[1], "_ratio")
+                    self.assertEqual(result, getattr(czt, name)(*plain))
+            invalid = list(args)
+            scalar = next(i for i, value in enumerate(args) if isinstance(value, float))
+            invalid[scalar] = 2**53 + 1
+            with self.subTest(name=name), self.assertRaises(czt.CztError):
+                getattr(czt, name)(*invalid)
 
     @unittest.skipUnless(importlib.util.find_spec("numpy"), "optional NumPy is absent")
     def test_numpy_selects_native_f32(self) -> None:

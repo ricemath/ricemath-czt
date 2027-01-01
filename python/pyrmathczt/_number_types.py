@@ -61,10 +61,12 @@ def _dispatch(function: Any, forms: tuple[str, str, str],
         namespace["_precision"](precision)
         if values and all(is_float32(value) for value in values):
             precision = 32
-        ratio = (forms[1] != "-" and bool(values)
+        has_ratio = (forms[1] != "-"
+                     and not function.__name__.endswith("_u")
+                     and bound.arguments.get("std_dev") is None)
+        ratio = (has_ratio and bool(values)
                  and all(isinstance(value, (int, Fraction)) for value in values)
-                 and not function.__name__.endswith("_u")
-                 and bound.arguments.get("std_dev") is None)
+                 )
         for name, value in zip(scalars, values, strict=True):
             if not isinstance(value, (int, float, Fraction)) and not is_float32(value):
                 namespace["_bad"](name, "must be a real number")
@@ -73,7 +75,7 @@ def _dispatch(function: Any, forms: tuple[str, str, str],
                 ctypes.c_float(converted).value,
             ):
                 namespace["_bad"](name, "value exceeds the f32 range")
-            if isinstance(value, Fraction) and forms[1] == "-":
+            if isinstance(value, Fraction) and not has_ratio:
                 namespace["_bad"](name, "this function has no ratio form")
             bound.arguments[name] = value if ratio else converted
         bound.arguments["precision"] = "ratio" if ratio else precision
