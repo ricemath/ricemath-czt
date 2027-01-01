@@ -1,0 +1,1 @@
+- Add independent mpmath variance and phase replays for Fortran, COBOL, Java, C#, R, Perl and Ada. Cover the real-band call and both precisions where exposed. Add a byte replay check for the generated reference file. Keep boundary comparisons separate. No library result or existing tolerance changes.
