@@ -23,7 +23,9 @@ sub pairs {
     return [ map { [ $n[ 2 * $_ ], $n[ 2 * $_ + 1 ] ] } 0 .. $#n / 2 ];
 }
 
-sub flatten { return map { ref $_ ? @{$_} : $_ } @_ }
+sub flatten {
+    return map { ref $_ eq 'HASH' ? @{$_}{qw(re im cov)} : ref $_ ? @{$_} : $_ } @_;
+}
 
 while ( my $line = <$fh> ) {
     chomp $line;
