@@ -2,3 +2,4 @@ I will inspect the plan, native Blood ports and shared checks.
 I will port the locked libm sine/cosine paths and preserve source notices.
 I will extend deterministic replay and validate the allowed gate steps offline.
 I will report omissions and checks that cannot run without changing the plan.
+The eight prerequisite ports and strict gate checks exist. Added the missing ten-function coverage test; it must fail until sine/cosine rows are written.

@@ -185,3 +185,33 @@ fn comparison_writer_errors_are_returned() {
     }
     assert_eq!(table(&mut Broken).unwrap_err().kind(), io::ErrorKind::Other);
 }
+
+#[test]
+fn all_ten_math_functions_have_fixed_sequence_coverage() {
+    // Given the fixed inputs, when the table runs, then all ten math functions
+    // have at least 2000 rows and both sine/cosine results retain their bits.
+    let mut output = Vec::new();
+    table(&mut output).unwrap();
+    let text = String::from_utf8(output).unwrap();
+    for name in ["k_cos", "k_cosf", "k_sin", "k_sinf", "rem_pio2_large",
+        "rem_pio2", "rem_pio2f", "hypot", "sincos", "sincosf"] {
+        let rows: Vec<_> = text.lines().filter(|line| line.starts_with(&format!("{name}\t"))).collect();
+        assert!(rows.len() >= 2000, "{name}: {} rows", rows.len());
+        if name == "sincos" || name == "sincosf" {
+            for row in rows {
+                let f: Vec<_> = row.split('\t').collect();
+                let got = f[2].split(',').collect::<Vec<_>>();
+                assert_eq!(got.len(), 2);
+                if name == "sincos" {
+                    let x = f64::from_bits(u64::from_str_radix(f[1], 16).unwrap());
+                    let (s, c) = libm::sincos(x);
+                    assert_eq!(f[2], format!("{:016x},{:016x}", s.to_bits(), c.to_bits()));
+                } else {
+                    let x = f32::from_bits(u32::from_str_radix(f[1], 16).unwrap());
+                    let (s, c) = libm::sincosf(x);
+                    assert_eq!(f[2], format!("{:08x},{:08x}", s.to_bits(), c.to_bits()));
+                }
+            }
+        }
+    }
+}
