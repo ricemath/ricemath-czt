@@ -83,7 +83,7 @@ void test("Excel extensions match independent references", () => {
           Number.EPSILON;
     assert.equal(got.length, want.length, name);
     for (const [i, value] of want.entries()) {
-      assert.ok(Math.abs((got[i] ?? NaN) - value) <= bound, `${name} field ${i}`);
+      assert.ok(Math.abs((got[i] ?? NaN) - value) <= bound, `${name} field ${String(i)}`);
     }
     counts.set(name, (counts.get(name) ?? 0) + 1);
   }

@@ -84,7 +84,9 @@ def find_upstream(src: str | None) -> tuple[Callable | None, str]:
         scipy = importlib.import_module("scipy")
         signal_module = importlib.import_module("scipy.signal")
     except ImportError:
-        print("MISSING TOOL: python module scipy (from --upstream-src)", file=sys.stderr)
+        print(
+            "MISSING TOOL: python module scipy (from --upstream-src)", file=sys.stderr
+        )
         raise SystemExit(1) from None
     return signal_module.czt, scipy.__version__
 
@@ -133,7 +135,6 @@ def arc_rows() -> None:
         emit("czt_batch", args, oracle.pairs(out), size)
 
 
-
 def large_phase_rows() -> None:
     """Sparse inputs exercise large chirp phases without a quadratic oracle run."""
     for n in (4096, 65536):
@@ -154,7 +155,12 @@ def large_phase_rows() -> None:
                 )
                 values.extend((value.real, value.imag))
             size = float(mp.fsum(abs(mp.mpc(v)) for v in x))
-            emit("large_phase", [n, start, step, m, indices, oracle.pairs(x)], values, size)
+            emit(
+                "large_phase",
+                [n, start, step, m, indices, oracle.pairs(x)],
+                values,
+                size,
+            )
 
 
 def spiral_rows() -> None:
@@ -255,7 +261,8 @@ def direct_rows() -> None:
 
 def variance_rows(
     names: tuple[str, ...] = ("czt_u", "frft_u", "dtft_band_u", "zoom_fft_u"),
-    *, scalar: bool = False,
+    *,
+    scalar: bool = False,
 ) -> None:
     """Sum component variances with the squared real and imaginary kernels."""
     for name in names:
