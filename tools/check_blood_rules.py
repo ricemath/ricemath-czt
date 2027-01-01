@@ -80,7 +80,7 @@ def _library(root: pathlib.Path, blood: pathlib.Path) -> list[str]:
 
 
 def _bench(root: pathlib.Path, blood: pathlib.Path) -> list[str]:
-    """The benchmark package is unpublished, has no capability and no foreign interface."""
+    """Check the benchmark package: unpublished, no capability, no foreign interface."""
     package = blood / "bench" / "package.blood"
     name = str(package.relative_to(root))
     text = squash(package.read_text()) if package.is_file() else ""
@@ -187,7 +187,7 @@ def self_test() -> int:
         ("blood/bench/main.blood", "namespace bench", "namespace bench\nextern fn f()"),
         ("blood/bench/package.blood", "caps: []", "caps: [.Fs]"),
         ("blood/bench/package.blood", "caps: []", "caps: [], ffi: []"),
-        ("blood/bench/package.blood", "    deps: [Dep { name: \"ricemath_czt\" }],\n", ""),
+        ("blood/bench/package.blood", '    deps: [Dep { name: "ricemath_czt" }],\n', ""),
         (
             "blood/czt/complex.blood",
             "namespace ricemath_czt",
