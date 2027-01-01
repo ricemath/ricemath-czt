@@ -119,6 +119,7 @@ fn blood_gate_step_and_replay() {
     let step = read("tools/gate.d/59-blood.sh");
     assert!(step.starts_with("step \"Blood"));
     assert!(step.contains("have blood"));
+    assert!(step.contains("node --test tools/test_blood_gate.mjs"));
     let script = read("tools/check_blood.sh");
     for part in [
         "ulimit -v 8388608",
