@@ -30,7 +30,8 @@ end
 %!    case 'dtft_band_real_u'
 %!      [out, variance] = ricemath.czt.dtft_band_real_u(real(x), real(sd), start, step, m);
 %!    case 'zoom_fft_u'
-%!      [out, variance] = ricemath.czt.zoom_fft_u(real(x), real(sd), start, start + m * step, 1, 0, m);
+%!      [out, variance] = ricemath.czt.zoom_fft_u(real(x), real(sd), ...
+%!                                                   start, start + m * step, 1, 0, m);
 %!    otherwise
 %!      fn = str2func(['ricemath.czt.' name]);
 %!      [out, variance] = fn(x, sd, start, step, m);
@@ -44,7 +45,8 @@ end
 %! lines = strsplit(fileread(fullfile(root, 'tests/sverif/generated/fresh_points.tsv')), '\n');
 %! for single_type = [false, true]
 %!   counts = zeros(1, 6);
-%!   names = {'czt_u', 'frft_u', 'dtft_band_u', 'dtft_band_real_u', 'zoom_fft_u', 'amplitude_phase_u'};
+%!   names = {'czt_u', 'frft_u', 'dtft_band_u', ...
+%!            'dtft_band_real_u', 'zoom_fft_u', 'amplitude_phase_u'};
 %!   epsilon = 2 ^ (-52 + 29 * single_type);
 %!   for k = 3:numel(lines)
 %!     row = strsplit(lines{k}, '\t');

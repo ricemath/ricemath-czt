@@ -3,8 +3,10 @@ import { spawnSync } from 'node:child_process';
 import test from 'node:test';
 
 function check(command, expected) {
+  const env = { ...process.env };
+  delete env.NODE_TEST_CONTEXT;
   const run = spawnSync('bash', ['-euc', command], {
-    cwd: new URL('../../', import.meta.url), encoding: 'utf8', timeout: 55000,
+    cwd: new URL('../../', import.meta.url), encoding: 'utf8', timeout: 55000, env,
   });
   assert.equal(run.status, 0, run.stdout + run.stderr);
   assert.match(run.stdout, expected);
