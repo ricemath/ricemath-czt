@@ -7,9 +7,12 @@ that line is also named. Usage: check_blood_names.py [ROOT] | --self-test
 
 import pathlib
 import re
+import shutil
 import sys
+import tempfile
 
-ENDINGS = ("_ratio", "_i64", "_u", "_propagate")
+# `_u` is not here: a name such as zoom_fft_u must be named itself.
+ENDINGS = ("_ratio", "_i64", "_propagate")
 
 
 def rust_names(root: pathlib.Path) -> set[str]:
@@ -50,22 +53,18 @@ def check(root: pathlib.Path) -> list[str]:
 
 
 def self_test(root: pathlib.Path) -> None:
-    """A name that is in neither place is found by name."""
-    line = page_line(root)
-    assert line, "the page has no line Not in this language:"
-    fake = root / "blood" / "README.md"
-    original = fake.read_text(encoding="utf-8")
-    try:
-        have = blood_names(root)
-        names = rust_names(root)
-        missing = sorted(n for n in names if n not in have)
-        assert missing, "no name is omitted"
-        cut = original.replace("`zoom_fft_u`", "`x`")
-        fake.write_text(cut, encoding="utf-8")
-        found = check(root)
-        assert any("zoom_fft_u " in f for f in found), found
-    finally:
-        fake.write_text(original, encoding="utf-8")
+    """A name that is in neither place is found by name, in a copy of the files."""
+    with tempfile.TemporaryDirectory() as tmp:
+        copy = pathlib.Path(tmp)
+        shutil.copytree(root / "src", copy / "src")
+        shutil.copytree(root / "blood", copy / "blood", ignore=shutil.ignore_patterns(".blood"))
+        assert not check(copy), check(copy)
+        page = copy / "blood" / "README.md"
+        page.write_text(page.read_text(encoding="utf-8").replace("`zoom_fft_u`", "`x`"), encoding="utf-8")
+        found = check(copy)
+        assert any("function zoom_fft_u " in f for f in found), found
+        (copy / "src" / "extra.rs").write_text("pub fn brand_new_name() {}\n", encoding="utf-8")
+        assert any("brand_new_name" in f for f in check(copy))
     print("check_blood_names self-test: ok")
 
 
