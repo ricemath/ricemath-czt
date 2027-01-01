@@ -32,8 +32,8 @@ Words: yes = checked and holds; no = a documented unmet requirement; SKIPPED = t
 | D1.5 | yes | scratch downstream rustc program implemented every public Float requirement; compilation failed with the private::Sealed bound |
 | D1.6 | yes | fresh_points_dtft_band and dtft_band_complex_samples_match_the_defining_sum pass; real and complex Sample inputs compile |
 | D1.7 | yes | `grep -rnE 'todo!\|unimplemented!\|panic!' src/` -> no line; `grep -L 'status: implemented' spec/*.yaml` -> no file |
-| D1.8 | no | Recheck 5: cargo tree --offline -p ricemath-czt lists libm 0.2.16 and ricemath-core 0.1.3 (num_core). AGENTS.md permits this shared crate. The original only-libm clause is obsolete; no dependency was added by this recheck. The historical no_std and safety evidence is unchanged. |
-| D1.9 | SKIPPED | Recheck 5 source inventory finds only docs/sources/ci-template/ci-template.md. No permitted pinned SciPy documentation copy is present. Upstream inventory remains a source limit (F4). |
+| D1.8 | no | Recheck 6: cargo tree --offline -p ricemath-czt lists libm 0.2.16 and ricemath-core 0.1.3. AGENTS.md permits num_core. The original only-libm clause remains an owner-decision limit (F6). |
+| D1.9 | SKIPPED | Recheck 6 source inventory contains only docs/sources/ci-template/ci-template.md. No permitted pinned SciPy documentation copy is present. This remains a source limit (F4). |
 | D1.10 | yes | standard-library key scan of all eight spec/*.yaml files found all 12 required fields |
 | D1.11 | yes | `cut -f1 tests/fixtures/values.tsv` has band_frequencies 24, czt 32, czt_spiral 18, zoom_fft 24 |
 | D1.12 | yes | src/ holds band, complex, direct, error, fast, fft, float, spiral, uncertainty, zoom |
@@ -128,18 +128,18 @@ Words: yes = checked and holds; no = a documented unmet requirement; SKIPPED = t
 | D6.1 | yes | tests/documentation_contract.rs::public_functions_state_precision_errors_and_examples covers all 16 public inherent/free functions. cargo test --offline --doc passes 16 examples, including Complex::new. The statement double-counts Complex::new; spec and the source register contain 16 functions total. |
 | D6.2 | yes | Read all 16 function doc blocks. Frequency, sample, variance and phase units are explicit; see the per-function audit below. |
 | D6.3 | yes | Compared all eight spec range_note fields with their Rust docs. Complex accepts all floats; transforms state ranges or link czt rules; uncertainty docs state broadcast, variance and buffer rules. See the audit below. |
-| D6.4 | no | Recheck 5 confirms 27 missing spec locators and 27 read: none entries. No paper text is present. Eighteen paper entries lack text, seven Wikipedia entries use an excluded source, and two local definitions name no external source (F4 limit). |
-| D6.5 | no | Recheck 5 independently recounts all 27 missing/unread spec entries. Bibliography consistency passes but supplies no verified page or equation locator. Grade A requires this gap to close. |
+| D6.4 | no | Recheck 6 recounts 27 missing locators and 27 unread entries in eight specs. The cited paper texts remain absent; excluded sources stay excluded. Source limit F4 remains grade B. |
+| D6.5 | no | Recheck 6: all 27 spec locators remain unresolved. Bibliography consistency passes but verifies neither page nor equation locators. Source limit F4 remains grade B. |
 | D6.6 | yes | Each of the 16 function doc blocks now states f32 behavior. Read the mixed-precision phase/grid/variance paths as well as the caller-type arithmetic. The documentation contract test checks that every block has an explicit precision rule. |
 | D6.7 | yes | Plain transforms document unchanged output on error. The four uncertainty docs restrict that promise to input errors and now explain that a variance error can follow a value write. This is a document check; it does not close the broader numerical proof. |
 | D6.8 | yes | Read buffer checks in fast, spiral, band, zoom and uncertainty against their doc formulas. The scratch table below gives every surface and its empty-output exception. |
 | D6.9 | yes | PLAN.md Limits of the scope now names czt_batch as repeated transforms and excludes other batch forms; README.md and spec/czt.yaml name czt_batch |
-| D6.10 | SKIPPED | Recheck 5: tools/check_pages.py passes all 22 current user pages. This pattern check does not prove the semantic name audit of every repository document. The scope outside the four reviewed binding pages stays open. |
+| D6.10 | yes | Recheck 6: python3 -I tools/check_document_names.py --self-test passes: 87 documents, 13 explained API-name exclusions. It audits indexed authored documents, resolves API names against declarations and rejects machine references; negative controls pass. Generated and third-party trees are excluded. |
 | D6.11 | yes | Compared the four named binding pages with the C header, wasm TypeScript surface, Go exports and Python __all__. Added the C real-band uncertainty name and explicit Python/cgo error mapping. See the surface inventory below. |
 | D6.12 | SKIPPED | Recheck 5 repeats the C, four Node and three Python snippet runs. A controlled Node fetch does not prove browser HTTP/MIME/CORS behavior. Permanent extraction of every block in the normal binding tests remains unproved; see recheck 5. |
 | D7.1 | yes | imported original generator and ran its three GROUPS in memory: all 98 data rows match exactly; tools/check_fixtures.py also passes; no fixture was written |
 | D7.2 | yes | rg -n ricemath/cargo/subprocess alternatives in tools/oracle/gen_fixtures.py returns no matches; generator was read and run independently of the crate |
-| D7.3 | no | Recheck 5 compares the unchanged tolerance inventory with spec range notes and test helpers. The specs give no numeric upper bound; fixed property budgets and SVERIF padding lack a proved ordering against every fixture rule. No tolerance changed. |
+| D7.3 | no | Recheck 6: transform budgets now use per-function fixture rules with widening negative controls. Retained uncertainty, statistical, binding and extension budgets still lack complete ordering or derivations. See recheck 6; F6 stays grade B. |
 | D7.4 | yes | Recheck 5: all 65 SVERIF tests pass with 0 ignored; the named C contract and extension targets also have 0 ignored tests. |
 | D7.5 | yes | standard-library scan resolved every spec validation test path and found its named Rust function |
 | D7.6 | yes | 57 SVERIF tests include both-type fresh replay, inverse, batch, four uncertainty variants and amplitude checks; C fixture and extension tests run f32 and f64 |
