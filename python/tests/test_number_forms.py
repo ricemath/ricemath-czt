@@ -3,17 +3,92 @@
 from __future__ import annotations
 
 import csv
+import importlib.util
+import inspect
+import math
 import sys
 import unittest
 from fractions import Fraction
 from pathlib import Path
+from unittest.mock import patch
 
 ROOT = Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(ROOT / "python"))
 import pyrmathczt as czt
 
 
+def _examples() -> dict:
+    """Translate the shared table examples to the public Python signatures."""
+    return {
+        "frft": ([1, 1], 0.5),
+        "frft_inverse": ([2, 0],),
+        "dtft_band": ([1.0, 1.0], 0.0, 0.5, 2),
+        "czt_direct": ([1, 1], 0.0, 0.5, 2),
+        "czt_scratch_len": (2, 2),
+        "czt": ([1, 1], 0.0, 0.5, 2),
+        "czt_batch": ([1, 1, 1, 1], 2, 0.0, 0.5, 2),
+        "czt_spiral": ([1, 1], 1, 0.5, 2),
+        "amplitude_phase_u": (10, (0.01, 0.04, 0.0)),
+        "band_frequencies": (1.0, 3.0, True, 3),
+        "zoom_fft": ([1.0, 0.0], 1.0, 3.0, 8.0, True, 3),
+    }
+
+
 class NumberForms(unittest.TestCase):
+    def test_every_f32_example(self) -> None:
+        from pyrmathczt._forms import FORMS
+        for name, args in _examples().items():
+            if FORMS[name][0] == "-":
+                continue
+            with self.subTest(name=name):
+                plain = getattr(czt, name)(*args)
+                narrow = getattr(czt, name)(*args, precision=32)
+                for left, right in zip(plain, narrow, strict=True):
+                    self.assertLessEqual(abs(left - right), 2**-18 * max(1, abs(left)))
+
+    def test_every_integer_and_ratio_example(self) -> None:
+        from pyrmathczt._forms import FORMS
+        for name, args in _examples().items():
+            if FORMS[name][1] == "-":
+                continue
+            for kind in (int, Fraction):
+                converted = [kind(value) if isinstance(value, float) else value for value in args]
+                plain = [float(value) if isinstance(value, (int, Fraction)) else value
+                         for value in converted]
+                for index, value in enumerate(args):
+                    if not isinstance(value, float):
+                        plain[index] = value
+                with self.subTest(name=name, kind=kind):
+                    self.assertEqual(getattr(czt, name)(*converted), getattr(czt, name)(*plain))
+
+    @unittest.skipUnless(importlib.util.find_spec("numpy"), "optional NumPy is absent")
+    def test_numpy_selects_native_f32(self) -> None:
+        import numpy as np
+        for name, args in _examples().items():
+            if not any(isinstance(value, float) for value in args):
+                continue
+            converted = [np.float32(value) if isinstance(value, float) else value for value in args]
+            if name == "band_frequencies":
+                capture = "_precision"
+            else:
+                capture = "_call"
+            original = getattr(czt, capture)
+            with self.subTest(name=name), patch.object(czt, capture, wraps=original) as called:
+                narrow = getattr(czt, name)(*converted)
+                if capture == "_call":
+                    self.assertEqual(called.call_args.args[1], "_f32")
+                else:
+                    self.assertEqual(called.call_args.args[0], 32)
+            self.assertEqual(narrow, getattr(czt, name)(*args, precision=32))
+
+    def test_f32_range_and_hints(self) -> None:
+        with self.assertRaises(czt.CztError):
+            czt.band_frequencies(0.0, 2.0**128, True, 2, precision=32)
+        self.assertIn("Fraction", str(czt.czt.__annotations__["start"]))
+        self.assertEqual(list(inspect.signature(czt.czt).parameters),
+                         ["x", "start", "step", "m", "precision", "std_dev"])
+        self.assertTrue(math.isfinite(czt.band_frequencies(0.0, 1.0, True, 2)[1]))
+
     def test_ratio_and_integer(self) -> None:
         for name, args in (("czt", ([1, 1], 0, Fraction(1, 2), 2)),
                            ("czt_direct", ([1, 1], 0, Fraction(1, 2), 2)),
@@ -48,6 +123,9 @@ class NumberForms(unittest.TestCase):
             rows = list(csv.DictReader(source, delimiter="\t"))
         for row in rows:
             self.assertEqual(FORMS[row["function"]], (row["f32"], row["ratio"], row["integer"]))
+            self.assertIn(row["function"], _examples())
+            if row["ratio"] == "-":
+                self.assertIn(f'`{row["function"]}`', (ROOT / "python/README.md").read_text())
 
 
 if __name__ == "__main__":

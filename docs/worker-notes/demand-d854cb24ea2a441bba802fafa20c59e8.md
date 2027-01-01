@@ -6,3 +6,4 @@ Confirmed the form table and C ratio exports; Python uses ctypes with explicit p
 Added table-generated registrations and shared dispatch. mw-test treats Python paths as Cargo filters; add a focused Rust runner.
 C library built offline. Added focused Rust runner for Python tests; checking dispatch and lint failures.
 Focused runner caught a ratio sample-buffer mismatch in zoom_fft; kept sample buffers f64 and ratio scalars exact.
+Initial contracts pass. Added per-function f32, ratio and integer coverage, NumPy dispatch checks, and Number types documentation.
