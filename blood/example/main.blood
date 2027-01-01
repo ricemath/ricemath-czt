@@ -1,0 +1,25 @@
+namespace example
+
+priv fn say(text: str) needs { std.sys.Stdio } fails { std.sys.IoError } {
+    std.sys.Stdio.write_out(std.bytes.of_str("$text\n"))?
+}
+
+pub fn main() -> u8 needs { std.sys.Stdio } fails { std.sys.IoError } {
+    let one = ricemath_czt.Complex.new(1.0, 0.0)
+    let x = [one, one]
+    let out = [ricemath_czt.ZERO; 3]
+    let scratch = [ricemath_czt.ZERO; 3]
+    try {
+        ricemath_czt.czt_spiral(x, one, ricemath_czt.Complex.new(0.5, 0.0), mut out, mut scratch)?
+        for v in out { say("${v.re} ${v.im}")? }
+    } catch {
+        e => { say(ricemath_czt.Error.message(e))?; return 1 }
+    }
+    let bad = [ricemath_czt.Complex.new(0.0, 0.0)]
+    try {
+        ricemath_czt.czt_spiral(x, bad[0], one, mut out, mut scratch)?
+    } catch {
+        e => say(ricemath_czt.Error.message(e))?
+    }
+    0
+}
