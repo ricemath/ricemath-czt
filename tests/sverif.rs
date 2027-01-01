@@ -1,8 +1,10 @@
 //! SVERIF checks of release 0.1 against docs/sverif/dod.md: fresh oracle points, edges and properties.
 //!
 //! The fresh points come from `tools/sverif/fresh_points.py` (mpmath at 50 digits, never the crate).
-//! Fresh replays use `32 (n + 3) eps scale`; see the tolerance audit in the report.
+//! Fresh transform replays use their fixture rules. Other budget gaps are in the follow-ups.
 
+#[cfg(test)]
+mod budget;
 #[cfg(test)]
 mod common;
 
@@ -123,6 +125,18 @@ fn close<T: Float>(got: &[f64], want: &[f64], n: usize, scale: f64, what: &str) 
     }
 }
 
+/// Compare fresh output with the rule of the same function and dimensions.
+#[cfg(test)]
+fn fixture_close<T: Float>(got: &[f64], want: &[f64], n: usize, scale: f64, function: &str) {
+    assert_eq!(got.len(), want.len(), "{function}");
+    // Retain the old helper's cap, with its extra input-count padding removed.
+    let cap = 32.0 * count(n + 1) * T::EPSILON.to_f64() * scale;
+    let limit = budget::limit::<T>(function, n, got.len() / 2, scale).min(cap);
+    for (g, w) in got.iter().zip(want) {
+        assert!((g - w).abs() <= limit, "{function}: {g} {w} {limit}");
+    }
+}
+
 /// Run one fresh point of `function` and give the flat result and the sample count.
 #[cfg(test)]
 fn run<T: Float>(function: &str, p: &Point) -> (Vec<f64>, usize) {
@@ -229,7 +243,11 @@ fn run_extra<T: Float>(function: &str, p: &Point) -> (Vec<f64>, usize) {
 fn replay<T: Float>(function: &str) {
     for p in points(function) {
         let (got, n) = run::<T>(function, &p);
-        close::<T>(&got, &p.oracle, n + 2, p.scale, function);
+        if function == "amplitude_phase_u" {
+            close::<T>(&got, &p.oracle, n, p.scale, function);
+        } else {
+            fixture_close::<T>(&got, &p.oracle, n, p.scale, function);
+        }
     }
 }
 
@@ -273,7 +291,10 @@ fn bands<T: Float>() {
         band_frequencies(num(a[0]), num(a[1]), last, &mut out).unwrap();
         let got: Vec<f64> = out.iter().map(|v| v.to_f64()).collect();
         let high: f64 = a[1].parse().unwrap();
-        close::<T>(&got, &p.oracle, 3, high.max(1.0) / 32.0, "band_frequencies");
+        let limit = budget::limit::<T>("band_frequencies", 0, m, high);
+        for (g, w) in got.iter().zip(&p.oracle) {
+            assert!((g - w).abs() <= limit, "band_frequencies: {g} {w} {limit}");
+        }
         if last && m > 1 {
             assert_eq!(out[m - 1].to_f64().to_bits(), high.to_bits());
         }
@@ -670,9 +691,10 @@ fn frft_is_czt_and_round_trips() {
         );
         let mut back = zeros::<f64>(n);
         frft_inverse(&a, &mut back, &mut s).unwrap();
+        let limit = budget::limit::<f64>("frft_inverse", n, n, abs_sum(&x)).min(1e-11);
         for (p, q) in back.iter().zip(&x) {
             assert!(
-                (p.re - q.re).abs() < 1e-11 && (p.im - q.im).abs() < 1e-11,
+                (p.re - q.re).abs() < limit && (p.im - q.im).abs() < limit,
                 "n {n}"
             );
         }
@@ -685,18 +707,19 @@ fn frft_is_czt_and_round_trips() {
 #[test]
 fn czt_properties() {
     let x = ramp::<f64>(13);
+    let limit = budget::limit::<f64>("czt", x.len(), 9, abs_sum(&x));
     let a = run_czt(&x, -0.4, 0.013, 9).unwrap();
     // periodicity
     let b = run_czt(&x, 0.6, 0.013, 9).unwrap();
     assert!(
         a.iter()
             .zip(&b)
-            .all(|(p, q)| (p.re - q.re).abs() < 1e-10 && (p.im - q.im).abs() < 1e-10)
+            .all(|(p, q)| (p.re - q.re).abs() < limit && (p.im - q.im).abs() < limit)
     );
     // output k equals output 0 at start + k step
     let k = 5;
     let one = run_czt(&x, -0.4 + 5.0 * 0.013, 0.013, 1).unwrap();
-    assert!((a[k].re - one[0].re).abs() < 1e-10 && (a[k].im - one[0].im).abs() < 1e-10);
+    assert!((a[k].re - one[0].re).abs() < limit && (a[k].im - one[0].im).abs() < limit);
     // zero padding
     let mut padded = x.clone();
     padded.extend(zeros::<f64>(7));
@@ -704,7 +727,7 @@ fn czt_properties() {
     assert!(
         a.iter()
             .zip(&c)
-            .all(|(p, q)| (p.re - q.re).abs() < 1e-10 && (p.im - q.im).abs() < 1e-10)
+            .all(|(p, q)| (p.re - q.re).abs() < limit && (p.im - q.im).abs() < limit)
     );
     // conjugate symmetry for real x
     let real: Vec<Complex<f64>> = x.iter().map(|v| Complex::new(v.re, 0.0)).collect();
@@ -713,7 +736,7 @@ fn czt_properties() {
     assert!(
         p.iter()
             .zip(&q)
-            .all(|(u, v)| (u.re - v.re).abs() < 1e-10 && (u.im + v.im).abs() < 1e-10)
+            .all(|(u, v)| (u.re - v.re).abs() < limit && (u.im + v.im).abs() < limit)
     );
 }
 
@@ -893,9 +916,9 @@ fn fresh_points_czt_direct() {
 fn fresh_points_czt_direct_rows_through_czt() {
     for p in points("czt_direct") {
         let (got, n) = run::<f64>("czt", &p);
-        close::<f64>(&got, &p.oracle, n + 2, p.scale, "czt on a direct row");
+        fixture_close::<f64>(&got, &p.oracle, n, p.scale, "czt");
         let (got, n) = run::<f32>("czt", &p);
-        close::<f32>(&got, &p.oracle, n + 2, p.scale, "czt32 on a direct row");
+        fixture_close::<f32>(&got, &p.oracle, n, p.scale, "czt");
     }
 }
 
@@ -925,7 +948,7 @@ fn direct_dft_case_n_1_to_40() {
         let mut out = zeros::<f64>(n);
         czt_direct(&x, 0.0, 1.0 / count(n), &mut out).unwrap();
         let (want, scale) = defining(&x, 0.0, 1.0 / count(n), n);
-        close::<f64>(&flat(&out), &want, n, scale, "dft case");
+        fixture_close::<f64>(&flat(&out), &want, n, scale, "czt_direct");
     }
 }
 
@@ -935,7 +958,7 @@ fn czt_unequal_and_large_shapes_match_the_defining_sum() {
         let x = ramp::<f64>(n);
         let got = run_czt(&x, -0.3, 0.0171, m).unwrap();
         let (want, scale) = defining(&x, -0.3, 0.0171, m);
-        close::<f64>(&flat(&got), &want, n + m, scale, "czt shape");
+        fixture_close::<f64>(&flat(&got), &want, n, scale, "czt");
     }
 }
 
@@ -981,12 +1004,12 @@ fn frft_inverse_checks<T: Float>() {
             .unwrap();
             flat(&o).iter().map(|v| v / count(n)).collect::<Vec<f64>>()
         };
-        close::<T>(&flat(&inv), &by_czt, n + 2, 2.0, "frft_inverse vs czt");
+        fixture_close::<T>(&flat(&inv), &by_czt, n, 2.0, "frft_inverse");
         let mut fwd = zeros::<T>(n);
         frft(&x, T::from_f64(1.0 / count(n)), &mut fwd, &mut zeros(len)).unwrap();
         let mut back = zeros::<T>(n);
         frft_inverse(&fwd, &mut back, &mut zeros(4 * len)).unwrap();
-        close::<T>(&flat(&back), &flat(&x), n + 2, 2.0, "round trip");
+        fixture_close::<T>(&flat(&back), &flat(&x), n, 2.0, "frft_inverse");
     }
 }
 
@@ -1004,7 +1027,7 @@ fn dtft_band_complex_samples_match_the_defining_sum() {
         let mut s = zeros::<f64>(n + czt_scratch_len(n, 6).unwrap());
         dtft_band(&x, 0.0625, -0.03125, &mut out, &mut s).unwrap();
         let (want, scale) = defining(&x, 0.0625, -0.03125, 6);
-        close::<f64>(&flat(&out), &want, n, scale, "dtft_band complex");
+        fixture_close::<f64>(&flat(&out), &want, n, scale, "dtft_band");
     }
 }
 
@@ -1455,7 +1478,8 @@ fn linearity_of_czt_direct_spiral_frft_and_dtft_band() {
     let y = random_signal(&mut seed, n);
     let (a, b) = (Complex::new(0.5, 0.25), Complex::new(-1.25, 0.75));
     let mix: Vec<Complex<f64>> = x.iter().zip(&y).map(|(p, q)| a * *p + b * *q).collect();
-    let tol = 64.0 * count(n + 1) * f64::EPSILON * (abs_sum(&x) + abs_sum(&y)) * 2.0;
+    let scale = abs_sum(&x).min(abs_sum(&y)).min(abs_sum(&mix));
+    let tol = budget::limit::<f64>("czt_direct", n, m, scale);
     let near = |p: &[Complex<f64>], q: &[Complex<f64>], what: &str| {
         for (u, v) in p.iter().zip(q) {
             assert!(
@@ -1516,7 +1540,12 @@ fn zoom_fft_is_linear() {
     let x = random_signal(&mut seed, 12);
     let y = random_signal(&mut seed, 12);
     let (a, b) = (Complex::new(0.5, 0.25), Complex::new(-1.25, 0.75));
-    let tol = 64.0 * 13.0 * f64::EPSILON * (abs_sum(&x) + abs_sum(&y)) * 2.0;
+    let scale = x
+        .iter()
+        .map(|v| v.re.abs())
+        .sum::<f64>()
+        .min(y.iter().map(|v| v.re.abs()).sum());
+    let tol = budget::limit::<f64>("zoom_fft", x.len(), m, scale);
     let near = |p: &[Complex<f64>], q: &[Complex<f64>]| {
         for (u, v) in p.iter().zip(q) {
             assert!(
@@ -1558,7 +1587,7 @@ fn parseval_impulse_shift_and_round_trip() {
     let (n, m) = (12_usize, 7_usize);
     let (start, step) = (0.0625, 0.023_437_5);
     let x = random_signal(&mut seed, n);
-    let tol = 64.0 * count(n + 1) * f64::EPSILON * abs_sum(&x) * 4.0;
+    let tol = budget::limit::<f64>("czt", n, m, abs_sum(&x));
     // D4.2 Parseval for the DFT case
     let out = run_czt(&x, 0.0, 1.0 / count(n), n).unwrap();
     let lhs: f64 = out.iter().map(|v| v.re * v.re + v.im * v.im).sum();
@@ -1612,7 +1641,7 @@ fn adjacent_zoom_bands_equal_the_union() {
     zoom_fft(&xr, 0.0, 4.0, 16.0, false, &mut lo, &mut s).unwrap();
     zoom_fft(&xr, 4.0, 8.0, 16.0, false, &mut hi, &mut s).unwrap();
     let joined: Vec<Complex<f64>> = lo.iter().chain(&hi).copied().collect();
-    close::<f64>(&flat(&joined), &flat(&whole), 9, 9.0, "zoom union");
+    fixture_close::<f64>(&flat(&joined), &flat(&whole), 9, 9.0, "zoom_fft");
 }
 
 #[test]
@@ -1633,13 +1662,7 @@ fn unit_circle_spiral_equals_czt() {
         )
         .unwrap();
         let by_czt = run_czt(&x, start, step, m).unwrap();
-        close::<f64>(
-            &flat(&out),
-            &flat(&by_czt),
-            4 * (n + m),
-            abs_sum(&x),
-            "spiral vs czt",
-        );
+        fixture_close::<f64>(&flat(&out), &flat(&by_czt), n, abs_sum(&x), "czt_spiral");
     }
 }
 
@@ -1955,7 +1978,7 @@ fn large_phase<T: Float>(p: &Point, n: usize) {
     }
     let m = p.args[3].parse().unwrap();
     let got = run_czt(&x, num(p.args[1]), num(p.args[2]), m).unwrap();
-    close::<T>(&flat(&got), &p.oracle, n, p.scale, "large phase");
+    fixture_close::<T>(&flat(&got), &p.oracle, n, p.scale, "czt");
 }
 
 /// Call every slice-output transform with the same bounded input and buffer controls.

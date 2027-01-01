@@ -25,8 +25,41 @@ No new external input is required to record this recheck verdict.
 | D5.12, D5.14 | Pure Go passes an explicit empirical bound against Rust and mpmath, with negative controls. The original criteria require literal bit equality. Different elementary functions do not establish that claim. | A checked bit comparison that meets the original requirement, or an owner decision on that requirement. This recheck does not change it. |
 | D6.10 | repaired: `tools/check_document_names.py` reads the document inventory and resolves API names against each language. JavaScript names include exported classes, interfaces and type aliases. It checks machine forms and states exclusions with reasons. The 22-page pattern check stays. | `mw-test --full tests/binding_documentation.mjs`: all six checks pass, including the document audit and Rust test `documents_use_existing_names_and_no_machine_references`. The controls accept declared `CztError` and reject absent or removed names. |
 | D6.12 | repaired: all C page blocks run in `tools/check_c_page.py`; all Python blocks run in `python/tests/test_czt.py`; all JavaScript blocks run in `wasm/tests/package.mjs`. These are normal gate entry points. Go example tests stay. | `mw-test --full tests/binding_documentation.mjs`: all six checks pass. Real browser HTTP, MIME, CORS and engine checks remain open. Controlled Node fetch does not close them. |
-| D7.3 | The specs provide no numeric upper bound. Fixed property budgets and fresh-point padding have no proved ordering against every fixture rule. | A justified ordering for every retained test budget. A passing replay or an unrelated citation does not establish it. Do not weaken a check. |
+| D7.3 | Repaired in part. Checked transform budgets now follow fixture rules. Other retained budgets still lack proof. See the D7.3 evidence below. | Complete the order checks or operation-count derivations for every retained budget. |
 | D7.10 | C, Python, pure Go and cgo numeric outputs have independent fresh evidence. Other extension tests still use same-library or related-call references. | Independent extension variance and phase references at each remaining boundary listed below. Preserve the distinction between boundary properties and independent mathematics. |
+
+D7.3 evidence for the budget-order repair:
+
+`mw-test tools/sverif/budget_order.mjs` passed both Node checks. The Rust
+targets passed 4 budget tests, 9 property tests, 4 fast tests, 5 spiral tests,
+65 SVERIF tests, and 4 zoom tests. Focused Clippy passed with warnings denied.
+The full gate is reserved for merge validation.
+
+- `tests/budget_order.rs::each_function_and_size_uses_its_fixture_rule`
+  compares both types, rectangular sizes, and scales below one. The rules come
+  from `tests/direct.rs`, `tests/fast.rs`, `tests/spiral.rs`, and `tests/zoom.rs`.
+  The fractional and band value rules follow `spec/frft.yaml`: the CZT rule
+  applies to those functions. This is a test-policy relation, not an algorithm
+  error bound.
+- `tests/budget_order.rs::widened_budget_copy_fails_and_names_the_function`
+  rejects the next larger f64 budget. `tools/sverif/budget_order.mjs` also
+  compiles an unchanged helper copy and a copy with twice the fast multiplier.
+  The first copy must pass. The second must fail and name
+  `copied_czt_property_budget_order`.
+- The transform branch of the fresh replay has no extra input-count padding.
+  It uses the direct, fast, spiral, or zoom rule for the actual input and output
+  lengths. The frequency grid uses `4 epsilon high`, with no unit scale floor.
+  Fixed transform tolerances in `tests/properties.rs` now use checked budgets.
+  Fast/direct and zoom-bin regressions retain their old absolute caps as well.
+- This does not close all of D7.3. `spec/uncertainty.yaml` says `fixture: none`.
+  It gives no fixture rule for component variances or amplitude and phase.
+  Their retained fresh padding and fixed property tolerances still need an
+  operation-count derivation. Statistical spread tests need a separate
+  statistical argument. No transform multiplier proves these bounds.
+- Other retained SVERIF budgets and the extension and binding budgets in the
+  report inventory still need order checks or derivations. This repair does
+  not certify them. No tolerance or fixture was widened. No check was removed.
+  Thus the finding cannot be marked fully repaired by this evidence.
 
 D7.10 retains these named boundaries: Fortran and COBOL shims; Java, C#, R,
 Excel and XLL extensions; Perl extension properties beyond its separate sums;
