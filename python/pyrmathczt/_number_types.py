@@ -52,6 +52,8 @@ def _dispatch(function: Any, forms: tuple[str, str, str],
         bound = signature.bind(*args, **kwargs)
         values = [bound.arguments[name] for name in scalars]
         precision = bound.arguments.get("precision", 64)
+        if precision not in (32, 64):
+            namespace["_bad"]("precision", "must be 32 or 64")
         namespace["_precision"](precision)
         if values and all(_float32(value) for value in values):
             precision = 32

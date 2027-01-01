@@ -5,3 +5,4 @@ Confirmed the form table and C ratio exports; Python uses ctypes with explicit p
 - 2027-01-01T02:07:07Z launcher: no commit for 61 s; 123 s elapsed. Files changed so far: docs/worker-notes/demand-d854cb24ea2a441bba802fafa20c59e8.md, python/tests/test_number_forms.py.
 Added table-generated registrations and shared dispatch. mw-test treats Python paths as Cargo filters; add a focused Rust runner.
 C library built offline. Added focused Rust runner for Python tests; checking dispatch and lint failures.
+Focused runner caught a ratio sample-buffer mismatch in zoom_fft; kept sample buffers f64 and ratio scalars exact.

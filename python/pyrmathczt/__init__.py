@@ -299,9 +299,10 @@ def zoom_fft(x: Iterable[float], low: float, high: float, rate: float, include_h
     if std_dev is not None:
         return zoom_fft_u(x, std_dev, low, high, rate, include_high, m, precision=precision)
     c_type, f_type, suffix = _precision(precision)
+    sample_type = ctypes.c_double if f_type is Ratio else f_type
     values = [_real(v, "x") for v in x]
     args: list[Any] = [
-        (f_type * len(values))(*values), _SIZE_T(len(values)), _scalar(low, "low", f_type),
+        (sample_type * len(values))(*values), _SIZE_T(len(values)), _scalar(low, "low", f_type),
         _scalar(high, "high", f_type), _scalar(rate, "rate", f_type),
         ctypes.c_int32(1 if include_high else 0),
     ]
