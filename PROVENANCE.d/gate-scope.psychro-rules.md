@@ -1,0 +1,1 @@
+| Public repository ricemath/ricemath-psychro, tools/gate_scope.py (branch dev-001) | project-owned (same owner) | Rules of the review gate scope: what a change can affect (tests/, gate parts, text pages). Rules ported as ideas; our language list and step titles are kept. |
