@@ -43,7 +43,7 @@ final class FreshExtensionTests: XCTestCase {
     func testIndependentExtensionReferences() throws {
         let lines = try readText("tests/sverif/generated/fresh_points.tsv").split(separator: "\n").dropFirst(2)
         for single in [false, true] {
-            let epsilon = pow(2.0, single ? -23 : -52)
+            let epsilon = single ? Double(Float.ulpOfOne) : Double.ulpOfOne
             var counts: [String: Int] = [:]
             for line in lines {
                 let row = line.split(separator: "\t", omittingEmptySubsequences: false)
