@@ -57,6 +57,12 @@ CORE = re.compile(
 TOGETHER = re.compile(
     r"\b(every|each|all) (language )?bindings?\b|uncertainty guide: every example"
 )
+# Pages and text files that no language step reads; each check that reads them still runs.
+TEXT = ("AGENTS.md", "README.md", "docs/")
+# Gate parts and lists; a file belongs to the language that its name starts with.
+PARTS = ("tools/gate.d/", "tools/language_gaps", "tools/lint/")
+# A change in tests/ keeps the Rust steps (CORE) and no language binding step.
+RUST = "rust"
 NEUTRAL = ("CHANGELOG.d/", "PROVENANCE.d/", "CHANGELOG.md", "docs/language-coverage.md")
 STEP = re.compile(r'^step "([^"]*)"')
 PATH = re.compile(r"^(export )?PATH=", re.MULTILINE)
@@ -64,18 +70,30 @@ SETUP = re.compile(r"\s*(#.*|(export\s+)?[A-Za-z_]\w*=.*|export( \w+)+)?$")
 END = re.compile(r"^(# A step of a task|for \w+ in tools/gate\.d/|printf '\\nGATE GREEN)")
 
 
+def part_owner(name: str) -> str | None:
+    """Return the language of a gate part or a list by its file name, or None."""
+    base = re.sub(r"^\d+-", "", name.rsplit("/", 1)[-1])
+    for lang, (_, _, stems) in LANGUAGES.items():
+        if any(re.match(rf"{re.escape(stem)}(?=[-_.]|$)", base) for stem in stems):
+            return lang
+    return None
+
+
 def owner(name: str) -> str | None:
     """Return the language of a changed file, "" for a neutral file and None for each other file."""
     if name.startswith(NEUTRAL):
         return ""
     for lang, (_, folders, stems) in LANGUAGES.items():
-        if name.startswith(folders):
+        own = "|".join(
+            rf"docs/{s}\.md|docs/{s}/.+|tools/{s}/.+|tools/gen_{s}\.\w+" for s in stems
+        )
+        if name.startswith(folders) or (stems and re.fullmatch(own, name)):
             return lang
-        for stem in stems:
-            own = rf"(docs/{stem}\.md|docs/{stem}/.+|tools/{stem}/.+|tools/gen_{stem}\.\w+)"
-            if re.fullmatch(own, name):
-                return lang
-    return None
+    if name.startswith("tests/"):
+        return RUST
+    if name.startswith(PARTS):
+        return part_owner(name)
+    return "" if name.startswith(TEXT) else None
 
 
 def kept(changed: list[str]) -> set[str] | None:
@@ -164,7 +182,8 @@ def shorten(text: str, langs: set[str]) -> tuple[str, list[str]]:
         i
         for i, (title, _) in enumerate(parts[:-1])
         if title
-        and (language(title) not in {None, *langs} or CORE.match(title) or TOGETHER.search(title))
+        and (language(title) not in {None, *langs} or (RUST not in langs and CORE.match(title))
+            or TOGETHER.search(title))
     }
     # The setup lines before a step belong to it.
     out |= {i for i, (title, _) in enumerate(parts) if i and not title and i + 1 in out}
@@ -217,6 +236,24 @@ def self_test() -> int:
             ([], None),
             (["perl/a.pm", "CHANGELOG.md"], {"perl"}),
             (["perl/a.pm", "r/b.R"], {"perl", "r"}),
+            (["tests/a.rs"], {RUST}),
+            (["tests/a.rs", "README.md"], {RUST}),
+            (["tests/a.rs", "src/lib.rs"], None),
+            (["tests/a.rs", "capi/x.c"], None),
+            (["src/lib.rs"], None),
+            (["tools/gate.d/59-blood.sh"], {"blood"}),
+            (["tools/gate.d/64-language-gate-tools.sh"], None),
+            (["tools/gate.d/59-blood.sh", "tools/gate.d/10-basics.sh"], None),
+            (["tools/lint/baseline.d/blood-kernels.txt"], {"blood"}),
+            (["tools/lint/baseline.d/number-types.txt"], None),
+            (["tools/language_gaps/perl.txt"], {"perl"}),
+            (["tools/language_gaps.txt"], None),
+            (["php/a.php", "AGENTS.md", "docs/guide.md"], {"php"}),
+            (["php/a.php", "docs/perl.md"], {"php", "perl"}),
+            (["AGENTS.md"], None),
+            (["php/a.php", "unknown/x"], None),
+            (["excel/a.ts"], {"excel", "wasm", "xll"}),
+            (["kotlin/a.kt"], {"kotlin", "java"}),
         )
         if kept(files) != want
     ]
@@ -228,6 +265,14 @@ def self_test() -> int:
             errors.append(f"{lang}: its own step is left out")
         if "GATE GREEN (SCOPED)" not in short:
             errors.append(f"{lang}: it does not print GATE GREEN (SCOPED)")
+    _, core_out = shorten(text, {RUST})
+    if any(CORE.match(t) for t in core_out) or not core_out:
+        errors.append("rust: a core step is left out, or no binding step is")
+    if any(language(t) == RUST for t in core_out):
+        errors.append("rust: wrong steps")
+    _, lone_out = shorten(text, {"perl"})
+    if not any(CORE.match(t) for t in lone_out):
+        errors.append("perl: a core step stays in the gate")
     print("\n".join(errors) or "gate_scope self-test: ok")
     return 1 if errors else 0
 

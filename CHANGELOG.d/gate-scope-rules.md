@@ -1,0 +1,1 @@
+- The review gate now leaves out the steps of languages that a change cannot affect: a change in tests/ runs the Rust steps only, a gate part or lint list of one language counts for that language, and README.md, AGENTS.md and docs/ pages do not force the whole gate. The merge gate does not change.
